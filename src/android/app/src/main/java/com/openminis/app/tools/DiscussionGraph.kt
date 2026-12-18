@@ -49,7 +49,9 @@ object DiscussionGraph {
     private val VERDICT_LINE = Regex("""(?im)^VERDICT:\s*(ACCEPT|OBJECT)\b""")
     private val OBJECTION_LINE = Regex("""(?im)^OBJECTION:\s*(.+)$""")
     private val ASK_LINE = Regex("""(?im)^ASK:\s*(.+)$""")
-    private val ASK_ROLE = Regex("""@([^\s，。,：:]+)""")
+    // Rol adları boşluk içerebilir (ör. "Ürün Yöneticisi"): @'dan satır
+    // sonuna kadar al, sonra kırp. Virgül/nokta ile biten anmalar da temizlenir.
+    private val ASK_ROLE = Regex("""@([^\n]+)""")
 
     private val EXTRA_DENY = setOf(
         ExecuteCodeTool.NAME,
@@ -142,7 +144,8 @@ object DiscussionGraph {
     fun clarificationRole(seats: List<Seat>, objections: List<Statement>): String? {
         val staffed = seats.map { it.role }.toSet()
         for (item in objections) {
-            val mentioned = ASK_ROLE.find(item.ask)?.groupValues?.get(1) ?: continue
+            val mentioned = ASK_ROLE.find(item.ask)?.groupValues?.get(1)
+                ?.trim()?.trimEnd(',', ';', '.', '，', '。') ?: continue
             val known = CollabRoles.byName(mentioned)?.name ?: continue
             if (known != "Yazılım Mimarı" && known in staffed) return known
         }

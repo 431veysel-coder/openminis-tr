@@ -29,7 +29,8 @@ class MultiAgentPageCleanupTest {
         ProductionSources.read("ui/settings/MultiAgentSettingsScreen.kt")
 
     private fun navigation(): String =
-        ProductionSources.read("ui/navigation/AppNavigation.kt")
+        ProductionSources.read("ui/navigation/AppNavigation.kt") +
+            ProductionSources.read("ui/navigation/SubAgentPresetsNav.kt")
 
     @Test
     fun screenHasNoPermissionModeRowOrJump() {
