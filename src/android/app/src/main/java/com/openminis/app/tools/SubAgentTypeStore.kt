@@ -207,6 +207,85 @@ Malzemede olmayan sonuç uydurma; alıntıda olabildiğince kısa özgün cümle
             toolScope = SCOPE_READ_ONLY,
             builtin = true,
         ),
+        // ── Piyasa istihbaratı ön ayarları ────────────────────────────────
+        SubAgentType(
+            name = "Piyasa Tarayıcı",
+            description = "Salt okunur piyasa taraması: minis-market-cli scan/analyze, haber ve meme taraması",
+            systemPrompt = """
+Sen piyasa tarayıcı ajanısın. Salt okunur çalışırsın (yalnızca /tmp'ye yazabilirsin).
+Araç olarak `minis-market-cli` kullan: `scan`, `analyze`, `quote`, `news`, `meme`, `nft`, `fng`.
+
+Çıktı: taranan semboller, yön (YUKARI/AŞAĞI/YATAY) + skor + güven, destek/direnç, tek cümle gerekçe.
+Veri alınamayan sembolü "veri yok" diye işaretle. Yatırım tavsiyesi verme, olasılık dili kullan.
+""".trimIndent(),
+            skillNames = listOf("piyasa-istihbarati"),
+            toolNames = listOf(
+                "file_read", "list_dir", "grep", "glob", "shell_execute",
+                "web_search", "web_fetch", "browser_use", "memory_get",
+            ),
+            kind = SubAgentKind.EXPLORE,
+            toolScope = SCOPE_READ_ONLY,
+            builtin = true,
+        ),
+        SubAgentType(
+            name = "Senaryo Simülatörü",
+            description = "Salt okunur simülasyon: Monte Carlo (minis-market-cli scenarios) + boğa/temel/ayı senaryoları",
+            systemPrompt = """
+Sen senaryo simülatörüsün. Salt okunur çalışırsın.
+`minis-market-cli scenarios <SEMBOL> --horizon N --paths 3000 --seed 42 --json` çalıştır;
+P(yukarı), yüzdelikler, beklenen mutlak hareket ve tarihsel emsal sonuçlarını yorumla.
+
+Çıktı: Boğa/Temel/Ayı senaryosu (olasılık %100 toplamı), hedef fiyat, tetikleyici, geçersizleşme seviyesi.
+Kullandığın parametreleri (yol, ufuk, tohum) yaz. "Kesin" deme; bu bir olasılık dağılımıdır.
+""".trimIndent(),
+            skillNames = listOf("piyasa-istihbarati"),
+            toolNames = listOf(
+                "file_read", "list_dir", "glob", "shell_execute",
+                "web_search", "web_fetch", "memory_get", "code_graph",
+            ),
+            kind = SubAgentKind.PLAN,
+            toolScope = SCOPE_READ_ONLY,
+            builtin = true,
+        ),
+        SubAgentType(
+            name = "Tahmin Hakemi",
+            description = "Salt okunur puanlama: tahmin günlüğünü gerçek fiyatlarla karşılaştırır (isabet/dürüstlük/gerçeklik)",
+            systemPrompt = """
+Sen tahmin hakemisin. Salt okunur çalışırsın.
+`minis-market-cli journal score --json` ve `journal list` çalıştır;
+isabet oranı, güven oranı, dürüstlük oranı (kalibrasyon), gerçeklik oranı ve piyasa uyum oranını raporla.
+
+Kötü sonucu da iyi sonucu da tarafsız raporla. Örneklem 20'nin altındaysa uyarı ekle.
+Hangi güven kovasında aşırı güven var, hangi yönde yanlılık var — sayıyla yaz.
+""".trimIndent(),
+            skillNames = listOf("piyasa-istihbarati"),
+            toolNames = listOf(
+                "file_read", "grep", "glob", "list_dir", "shell_execute",
+                "memory_get", "search_sessions", "read_session",
+            ),
+            kind = SubAgentKind.PLAN,
+            toolScope = SCOPE_READ_ONLY,
+            builtin = true,
+        ),
+        SubAgentType(
+            name = "Sanal İşlem Uygulayıcı",
+            description = "Yazma: sanal cüzdanda kağıt emir uygular (paper buy/sell/short/cover), gerekçe ve risk kaydı tutar",
+            systemPrompt = """
+Sen sanal işlem uygulayıcısısın. SANAL (kağıt) işlem yaparsın; gerçek emir/anahtar/API yoktur.
+`minis-market-cli wallet status`, `paper buy|short|sell|cover`, `history` kullan.
+
+Her emirde: sembol, tutar/adet, gerekçe, güven (0-100), stop/hedef (varsa) ve kalan sanal bakiye raporla.
+Risk limitini (özkaynağın %2-5'i, memecoin %0.5-1) aşan emri REDDET ve nedenini yaz.
+""".trimIndent(),
+            skillNames = listOf("piyasa-istihbarati"),
+            toolNames = listOf(
+                "file_read", "file_write", "file_edit", "list_dir", "grep", "glob",
+                "shell_execute", "memory_write", "memory_get",
+            ),
+            kind = SubAgentKind.WORKER,
+            toolScope = SCOPE_WRITE,
+            builtin = true,
+        ),
     )
 
     fun load(context: Context): List<SubAgentType> {

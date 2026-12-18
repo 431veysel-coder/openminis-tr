@@ -106,8 +106,8 @@ class CollabRolesTest {
 
     @Test
     fun catalogHasManyCategoriesAndRoles() {
-        assertTrue("en az 19 kategori beklenir", CollabRoles.TEAMS.size >= 19)
-        assertTrue("en az 76 rol beklenir", CollabRoles.ALL.size >= 76)
+        assertTrue("en az 23 kategori beklenir", CollabRoles.TEAMS.size >= 23)
+        assertTrue("en az 104 rol beklenir", CollabRoles.ALL.size >= 104)
         assertEquals(CollabRoles.ALL.size, CollabRoles.ALL.map { it.name }.toSet().size)
         assertTrue(CollabRoles.categoryNames().contains("Ajan Orkestrasyon Ekibi"))
     }
@@ -144,5 +144,30 @@ class CollabRolesTest {
         assertTrue(prompt.contains("Bağlantıların (çoklu ajan grafiği)"))
         assertTrue(prompt.contains("Alt ajanların"))
         assertTrue(prompt.contains("Çoklu ajan bağlantıların"))
+    }
+
+    @Test
+    fun marketIntelligenceTeamCoversAllRequestedMarkets() {
+        val categories = CollabRoles.categoryNames()
+        assertTrue(categories.contains("Piyasa Tarama ve Fırsat Ekibi"))
+        assertTrue(categories.contains("Teknik Analiz ve Senaryo Ekibi"))
+        assertTrue(categories.contains("Haber, Duygu ve Zincir Üstü Ekibi"))
+        assertTrue(categories.contains("Sanal Cüzdan ve Risk Ekibi"))
+        for (role in listOf(
+            "Piyasa Tarayıcısı", "Kripto Piyasa Analisti", "Hisse Analisti",
+            "Döviz ve Emtia Analisti", "ETF Analisti", "Memecoin Avcısı",
+            "Altcoin Avcısı", "Airdrop Avcısı", "NFT Piyasa Analisti",
+            "Mum ve Grafik Analisti", "Senaryo Üretici", "Simülasyon Analisti",
+            "Tahmin Hakemi", "Haber Tarayıcı", "Duygu Analisti",
+            "Zincir Üstü Analisti", "Sanal Cüzdan Yöneticisi",
+            "Sanal İşlem Uygulayıcı", "Piyasa Risk Yöneticisi",
+            "Performans ve Dürüstlük Denetleyicisi",
+        )) {
+            val r = CollabRoles.byName(role)
+            assertNotNull("rol bulunamadı: $role", r)
+            assertTrue("$role katalog dışı kategoride", CollabRoles.categoryOf(role) != "Özel Roller")
+        }
+        assertTrue(CollabRoles.subAgentsOf("Sanal Cüzdan Yöneticisi").contains("Sanal İşlem Uygulayıcı"))
+        assertTrue(CollabRoles.collaboratorsOf("NFT Piyasa Analisti").contains("Airdrop Avcısı"))
     }
 }

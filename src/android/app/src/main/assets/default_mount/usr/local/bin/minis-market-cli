@@ -1,0 +1,20 @@
+#!/bin/sh
+# minis-market-cli — piyasa tarama, teknik analiz, senaryo simülasyonu,
+# sanal soğuk cüzdan + kağıt işlem, tahmin günlüğü ve dürüstlük puanlaması.
+#
+# TÜM İŞLEMLER SANALDIR (oyun parası defteri); gerçek emir/anahtar yoktur.
+# Kullanım: minis-market-cli --help
+set -u
+
+LIB="/usr/local/lib/minis-market"
+if [ ! -f "$LIB/cli.py" ]; then
+    SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd 2>/dev/null) || SELF_DIR="."
+    LIB="$SELF_DIR/../lib/minis-market"
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "minis-market-cli: python3 bulunamadı. Önce 'minis-dev-setup' çalıştırın (python3 kurar)." >&2
+    exit 127
+fi
+
+exec python3 "$LIB/cli.py" "$@"

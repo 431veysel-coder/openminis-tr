@@ -1400,8 +1400,7 @@ class SkillRepository(private val context: Context) {
     private fun installBundledSkills() {
         installOrUpgradeBundled("skill-creator", "2.0.0", SKILL_CREATOR_CONTENT)
         // [T-android-bundled-skill-version] 1.2.0 shipped the pre-b3a2136 text;
-        // b3a2136 rewrote ANDROID_SDK_MIRRORS_CONTENT but left the version alone,
-        // so every already-installed device skipped the corrected guidance
+        // b3a2136 rewrote ANDROID_SDK_MIRRORS_CONTENT but left the version alone; skipped guidance was fixed.
         // forever (the lexicographic `existing.version >= bundledVersion` test was
         // true). Any content change to a bundled skill MUST come with a bump here.
         installOrUpgradeBundled("android-sdk-mirrors", "1.2.1", ANDROID_SDK_MIRRORS_CONTENT)
@@ -1410,6 +1409,7 @@ class SkillRepository(private val context: Context) {
             ANDROID_DEVICE_OPS_SKILL_VERSION,
             ANDROID_DEVICE_OPS_SKILL_CONTENT,
         )
+        installOrUpgradeBundled(MARKET_INTEL_SKILL_ID, MARKET_INTEL_SKILL_VERSION, MARKET_INTEL_SKILL_CONTENT)
     }
 
     /**

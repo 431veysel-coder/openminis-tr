@@ -56,9 +56,40 @@ object CollabRoles {
     val DISCOVERY: List<Role> = discoveryRoles
     val CLOUD: List<Role> = cloudRoles
     val ORCHESTRATION: List<Role> = orchestrationRoles
+    val MARKET_SCAN: List<Role> = marketScanRoles
+    val MARKET_TECH: List<Role> = marketTechRoles
+    val MARKET_NEWS: List<Role> = marketNewsRoles
+    val MARKET_WALLET: List<Role> = marketWalletRoles
 
     val ALL: List<Role> = PRODUCT + REVERSE + DATA_AI + DEVOPS + MOBILE + SEARCH + SECURITY + PERFORMANCE + API_INTEGRATION + DOCS +
-        DATABASE + EMBEDDED + GAME + MEDIA + QUALITY + LOCALIZATION + DISCOVERY + CLOUD + ORCHESTRATION
+        DATABASE + EMBEDDED + GAME + MEDIA + QUALITY + LOCALIZATION + DISCOVERY + CLOUD + ORCHESTRATION +
+        MARKET_SCAN + MARKET_TECH + MARKET_NEWS + MARKET_WALLET
+
+    val TEAMS: List<Team> = listOf(
+        Team("Ürün Ekibi", "Gereksinim/tasarım/uygulama/arayüz/test; sekreter sonucu takip eder", PRODUCT),
+        Team("Tersine Mühendislik Ekibi", "Keşif → çözümleme → analiz", REVERSE),
+        Team("Veri ve Yapay Zekâ Ekibi", "Veri hattı/model/istem/ölçüm", DATA_AI),
+        Team("Geliştirme ve Operasyon Ekibi", "Altyapı/güvenilirlik/sürekli entegrasyon/izleme", DEVOPS),
+        Team("Mobil ve Platform Ekibi", "Android/iOS/çapraz platform/yerel modül", MOBILE),
+        Team("Arama ve Bilgi Ekibi", "Arama/bilgi grafiği/bilgi erişimi", SEARCH),
+        Team("Güvenlik ve Uyum Ekibi", "Denetim/uyum/sızma testi", SECURITY),
+        Team("Performans ve Optimizasyon Ekibi", "Başarım/derleyici/bellek", PERFORMANCE),
+        Team("Arayüz ve Entegrasyon Ekibi", "Servis arayüzü/entegrasyon/ağ geçidi", API_INTEGRATION),
+        Team("Dokümantasyon ve Topluluk Ekibi", "Teknik yazım/geliştirici deneyimi/topluluk", DOCS),
+        Team("Veritabanı ve Depolama Ekibi", "Veritabanı/şema/sorgu/göç/yedekleme", DATABASE),
+        Team("Gömülü ve Donanım Ekibi", "Gömülü yazılım/sürücü/haberleşme/güç", EMBEDDED),
+        Team("Oyun Geliştirme Ekibi", "Tasarım/motor/grafik/oynanış/ses", GAME),
+        Team("Görüntü ve Ses İşleme Ekibi", "Görüntü/bilgisayarlı görü/ses/konuşma", MEDIA),
+        Team("Kalite ve Süreç Ekibi", "Kalite/süreç/risk/denetim", QUALITY),
+        Team("Yerelleştirme ve Erişilebilirlik Ekibi", "Yerelleştirme/çeviri/erişilebilirlik/kültür", LOCALIZATION),
+        Team("Ürün Keşfi ve Analiz Ekibi", "İş analizi/kullanıcı araştırması/veri analizi/rekabet/strateji", DISCOVERY),
+        Team("Bulut ve Platform Ekibi", "Bulut mimarisi/konteyner/sunucusuz/maliyet/kimlik", CLOUD),
+        Team("Ajan Orkestrasyon Ekibi", "Orkestratör/görev planı/bağlam/araç entegrasyonu", ORCHESTRATION),
+        Team("Piyasa Tarama ve Fırsat Ekibi", "Piyasa tarayıcı; kripto/hisse/döviz/ETF/memecoin/altcoin/airdrop/NFT avcıları", MARKET_SCAN),
+        Team("Teknik Analiz ve Senaryo Ekibi", "Mum ve grafik/gösterge/hacim/çoklu zaman dilimi/senaryo/simülasyon/tahmin hakemi/karşıt görüş", MARKET_TECH),
+        Team("Haber, Duygu ve Zincir Üstü Ekibi", "Haber tarayıcı/duygu/zincir üstü/makro takvim/regülasyon", MARKET_NEWS),
+        Team("Sanal Cüzdan ve Risk Ekibi", "Sanal soğuk cüzdan/kağıt işlem/piyasa riski/portföy/dürüstlük denetimi", MARKET_WALLET),
+    )
 
     // ---- rol ilişkileri: kategori, üst rol, alt ajanlar, çoklu ajan bağlantıları ----
 
