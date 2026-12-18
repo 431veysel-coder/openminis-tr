@@ -1,6 +1,5 @@
 package com.openminis.app.tools
 
-private typealias Role = CollabRoles.Role
 
 /** Piyasa İstihbaratı — haber, duygu, zincir üstü ve makro ekibi. */
 

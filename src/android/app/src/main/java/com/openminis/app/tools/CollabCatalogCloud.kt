@@ -1,6 +1,5 @@
 package com.openminis.app.tools
 
-private typealias Role = CollabRoles.Role
 
 /** CollabRoles kataloğunun bir dilimi (veri). API: CollabRoles nesnesi. */
 

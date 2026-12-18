@@ -1,5 +1,8 @@
 package com.openminis.app.tools
 
+/** Katalog dosyaları için kısa ad; tek yerde tanımlı (aynı pakette görünür). */
+internal typealias Role = CollabRoles.Role
+
 /**
  * CollabRoles katalog dosyalarının ortak araç izin kümeleri.
  * (Bir rolün dokunabileceği araçlar: salt okunur / yazıcı / derleyici.)

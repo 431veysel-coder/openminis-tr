@@ -1,6 +1,5 @@
 package com.openminis.app.tools
 
-private typealias Role = CollabRoles.Role
 
 /** Piyasa İstihbaratı — sanal soğuk cüzdan, kağıt işlem, risk ve dürüstlük denetimi. */
 

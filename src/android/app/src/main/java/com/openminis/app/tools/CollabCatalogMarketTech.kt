@@ -1,6 +1,5 @@
 package com.openminis.app.tools
 
-private typealias Role = CollabRoles.Role
 
 /** Piyasa İstihbaratı — teknik analiz, mum verisi, senaryo ve tahmin ekibi. */
 
