@@ -103,4 +103,46 @@ class CollabRolesTest {
         )
         assertEquals(1, roles.size)
     }
+
+    @Test
+    fun catalogHasManyCategoriesAndRoles() {
+        assertTrue("en az 19 kategori beklenir", CollabRoles.TEAMS.size >= 19)
+        assertTrue("en az 76 rol beklenir", CollabRoles.ALL.size >= 76)
+        assertEquals(CollabRoles.ALL.size, CollabRoles.ALL.map { it.name }.toSet().size)
+        assertTrue(CollabRoles.categoryNames().contains("Ajan Orkestrasyon Ekibi"))
+    }
+
+    @Test
+    fun everyRoleBelongsToACategoryAndHasLinks() {
+        for (role in CollabRoles.ALL) {
+            val category = CollabRoles.categoryOf(role.name)
+            assertTrue("${role.name} kategori dışı", category != "Özel Roller")
+            val link = CollabRoles.linkOf(role.name)
+            assertNotNull("${role.name} için ilişki kaydı yok", link)
+            assertTrue("${role.name} alt ajansız", link!!.subAgents.isNotEmpty())
+            assertTrue("${role.name} bağlantısız", link.collaborators.isNotEmpty())
+            assertFalse("${role.name} kendine bağlantılı", link.collaborators.contains(role.name))
+        }
+    }
+
+    @Test
+    fun categoryLeadHasMembersAsSubAgentsAndMemberHasLeadAsParent() {
+        val lead = "Veritabanı Yöneticisi"
+        assertNull(CollabRoles.parentOf(lead))
+        val subs = CollabRoles.subAgentsOf(lead)
+        assertTrue(subs.contains("Şema Tasarımcısı"))
+        assertTrue(subs.contains("Sorgu İyileştirme Uzmanı"))
+
+        val member = "Şema Tasarımcısı"
+        assertEquals(lead, CollabRoles.parentOf(member))
+        assertTrue(CollabRoles.subAgentsOf(member).contains("Kâşif"))
+    }
+
+    @Test
+    fun enhancedPromptCarriesSubAgentsAndCollaborators() {
+        val prompt = CollabRoles.promptFor("Ürün Yöneticisi")!!
+        assertTrue(prompt.contains("Bağlantıların (çoklu ajan grafiği)"))
+        assertTrue(prompt.contains("Alt ajanların"))
+        assertTrue(prompt.contains("Çoklu ajan bağlantıların"))
+    }
 }

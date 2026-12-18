@@ -302,7 +302,8 @@ fun MultiAgentSettingsScreen(
             roles.forEachIndexed { index, role ->
                 SettingsRow(
                     title = role.name + if (role.builtin) "" else " *",
-                    subtitle = role.description +
+                    subtitle = com.openminis.app.tools.CollabRoles.categoryOf(role.name) + " · " +
+                        role.description +
                         stringResource(R.string.ma_role_tools_suffix, role.tools.sorted().take(6).joinToString()),
                     showChevron = !role.builtin,
                     onClick = if (role.builtin) null else ({ editingRole = role }),
