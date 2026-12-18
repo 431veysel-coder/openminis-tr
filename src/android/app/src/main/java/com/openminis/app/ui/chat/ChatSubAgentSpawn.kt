@@ -39,7 +39,29 @@ internal fun parseSubAgentBatch(argsJson: String, defaultCap: Int): List<ChatSub
         listOf(args)
     }
     return raw.mapNotNull { obj -> parseTaskObject(obj, defaultCap) }
+        .flatMap { expandTeamMemberSpawns(it) }
         .take(MultiAgentSettings.MAX_CONCURRENT)
+}
+
+/**
+ * [T-team-call] `role` (ya da `team`) bir ekip (kategori) adıysa — "Konsey Ekibi",
+ * "Tartışma Ekibi", "Veri ve Yapay Zekâ Ekibi" gibi — tek bir alt ajan yerine
+ * ekibin her üyesi ayrı bir alt ajan dilimi olarak açılır. Her dilim kendi rol
+ * kartını (odak / yapmadıkları / kime danışır) alır; aynı görevi kendi uzmanlık
+ * açısından yürütür ve sonuçları ayrı ayrı döner. Ad bir ekip adı değilse spawn
+ * olduğu gibi kalır (tek üye/rol çağrısı).
+ */
+internal fun expandTeamMemberSpawns(spawn: ChatSubAgentSpawn): List<ChatSubAgentSpawn> {
+    val role = spawn.role?.trim().orEmpty()
+    if (role.isEmpty()) return listOf(spawn)
+    val members = com.openminis.app.tools.CollabRoles.teamRoleNames(role)
+    if (members.isEmpty()) return listOf(spawn)
+    return members.map { member ->
+        spawn.copy(
+            role = member,
+            title = if (spawn.title.isBlank()) member else "${spawn.title} · $member",
+        )
+    }
 }
 
 internal fun parseWritePathsArg(obj: JSONObject): List<String> {
@@ -78,7 +100,11 @@ private fun parseTaskObject(args: JSONObject, defaultCap: Int): ChatSubAgentSpaw
     val budgetRaw = if (args.has("token_budget")) args.optLong("token_budget", -1L) else null
     return ChatSubAgentSpawn(
         prompt = prompt,
-        role = args.optString("role", "").trim().ifEmpty { null },
+        // `team` alanı da role eşdeğer kabul edilir: ekip adı verilirse yukarıda
+        // üyelerine açılır ([expandTeamMemberSpawns]).
+        role = args.optString("role", "").trim()
+            .ifEmpty { args.optString("team", "").trim() }
+            .ifEmpty { null },
         skills = args.optString("skills", "").trim().ifEmpty { null },
         requestedModel = args.optString("model", "").trim().ifEmpty { null },
         title = args.optString("tool_title", "").trim(),

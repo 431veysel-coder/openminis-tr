@@ -60,10 +60,12 @@ object CollabRoles {
     val MARKET_TECH: List<Role> = marketTechRoles
     val MARKET_NEWS: List<Role> = marketNewsRoles
     val MARKET_WALLET: List<Role> = marketWalletRoles
+    val COUNCIL: List<Role> = councilRoles
+    val DEBATE: List<Role> = debateRoles
 
     val ALL: List<Role> = PRODUCT + REVERSE + DATA_AI + DEVOPS + MOBILE + SEARCH + SECURITY + PERFORMANCE + API_INTEGRATION + DOCS +
         DATABASE + EMBEDDED + GAME + MEDIA + QUALITY + LOCALIZATION + DISCOVERY + CLOUD + ORCHESTRATION +
-        MARKET_SCAN + MARKET_TECH + MARKET_NEWS + MARKET_WALLET
+        MARKET_SCAN + MARKET_TECH + MARKET_NEWS + MARKET_WALLET + COUNCIL + DEBATE
 
     val TEAMS: List<Team> = listOf(
         Team("Ürün Ekibi", "Gereksinim/tasarım/uygulama/arayüz/test; sekreter sonucu takip eder", PRODUCT),
@@ -89,6 +91,8 @@ object CollabRoles {
         Team("Teknik Analiz ve Senaryo Ekibi", "Mum ve grafik/gösterge/hacim/çoklu zaman dilimi/senaryo/simülasyon/tahmin hakemi/karşıt görüş", MARKET_TECH),
         Team("Haber, Duygu ve Zincir Üstü Ekibi", "Haber tarayıcı/duygu/zincir üstü/makro takvim/regülasyon", MARKET_NEWS),
         Team("Sanal Cüzdan ve Risk Ekibi", "Sanal soğuk cüzdan/kağıt işlem/piyasa riski/portföy/dürüstlük denetimi", MARKET_WALLET),
+        Team("Konsey Ekibi", "Danışma konseyi: başkan soruyu açar, danışmanlar görüş verir, karar ve muhalefet yazılır", COUNCIL),
+        Team("Tartışma Ekibi", "Yapılandırılmış münazara: savunucu/karşı görüş/çapraz sorgu/kanıt denetimi/hüküm", DEBATE),
     )
 
     // ---- rol ilişkileri: kategori, üst rol, alt ajanlar, çoklu ajan bağlantıları ----
@@ -137,6 +141,36 @@ object CollabRoles {
 
     /** Kataloğun tüm kategori adları (sırayla). */
     fun categoryNames(): List<String> = TEAMS.map { it.roomName } + CUSTOM_CATEGORY
+
+    // ---- ekip çağırma: bir kategori adı, üyelerinden oluşan alt ajan demektir ----
+
+    /**
+     * Ekip (kategori) adıyla eşleşen [Team]; eşleşme büyük/küçük harfe duyarsızdır.
+     * "Konsey Ekibi" kadar "Konsey" gibi kısa ad da kabul edilir (sondaki "Ekibi"
+     * atılarak aranır).
+     */
+    fun teamByName(raw: String?): Team? {
+        val n = raw?.trim()?.lowercase() ?: return null
+        if (n.isEmpty()) return null
+        val base = n.removeSuffix(" ekibi").removeSuffix(" team").trim()
+        return TEAMS.firstOrNull { team ->
+            val room = team.roomName.lowercase()
+            room == n || room.removeSuffix(" ekibi").trim() == base
+        }
+    }
+
+    /** Verilen ad bir ekip (kategori) adı mı? */
+    fun isTeamName(raw: String?): Boolean = teamByName(raw) != null
+
+    /** Ekip adı verildiğinde üye rol adları; ekip değilse boş liste. */
+    fun teamRoleNames(raw: String?): List<String> =
+        teamByName(raw)?.roles?.map { it.name }.orEmpty()
+
+    /** Bir rolün ait olduğu ekip; özel/katalog dışı rolde null. */
+    fun teamOfRole(raw: String?): Team? {
+        val n = raw?.trim() ?: return null
+        return TEAMS.firstOrNull { team -> team.roles.any { it.name.equals(n, ignoreCase = true) } }
+    }
 
     /** Kategorideki tüm roller. */
     fun rolesInCategory(category: String): List<Role> =

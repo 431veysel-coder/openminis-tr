@@ -23,6 +23,9 @@ object DispatchAgentsTool {
             "Özetleyici (sonuç çıkarma), ayrıca Kâşif/İncelemeci/Kodlayıcı/Araştırmacı ve kullanıcı tanımlı türler. " +
             "Her tür kendi kind, beceri, araç izin listesi ve araç kapsamını taşır " +
             "(varsayılan salt okunur — açık izin listesi olmayan ön ayar yalnızca okuyabilir). " +
+            "Bir ekip (kategori) adı da verilebilir — ör. Konsey Ekibi, Tartışma Ekibi, " +
+            "Veri ve Yapay Zekâ Ekibi: ekibin her üyesi ayrı alt ajan dilimi olarak açılır ve " +
+            "kendi rol kartıyla aynı görevi yürütür. " +
             "İç içe gönderim yasaktır. Hangi uzmanı göndereceğini biliyorsan bunu kullan; " +
             "özel türler için spawn_agent kullan.",
         parameters = mapOf(

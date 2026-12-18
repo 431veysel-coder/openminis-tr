@@ -106,8 +106,8 @@ class CollabRolesTest {
 
     @Test
     fun catalogHasManyCategoriesAndRoles() {
-        assertTrue("en az 23 kategori beklenir", CollabRoles.TEAMS.size >= 23)
-        assertTrue("en az 104 rol beklenir", CollabRoles.ALL.size >= 104)
+        assertTrue("en az 25 kategori beklenir", CollabRoles.TEAMS.size >= 25)
+        assertTrue("en az 121 rol beklenir", CollabRoles.ALL.size >= 121)
         assertEquals(CollabRoles.ALL.size, CollabRoles.ALL.map { it.name }.toSet().size)
         assertTrue(CollabRoles.categoryNames().contains("Ajan Orkestrasyon Ekibi"))
     }
@@ -169,5 +169,34 @@ class CollabRolesTest {
         }
         assertTrue(CollabRoles.subAgentsOf("Sanal Cüzdan Yöneticisi").contains("Sanal İşlem Uygulayıcı"))
         assertTrue(CollabRoles.collaboratorsOf("NFT Piyasa Analisti").contains("Airdrop Avcısı"))
+    }
+
+    @Test
+    fun councilAndDebateTeamsExistAndAreCallableByName() {
+        assertTrue(CollabRoles.categoryNames().contains("Konsey Ekibi"))
+        assertTrue(CollabRoles.categoryNames().contains("Tartışma Ekibi"))
+        assertTrue(CollabRoles.isTeamName("Konsey Ekibi"))
+        assertTrue(CollabRoles.isTeamName("Tartışma Ekibi"))
+        assertTrue(CollabRoles.isTeamName("Konsey")) // kısa ad da kabul
+        assertFalse(CollabRoles.isTeamName("Ürün Yöneticisi"))
+
+        val council = CollabRoles.teamRoleNames("Konsey Ekibi")
+        val debate = CollabRoles.teamRoleNames("Tartışma Ekibi")
+        assertEquals(8, council.size)
+        assertEquals(8, debate.size)
+        assertTrue(council.contains("Konsey Başkanı"))
+        assertTrue(council.contains("Finans Danışmanı"))
+        assertEquals("Konsey Başkanı", CollabRoles.leadOfCategory("Konsey Ekibi")?.name)
+        assertEquals("Tartışma Başkanı", debate.first())
+        assertTrue(debate.contains("Savunucu"))
+        assertTrue(debate.contains("Karşı Görüş Savunucusu"))
+        assertTrue(debate.contains("Karar Hakemi"))
+
+        for (name in council + debate) {
+            val r = CollabRoles.byName(name)
+            assertNotNull("rol bulunamadı: $name", r)
+            assertTrue("$name bağlantısız", CollabRoles.collaboratorsOf(name).isNotEmpty())
+            assertTrue("$name alt ajansız", CollabRoles.subAgentsOf(name).isNotEmpty())
+        }
     }
 }

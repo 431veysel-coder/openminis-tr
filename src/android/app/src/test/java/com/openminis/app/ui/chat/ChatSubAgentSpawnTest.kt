@@ -82,4 +82,36 @@ class ChatSubAgentSpawnTest {
         assertEquals("Sub-agent", friendlyToolTitle("run_subagent"))
         assertEquals("Sub-agent", friendlyToolTitle("spawn_agent"))
     }
+
+    @Test
+    fun teamRoleExpandsIntoOneSpawnPerMember() {
+        // [T-team-call] Bir ekip adı role olarak verilince ekibin her üyesi
+        // ayrı bir alt ajan dilimi olarak açılır.
+        val batch = parseSubAgentBatch(
+            """{"prompt":"Bu kararı değerlendir","role":"Konsey Ekibi","kind":"worker"}""",
+            defaultCap = 60,
+        )
+        assertEquals(8, batch.size)
+        assertTrue(batch.any { it.role == "Konsey Başkanı" })
+        assertTrue(batch.any { it.role == "Finans Danışmanı" })
+        assertTrue(batch.all { it.prompt == "Bu kararı değerlendir" })
+
+        val debate = parseSubAgentBatch(
+            """{"prompt":"İddia: X daha iyi","team":"Tartışma Ekibi","kind":"worker"}""",
+            defaultCap = 60,
+        )
+        assertEquals(8, debate.size)
+        assertTrue(debate.any { it.role == "Savunucu" })
+        assertTrue(debate.any { it.role == "Karşı Görüş Savunucusu" })
+    }
+
+    @Test
+    fun singleRoleSpawnIsNotExpanded() {
+        val one = parseSubAgentBatch(
+            """{"prompt":"Bak","role":"Konsey Başkanı","kind":"worker"}""",
+            defaultCap = 60,
+        )
+        assertEquals(1, one.size)
+        assertEquals("Konsey Başkanı", one.single().role)
+    }
 }
