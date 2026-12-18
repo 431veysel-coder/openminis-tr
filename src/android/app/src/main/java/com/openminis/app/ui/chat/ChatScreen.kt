@@ -1835,9 +1835,8 @@ fun ChatScreen(
     ) {
     // [T-team-workspace-panel] Android: katlanmış kenar sekmesi + alt sayfa.
     var teamWorkspaceOpen by remember(sessionId) { mutableStateOf(false) }
-    val teamMembers by com.openminis.app.service.SubAgentActivityTracker.members.collectAsStateWithLifecycle()
-    val sessionMembers = teamMembers.filter { it.parentSessionId == sessionId }
-    val teamHasMembers = sessionMembers.isNotEmpty()
+    val teamSummary = rememberTeamWorkspaceSummary(sessionId)
+    val teamHasMembers = teamSummary.total > 0
     Scaffold(
         containerColor = ChatColors.background,
         contentWindowInsets = WindowInsets(0),
@@ -5487,8 +5486,8 @@ fun ChatScreen(
         // küçük, açılabilir; açınca alt sayfa (TeamWorkspaceSheet) gelir.
         if (teamHasMembers && !teamWorkspaceOpen) {
             TeamEdgeTab(
-                memberCount = sessionMembers.size,
-                activeCount = sessionMembers.size,
+                memberCount = teamSummary.total,
+                activeCount = teamSummary.active,
                 onClick = { teamWorkspaceOpen = true },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )

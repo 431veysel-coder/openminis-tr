@@ -64,6 +64,26 @@ import com.openminis.app.ui.theme.IosBlue
 import com.openminis.app.ui.theme.IosRed
 import com.openminis.app.ui.theme.m3Icon
 
+/** Kenar sekmesi için türetilmiş, yapısal olarak kararlı özet ([T-team-panel-recomp]). */
+internal data class TeamWorkspaceSummary(val total: Int, val active: Int)
+
+/**
+ * [T-team-panel-recomp] Oturumun ekip özeti TÜRETİLMİŞ durumda: tracker her
+ * akış parçasında yeni liste yayınlar; doğrudan okunsaydı bütün ChatScreen her
+ * token'da yeniden bileşenlenirdi. [derivedStateOf] yalnızca sayılar değişince
+ * çağıranı geçersiz kılar.
+ */
+@Composable
+internal fun rememberTeamWorkspaceSummary(sessionId: String): TeamWorkspaceSummary {
+    val state = SubAgentActivityTracker.members.collectAsStateWithLifecycle()
+    return remember(sessionId) {
+        androidx.compose.runtime.derivedStateOf {
+            val n = state.value.count { it.parentSessionId == sessionId }
+            TeamWorkspaceSummary(total = n, active = n)
+        }
+    }.value
+}
+
 /**
  * [T-team-workspace-panel] Android'e uyarlanmış Ekip Çalışma Alanı.
  *
@@ -95,7 +115,16 @@ internal fun TeamWorkspaceSheet(
     val order = remember(sessionId) { mutableStateListOf<String>() }
     LaunchedEffect(live) {
         live.forEach { m ->
-            if (!snapshots.containsKey(m.id)) order.add(m.id)
+            if (!snapshots.containsKey(m.id)) {
+                order.add(m.id)
+                // [T-team-panel-memory] Uzun ekip oturumlarında anlık görüntü
+                // haritası sınırsız büyümesin: en eski 40 üye dışındakiler
+                // listeden düşer (etkin üyeler her zaman kalır).
+                while (order.size > 40) {
+                    val old = order.removeAt(0)
+                    if (old !in liveIds) snapshots.remove(old)
+                }
+            }
             snapshots[m.id] = m
         }
     }
