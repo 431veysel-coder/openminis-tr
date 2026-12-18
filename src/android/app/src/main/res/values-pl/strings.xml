@@ -3419,4 +3419,9 @@
     <string name="subagent_presets_scope_write">zapis</string>
     <string name="subagent_presets_kind_label">Rodzaj</string>
     <string name="subagent_presets_scope_label">Zakres narzedzi</string>
+    <string name="team_tab_members">Czlonkowie</string>
+    <string name="team_tab_tasks">Zadania</string>
+    <string name="team_tasks_empty">Brak krokow planu w tej sesji</string>
+    <string name="team_edge_tab">Zespol</string>
+    <string name="team_task_pending">Oczekuje</string>
 </resources>

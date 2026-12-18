@@ -3412,4 +3412,9 @@
     <string name="subagent_presets_scope_write">write</string>
     <string name="subagent_presets_kind_label">Uri</string>
     <string name="subagent_presets_scope_label">Saklaw ng tool</string>
+    <string name="team_tab_members">Mga miyembro</string>
+    <string name="team_tab_tasks">Mga gawain</string>
+    <string name="team_tasks_empty">Walang hakbang ng plano sa session na ito</string>
+    <string name="team_edge_tab">Koponan</string>
+    <string name="team_task_pending">Nakabinbin</string>
 </resources>

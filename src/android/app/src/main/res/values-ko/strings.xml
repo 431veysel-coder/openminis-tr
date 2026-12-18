@@ -3411,4 +3411,9 @@
     <string name="subagent_presets_scope_write">쓰기</string>
     <string name="subagent_presets_kind_label">종류</string>
     <string name="subagent_presets_scope_label">도구 범위</string>
+    <string name="team_tab_members">멤버</string>
+    <string name="team_tab_tasks">작업</string>
+    <string name="team_tasks_empty">이 세션에 계획 단계가 없습니다</string>
+    <string name="team_edge_tab">팀</string>
+    <string name="team_task_pending">대기 중</string>
 </resources>

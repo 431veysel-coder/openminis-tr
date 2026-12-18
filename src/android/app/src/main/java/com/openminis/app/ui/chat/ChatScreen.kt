@@ -1833,14 +1833,11 @@ fun ChatScreen(
         LocalMarkdownCodeRunner provides viewModel::runCodeBlockInline,
         LocalCodeBlockRunState provides viewModel.codeBlockRunState.collectAsStateWithLifecycle().value,
     ) {
-    // [T-team-workspace-panel] Sağ kenarda açılan Ekip Çalışma Alanı paneli.
+    // [T-team-workspace-panel] Android: katlanmış kenar sekmesi + alt sayfa.
     var teamWorkspaceOpen by remember(sessionId) { mutableStateOf(false) }
-    var teamPanelTouched by remember(sessionId) { mutableStateOf(false) }
     val teamMembers by com.openminis.app.service.SubAgentActivityTracker.members.collectAsStateWithLifecycle()
-    val teamHasMembers = teamMembers.any { it.parentSessionId == sessionId }
-    LaunchedEffect(teamHasMembers) {
-        if (teamHasMembers && !teamPanelTouched) teamWorkspaceOpen = true
-    }
+    val sessionMembers = teamMembers.filter { it.parentSessionId == sessionId }
+    val teamHasMembers = sessionMembers.isNotEmpty()
     Scaffold(
         containerColor = ChatColors.background,
         contentWindowInsets = WindowInsets(0),
@@ -1931,7 +1928,7 @@ fun ChatScreen(
                 },
                 actions = {
                     ChatTopBarActions(
-                        onToggleTeamPanel = { teamPanelTouched = true; teamWorkspaceOpen = !teamWorkspaceOpen },
+                        onToggleTeamPanel = { teamWorkspaceOpen = !teamWorkspaceOpen },
                         viewModel = viewModel,
                         memoryRepository = memoryRepository,
                         skillRepository = skillRepository,
@@ -1985,13 +1982,8 @@ fun ChatScreen(
                 .imePadding()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-        ) {
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             if (showSubAgentBar) {
                 SubAgentLiveBar(sessionId = sessionId, onStop = com.openminis.app.service.SubAgentActivityTracker::stop)
@@ -5491,18 +5483,24 @@ fun ChatScreen(
             } // ChatComposerScope
 
         }
-        if (teamWorkspaceOpen) {
-            TeamWorkspacePanel(
-                sessionId = sessionId,
-                onClose = { teamPanelTouched = true; teamWorkspaceOpen = false },
-                modifier = Modifier
-                    .weight(0.42f)
-                    .fillMaxHeight(),
+        // [T-team-workspace-panel] Sağ kenarda katlanmış "Ekip" sekmesi:
+        // küçük, açılabilir; açınca alt sayfa (TeamWorkspaceSheet) gelir.
+        if (teamHasMembers && !teamWorkspaceOpen) {
+            TeamEdgeTab(
+                memberCount = sessionMembers.size,
+                activeCount = sessionMembers.size,
+                onClick = { teamWorkspaceOpen = true },
+                modifier = Modifier.align(Alignment.CenterEnd),
             )
-        }
         }
         // Top gradient fade: messages fade into the Scaffold background.
         ChatTopFadeGradient()
+        }
+        if (teamWorkspaceOpen) {
+            TeamWorkspaceSheet(
+                sessionId = sessionId,
+                onDismiss = { teamWorkspaceOpen = false },
+            )
         }
     }
 

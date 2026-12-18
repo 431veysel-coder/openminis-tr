@@ -3420,4 +3420,9 @@
     <string name="subagent_presets_scope_write">запись</string>
     <string name="subagent_presets_kind_label">Тип</string>
     <string name="subagent_presets_scope_label">Область инструментов</string>
+    <string name="team_tab_members">Участники</string>
+    <string name="team_tab_tasks">Задачи</string>
+    <string name="team_tasks_empty">В этой сессии нет шагов плана</string>
+    <string name="team_edge_tab">Команда</string>
+    <string name="team_task_pending">Ожидает</string>
 </resources>

@@ -3412,4 +3412,9 @@
     <string name="team_panel_readonly_hint">Üye artık etkin değil — sohbet salt okunur.</string>
     <string name="team_panel_empty_title">Ekip görevi yok</string>
     <string name="team_panel_empty_body">Çoklu ajan görevi başladığında üyeler ve görevleri burada görünür — sohbete katılmak için bir üyeye dokun.</string>
+    <string name="team_tab_members">Üyeler</string>
+    <string name="team_tab_tasks">Görevler</string>
+    <string name="team_tasks_empty">Bu oturumda plan adımı yok</string>
+    <string name="team_edge_tab">Ekip</string>
+    <string name="team_task_pending">Bekliyor</string>
 </resources>

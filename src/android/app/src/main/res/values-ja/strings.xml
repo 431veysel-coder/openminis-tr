@@ -3411,4 +3411,9 @@
     <string name="subagent_presets_scope_write">書き込み</string>
     <string name="subagent_presets_kind_label">種類</string>
     <string name="subagent_presets_scope_label">ツールの範囲</string>
+    <string name="team_tab_members">メンバー</string>
+    <string name="team_tab_tasks">タスク</string>
+    <string name="team_tasks_empty">このセッションにプランのステップはありません</string>
+    <string name="team_edge_tab">チーム</string>
+    <string name="team_task_pending">保留中</string>
 </resources>

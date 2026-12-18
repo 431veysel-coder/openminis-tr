@@ -3412,4 +3412,9 @@
     <string name="subagent_presets_scope_write">escrita</string>
     <string name="subagent_presets_kind_label">Tipo</string>
     <string name="subagent_presets_scope_label">Escopo das ferramentas</string>
+    <string name="team_tab_members">Membros</string>
+    <string name="team_tab_tasks">Tarefas</string>
+    <string name="team_tasks_empty">Nenhuma etapa de plano nesta sessão</string>
+    <string name="team_edge_tab">Equipe</string>
+    <string name="team_task_pending">Pendente</string>
 </resources>

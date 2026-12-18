@@ -3412,4 +3412,9 @@
     <string name="subagent_presets_scope_write">เขียน</string>
     <string name="subagent_presets_kind_label">ชนิด</string>
     <string name="subagent_presets_scope_label">ขอบเขตเครื่องมือ</string>
+    <string name="team_tab_members">สมาชิก</string>
+    <string name="team_tab_tasks">งาน</string>
+    <string name="team_tasks_empty">ไม่มีขั้นตอนแผนในเซสชันนี้</string>
+    <string name="team_edge_tab">ทีม</string>
+    <string name="team_task_pending">รอดำเนินการ</string>
 </resources>

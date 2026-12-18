@@ -3258,4 +3258,9 @@
     <string name="subagent_presets_scope_write">Schreiben</string>
     <string name="subagent_presets_kind_label">Art</string>
     <string name="subagent_presets_scope_label">Werkzeugumfang</string>
+    <string name="team_tab_members">Mitglieder</string>
+    <string name="team_tab_tasks">Aufgaben</string>
+    <string name="team_tasks_empty">Keine Plan-Schritte in dieser Sitzung</string>
+    <string name="team_edge_tab">Team</string>
+    <string name="team_task_pending">Ausstehend</string>
 </resources>

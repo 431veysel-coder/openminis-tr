@@ -3416,4 +3416,9 @@
     <string name="subagent_presets_scope_write">scriere</string>
     <string name="subagent_presets_kind_label">Tip</string>
     <string name="subagent_presets_scope_label">Domeniul instrumentelor</string>
+    <string name="team_tab_members">Membri</string>
+    <string name="team_tab_tasks">Sarcini</string>
+    <string name="team_tasks_empty">Nicio etapa de plan în această sesiune</string>
+    <string name="team_edge_tab">Echipa</string>
+    <string name="team_task_pending">In asteptare</string>
 </resources>

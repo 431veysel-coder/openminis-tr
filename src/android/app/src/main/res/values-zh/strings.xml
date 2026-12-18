@@ -3041,4 +3041,9 @@
     <string name="subagent_presets_scope_write">写入</string>
     <string name="subagent_presets_kind_label">类型</string>
     <string name="subagent_presets_scope_label">工具范围</string>
+    <string name="team_tab_members">成员</string>
+    <string name="team_tab_tasks">任务</string>
+    <string name="team_tasks_empty">此会话没有计划步骤</string>
+    <string name="team_edge_tab">团队</string>
+    <string name="team_task_pending">等待中</string>
 </resources>

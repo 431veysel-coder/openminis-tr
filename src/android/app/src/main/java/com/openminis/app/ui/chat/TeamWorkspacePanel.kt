@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,16 +17,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,33 +58,39 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.R
 import com.openminis.app.service.SubAgentActivityTracker
 import com.openminis.app.service.SubAgentPhase
+import com.openminis.app.tools.AgentPlanStore
 import com.openminis.app.ui.theme.ChatColors
+import com.openminis.app.ui.theme.IosBlue
 import com.openminis.app.ui.theme.IosRed
 import com.openminis.app.ui.theme.m3Icon
 
 /**
- * [T-team-workspace-panel] Sohbet ekranının sağ tarafındaki "Ekip Çalışma
- * Alanı" paneli.
+ * [T-team-workspace-panel] Android'e uyarlanmış Ekip Çalışma Alanı.
  *
- * - Bu oturumda çalışan/çalışmış alt ajan üyelerini görevleriyle listeler.
- * - Bir üyeye dokununca sohbeti (adım dökümü) açılır; kullanıcı yönlendirme
- *   (steer) mesajı göndererek sohbete katılabilir.
- * - Tracker biten üyeyi aktif listeden çıkarır; panel son hâlini sakladığı
- *   için bitmiş görevlerin sohbeti de okunabilir kalır.
+ * Masaüstü tarzı sabit sağ sütun yerine:
+ *  - sohbet ekranının sağ kenarında küçültülmüş bir "Ekip" sekmesi (katlanmış,
+ *    yalnızca ikon + üye sayısı) durur; dokununca açılır,
+ *  - açılan görünüm bir alt sayfadır (ModalBottomSheet) ve iki sekme içerir:
+ *      · Üyeler: çalışan/çalışmış alt ajanlar; bir üyeye dokununca sohbeti
+ *        (adım dökümü + yönlendirme kutusu) açılır,
+ *      · Görevler: bu oturumun plan panosu adımları ve durumları.
+ * Dokunma hedefleri 48dp, satırlar tek elle kullanılabilir.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TeamWorkspacePanel(
+internal fun TeamWorkspaceSheet(
     sessionId: String,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
+    onStop: (String) -> Unit = { SubAgentActivityTracker.stop(it) },
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val allMembers by SubAgentActivityTracker.members.collectAsStateWithLifecycle()
     val live = remember(allMembers, sessionId) {
         allMembers.filter { it.parentSessionId == sessionId }
     }
     val liveIds = remember(live) { live.map { it.id }.toSet() }
 
-    // Son görülen hâllerin kopyası: biten üye tracker'dan düşse de panelde kalsın.
+    // Son görülen hâllerin kopyası: biten üye tracker'dan düşse de listede kalsın.
     val snapshots = remember(sessionId) { mutableStateMapOf<String, SubAgentActivityTracker.Member>() }
     val order = remember(sessionId) { mutableStateListOf<String>() }
     LaunchedEffect(live) {
@@ -87,24 +101,29 @@ internal fun TeamWorkspacePanel(
     }
 
     var selectedId by remember(sessionId) { mutableStateOf<String?>(null) }
-    val orderedIds = order.filter { it in liveIds } + order.filter { it !in liveIds }
+    var tab by remember(sessionId) { mutableStateOf(0) }
     val selected = selectedId?.let { snapshots[it] }
     val selectedActive = selectedId != null && selectedId in liveIds
     if (selectedId != null && selected == null) selectedId = null
+    val orderedIds = order.filter { it in liveIds } + order.filter { it !in liveIds }
 
-    Surface(
-        color = ChatColors.background,
-        modifier = modifier.fillMaxHeight(),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = ChatColors.background,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.86f),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 12.dp, end = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (selected != null) {
-                    IconButton(onClick = { selectedId = null }) {
+                    IconButton(onClick = { selectedId = null }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             m3Icon(Icons.AutoMirrored.Filled.ArrowBack),
                             contentDescription = stringResource(R.string.team_panel_back),
@@ -113,7 +132,7 @@ internal fun TeamWorkspacePanel(
                     }
                 } else {
                     Icon(
-                        m3Icon(Icons.Outlined.Groups),
+                        m3Icon(Icons.Filled.Groups),
                         contentDescription = null,
                         tint = ChatColors.secondaryText,
                         modifier = Modifier.padding(start = 4.dp).size(20.dp),
@@ -122,11 +141,7 @@ internal fun TeamWorkspacePanel(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (selected != null) {
-                            memberLabel(selected)
-                        } else {
-                            stringResource(R.string.team_panel_title)
-                        },
+                        text = if (selected != null) memberLabel(selected) else stringResource(R.string.team_panel_title),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = ChatColors.primaryText,
@@ -135,18 +150,14 @@ internal fun TeamWorkspacePanel(
                     )
                     if (selected == null) {
                         Text(
-                            text = stringResource(
-                                R.string.team_panel_member_count,
-                                orderedIds.size,
-                                liveIds.size,
-                            ),
+                            text = stringResource(R.string.team_panel_member_count, orderedIds.size, liveIds.size),
                             fontSize = 12.sp,
                             color = ChatColors.secondaryText,
                             maxLines = 1,
                         )
                     }
                 }
-                IconButton(onClick = onClose) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(
                         m3Icon(Icons.Default.Close),
                         contentDescription = stringResource(R.string.team_panel_close),
@@ -154,8 +165,8 @@ internal fun TeamWorkspacePanel(
                     )
                 }
             }
-            HorizontalDivider(color = ChatColors.separator)
             if (selected != null) {
+                HorizontalDivider(color = ChatColors.separator)
                 if (!selectedActive) {
                     Text(
                         text = stringResource(R.string.team_panel_readonly_hint),
@@ -167,51 +178,173 @@ internal fun TeamWorkspacePanel(
                 SubAgentConversationContent(
                     member = selected,
                     isActive = selectedActive,
-                    onStop = { SubAgentActivityTracker.stop(it) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    onStop = onStop,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                 )
-            } else if (orderedIds.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
+            } else {
+                TabRow(
+                    selectedTabIndex = tab,
+                    containerColor = ChatColors.background,
+                    contentColor = MaterialTheme.colorScheme.primary,
                 ) {
-                    Text(
-                        text = stringResource(R.string.team_panel_empty_title),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ChatColors.primaryText,
+                    Tab(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        text = { Text(stringResource(R.string.team_tab_members)) },
+                        icon = { Icon(m3Icon(Icons.Filled.Groups), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.height(48.dp),
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.team_panel_empty_body),
-                        fontSize = 13.sp,
-                        color = ChatColors.secondaryText,
+                    Tab(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        text = { Text(stringResource(R.string.team_tab_tasks)) },
+                        icon = { Icon(m3Icon(Icons.Filled.CheckCircle), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.height(48.dp),
                     )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
-                    items(orderedIds, key = { it }) { id ->
-                        val m = snapshots[id] ?: return@items
-                        TeamMemberRow(
-                            member = m,
-                            isActive = id in liveIds,
-                            onOpen = { selectedId = id },
-                            onStop = { SubAgentActivityTracker.stop(id) },
-                        )
-                    }
+                if (tab == 0) {
+                    MembersTab(
+                        orderedIds = orderedIds,
+                        liveIds = liveIds,
+                        snapshots = snapshots,
+                        onOpen = { selectedId = it },
+                        onStop = onStop,
+                    )
+                } else {
+                    TasksTab(sessionId = sessionId, context = context)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MembersTab(
+    orderedIds: List<String>,
+    liveIds: Set<String>,
+    snapshots: Map<String, SubAgentActivityTracker.Member>,
+    onOpen: (String) -> Unit,
+    onStop: (String) -> Unit,
+) {
+    if (orderedIds.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.team_panel_empty_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ChatColors.primaryText,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.team_panel_empty_body),
+                fontSize = 13.sp,
+                color = ChatColors.secondaryText,
+            )
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+        contentPadding = PaddingValues(vertical = 4.dp),
+    ) {
+        items(orderedIds, key = { it }) { id ->
+            val m = snapshots[id] ?: return@items
+            TeamMemberRow(
+                member = m,
+                isActive = id in liveIds,
+                onOpen = { onOpen(id) },
+                onStop = { onStop(id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TasksTab(sessionId: String, context: android.content.Context) {
+    val version by AgentPlanStore.version.collectAsStateWithLifecycle()
+    var plans by remember(sessionId) { mutableStateOf<List<AgentPlanStore.Plan>>(emptyList()) }
+    LaunchedEffect(version, sessionId) {
+        plans = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { AgentPlanStore.list(sessionId, context) }.getOrDefault(emptyList())
+        }
+    }
+    if (plans.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.team_tasks_empty),
+                fontSize = 14.sp,
+                color = ChatColors.secondaryText,
+            )
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+        contentPadding = PaddingValues(vertical = 4.dp),
+    ) {
+        items(plans, key = { it.id }) { plan -> TaskRow(plan) }
+    }
+}
+
+@Composable
+private fun TaskRow(plan: AgentPlanStore.Plan) {
+    val icon = when (plan.status) {
+        "done" -> Icons.Filled.CheckCircle
+        "active" -> Icons.Filled.PlayCircle
+        "failed" -> Icons.Filled.Error
+        else -> Icons.Outlined.RadioButtonUnchecked
+    }
+    val tint = when (plan.status) {
+        "done" -> ChatColors.primaryText.copy(alpha = 0.6f)
+        "active" -> IosBlue
+        "failed" -> IosRed
+        else -> ChatColors.secondaryText
+    }
+    val label = when (plan.status) {
+        "done" -> stringResource(R.string.subagent_status_done)
+        "active" -> stringResource(R.string.subagent_status_running)
+        "failed" -> stringResource(R.string.subagent_status_failed)
+        else -> stringResource(R.string.team_task_pending)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(m3Icon(icon), contentDescription = label, tint = tint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = plan.title,
+                fontSize = 14.sp,
+                color = ChatColors.primaryText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (plan.description.isNotBlank()) {
+                Text(
+                    text = plan.description,
+                    fontSize = 12.sp,
+                    color = ChatColors.secondaryText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                color = tint,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -241,7 +374,7 @@ private fun TeamMemberRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
-            .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
@@ -265,14 +398,8 @@ private fun TeamMemberRow(
                 member.role?.takeIf { it.isNotBlank() },
                 member.model?.takeIf { it.isNotBlank() },
                 if (member.turnCap > 0) {
-                    stringResource(
-                        R.string.subagent_turn_of,
-                        member.turnIndex.coerceAtLeast(1),
-                        member.turnCap,
-                    )
-                } else {
-                    null
-                },
+                    stringResource(R.string.subagent_turn_of, member.turnIndex.coerceAtLeast(1), member.turnCap)
+                } else null,
             ).joinToString(" · ")
             if (identity.isNotBlank()) {
                 Text(
@@ -301,15 +428,60 @@ private fun TeamMemberRow(
             }
         }
         if (isActive) {
-            IconButton(onClick = onStop) {
+            IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
                 Icon(
                     m3Icon(Icons.Filled.Stop),
                     contentDescription = stringResource(R.string.subagent_stop_desc, member.title),
                     tint = IosRed,
                 )
             }
-        } else {
-            Spacer(Modifier.width(40.dp))
+        }
+    }
+}
+
+/**
+ * Sohbet ekranının sağ kenarındaki katlanmış "Ekip" sekmesi: ikon + üye sayısı.
+ * Dokununca [TeamWorkspaceSheet] açılır. Küçük ekranlarda sohbetin genişliğini
+ * yemez; yalnızca dar bir şerit kaplar.
+ */
+@Composable
+internal fun TeamEdgeTab(
+    memberCount: Int,
+    activeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = ChatColors.secondaryBg,
+        shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
+        shadowElevation = 2.dp,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .clickable(onClick = onClick)
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                m3Icon(Icons.Filled.Groups),
+                contentDescription = stringResource(R.string.team_panel_title),
+                tint = if (activeCount > 0) MaterialTheme.colorScheme.primary else ChatColors.secondaryText,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = if (activeCount > 0) "$activeCount" else "$memberCount",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ChatColors.primaryText,
+            )
+            Text(
+                text = stringResource(R.string.team_edge_tab),
+                fontSize = 9.sp,
+                color = ChatColors.secondaryText,
+                maxLines = 1,
+            )
         }
     }
 }

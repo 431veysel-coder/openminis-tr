@@ -3409,4 +3409,9 @@
     <string name="subagent_presets_scope_write">寫入</string>
     <string name="subagent_presets_kind_label">類型</string>
     <string name="subagent_presets_scope_label">工具範圍</string>
+    <string name="team_tab_members">成員</string>
+    <string name="team_tab_tasks">任務</string>
+    <string name="team_tasks_empty">此工作階段沒有計畫步驟</string>
+    <string name="team_edge_tab">團隊</string>
+    <string name="team_task_pending">等待中</string>
 </resources>

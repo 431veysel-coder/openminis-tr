@@ -3417,4 +3417,9 @@
     <string name="subagent_presets_scope_write">tulis</string>
     <string name="subagent_presets_kind_label">Jenis</string>
     <string name="subagent_presets_scope_label">Cakupan alat</string>
+    <string name="team_tab_members">Anggota</string>
+    <string name="team_tab_tasks">Tugas</string>
+    <string name="team_tasks_empty">Tidak ada langkah rencana di sesi ini</string>
+    <string name="team_edge_tab">Tim</string>
+    <string name="team_task_pending">Menunggu</string>
 </resources>
