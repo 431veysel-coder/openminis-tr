@@ -3165,4 +3165,11 @@
     <string name="subagent_presets_scope_write">write</string>
     <string name="subagent_presets_kind_label">Kind</string>
     <string name="subagent_presets_scope_label">Tool scope</string>
+    <string name="team_panel_title">Team workspace</string>
+    <string name="team_panel_close">Close panel</string>
+    <string name="team_panel_back">Back to members</string>
+    <string name="team_panel_member_count">%1$d members · %2$d active</string>
+    <string name="team_panel_readonly_hint">Member is no longer active — conversation is read-only.</string>
+    <string name="team_panel_empty_title">No team tasks yet</string>
+    <string name="team_panel_empty_body">When a multi-agent task starts, its members and their tasks appear here — tap a member to join their conversation.</string>
 </resources>

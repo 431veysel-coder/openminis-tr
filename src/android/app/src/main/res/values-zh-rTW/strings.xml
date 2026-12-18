@@ -3387,4 +3387,26 @@
  <string name="chat_usage_footer_reasoning">思考 %1$d tokens（未回傳正文）</string>
     <string name="mcp_lemon_panel">工具目錄面板</string>
     <string name="mcp_lemon_panel_sub">%1$d 個裝置工具（系統、檔案、應用程式、網路、核心、偵錯）經由本伺服器與安全閘門執行</string>
+    <string name="team_panel_title">團隊工作區</string>
+    <string name="team_panel_close">關閉面板</string>
+    <string name="team_panel_back">返回成員清單</string>
+    <string name="team_panel_member_count">%1$d 位成員 · %2$d 位活躍</string>
+    <string name="team_panel_readonly_hint">成員已不再活躍——對話為唯讀。</string>
+    <string name="team_panel_empty_title">還沒有團隊任務</string>
+    <string name="team_panel_empty_body">多代理任務開始時，其成員與任務會顯示在這裡——點擊成員即可加入對話。</string>
+    <string name="ma_role_search_label">搜尋角色</string>
+    <string name="ma_role_search_empty">沒有符合的角色</string>
+    <string name="ma_role_link_category">分類</string>
+    <string name="ma_role_link_parent">上層角色</string>
+    <string name="ma_role_link_subagents">子代理</string>
+    <string name="ma_role_link_collaborators">多代理關聯</string>
+    <string name="settings_subagent_presets_section">子代理預設</string>
+    <string name="settings_subagent_presets_subtitle">檢視並編輯預設 (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">子代理預設</string>
+    <string name="subagent_presets_header">預設</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) 使用這些預設。點擊預設即可編輯其描述、系統提示與工具清單。</string>
+    <string name="subagent_presets_scope_readonly">唯讀</string>
+    <string name="subagent_presets_scope_write">寫入</string>
+    <string name="subagent_presets_kind_label">類型</string>
+    <string name="subagent_presets_scope_label">工具範圍</string>
 </resources>

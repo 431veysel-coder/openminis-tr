@@ -3390,4 +3390,26 @@
  <string name="chat_usage_footer_reasoning">%1$d reasoning tokens (hindi ibinalik ang teksto)</string>
     <string name="mcp_lemon_panel">Panel ng katalogo ng tool</string>
     <string name="mcp_lemon_panel_sub">%1$d tool ng device (system, file, app, network, kernel, debug) ay tumatakbo sa server at security gate na ito</string>
+    <string name="team_panel_title">Workspace ng koponan</string>
+    <string name="team_panel_close">Isara ang panel</string>
+    <string name="team_panel_back">Bumalik sa mga miyembro</string>
+    <string name="team_panel_member_count">%1$d miyembro · %2$d aktibo</string>
+    <string name="team_panel_readonly_hint">Hindi na aktibo ang miyembro — read-only na ang pag-uusap.</string>
+    <string name="team_panel_empty_title">Wala pang gawain ng koponan</string>
+    <string name="team_panel_empty_body">Kapag nagsimula ang multi-agent na gawain, lalabas dito ang mga miyembro at gawain nila — i-tap ang miyembro para sumali sa usapan.</string>
+    <string name="ma_role_search_label">Maghanap ng role</string>
+    <string name="ma_role_search_empty">Walang tumutugmang role</string>
+    <string name="ma_role_link_category">Kategorya</string>
+    <string name="ma_role_link_parent">Magulang na role</string>
+    <string name="ma_role_link_subagents">Mga sub-agent</string>
+    <string name="ma_role_link_collaborators">Mga link ng multi-agent</string>
+    <string name="settings_subagent_presets_section">Mga preset ng sub-agent</string>
+    <string name="settings_subagent_presets_subtitle">Tingnan at i-edit ang mga preset (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Mga preset ng sub-agent</string>
+    <string name="subagent_presets_header">Mga preset</string>
+    <string name="subagent_presets_footer">Ginagamit ng dispatch_agents / spawn_agent(type=…) ang mga preset na ito. I-tap ang preset para i-edit ang paglalarawan, system prompt at listahan ng tool.</string>
+    <string name="subagent_presets_scope_readonly">read-only</string>
+    <string name="subagent_presets_scope_write">write</string>
+    <string name="subagent_presets_kind_label">Uri</string>
+    <string name="subagent_presets_scope_label">Saklaw ng tool</string>
 </resources>

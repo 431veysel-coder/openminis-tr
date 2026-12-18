@@ -615,19 +615,7 @@ fun AppNavigation(
 
         networkDestinations(navController, providerRepository) // [port-upstream-1.16] NetworkNavEntries.kt
 
-        composable(Routes.MULTI_AGENT) {
-            com.openminis.app.ui.settings.MultiAgentSettingsScreen(
-                onBack = { navController.safePopBackStack() },
-                onOpenToolLimits = { navController.safeNavigate(Routes.TOOL_LIMITS) },
-                onOpenSubAgentPresets = { navController.safeNavigate(Routes.SUBAGENT_PRESETS) },
-            )
-        }
-
-        composable(Routes.SUBAGENT_PRESETS) {
-            com.openminis.app.ui.settings.SubAgentPresetsScreen(
-                onBack = { navController.safePopBackStack() },
-            )
-        }
+        multiAgentEntries(navController)
 
         composable(Routes.TOOL_LIMITS) {
             com.openminis.app.ui.settings.ToolLimitsSettingsScreen(

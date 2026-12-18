@@ -3398,4 +3398,26 @@
  <string name="chat_usage_footer_reasoning">%1$d токенов размышления (текст не передан)</string>
     <string name="mcp_lemon_panel">Панель каталога инструментов</string>
     <string name="mcp_lemon_panel_sub">%1$d инструментов устройства (система, файлы, приложения, сеть, ядро, отладка) работают через этот сервер и шлюз безопасности</string>
+    <string name="team_panel_title">Рабочее пространство команды</string>
+    <string name="team_panel_close">Закрыть панель</string>
+    <string name="team_panel_back">Назад к участникам</string>
+    <string name="team_panel_member_count">%1$d участников · %2$d активных</string>
+    <string name="team_panel_readonly_hint">Участник больше не активен — переписка доступна только для чтения.</string>
+    <string name="team_panel_empty_title">Задач команды пока нет</string>
+    <string name="team_panel_empty_body">Когда запускается мультиагентная задача, её участники и задачи появляются здесь — нажмите на участника, чтобы присоединиться к переписке.</string>
+    <string name="ma_role_search_label">Поиск ролей</string>
+    <string name="ma_role_search_empty">Подходящих ролей нет</string>
+    <string name="ma_role_link_category">Категория</string>
+    <string name="ma_role_link_parent">Родительская роль</string>
+    <string name="ma_role_link_subagents">Субагенты</string>
+    <string name="ma_role_link_collaborators">Связи мультиагентов</string>
+    <string name="settings_subagent_presets_section">Пресеты субагентов</string>
+    <string name="settings_subagent_presets_subtitle">Просмотр и изменение пресетов (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Пресеты субагентов</string>
+    <string name="subagent_presets_header">Пресеты</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) используют эти пресеты. Нажмите на пресет, чтобы изменить описание, системный промпт и список инструментов.</string>
+    <string name="subagent_presets_scope_readonly">только чтение</string>
+    <string name="subagent_presets_scope_write">запись</string>
+    <string name="subagent_presets_kind_label">Тип</string>
+    <string name="subagent_presets_scope_label">Область инструментов</string>
 </resources>

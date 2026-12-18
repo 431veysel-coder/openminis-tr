@@ -3395,4 +3395,26 @@
  <string name="chat_usage_footer_reasoning">%1$d token penalaran (teks tidak dikirim)</string>
     <string name="mcp_lemon_panel">Panel katalog alat</string>
     <string name="mcp_lemon_panel_sub">%1$d alat perangkat (sistem, berkas, aplikasi, jaringan, kernel, debug) berjalan melalui server dan gerbang keamanan ini</string>
+    <string name="team_panel_title">Ruang kerja tim</string>
+    <string name="team_panel_close">Tutup panel</string>
+    <string name="team_panel_back">Kembali ke anggota</string>
+    <string name="team_panel_member_count">%1$d anggota · %2$d aktif</string>
+    <string name="team_panel_readonly_hint">Anggota tidak lagi aktif — percakapan hanya baca.</string>
+    <string name="team_panel_empty_title">Belum ada tugas tim</string>
+    <string name="team_panel_empty_body">Saat tugas multi-agen dimulai, anggota dan tugasnya muncul di sini — ketuk anggota untuk bergabung ke percakapannya.</string>
+    <string name="ma_role_search_label">Cari peran</string>
+    <string name="ma_role_search_empty">Tidak ada peran yang cocok</string>
+    <string name="ma_role_link_category">Kategori</string>
+    <string name="ma_role_link_parent">Peran induk</string>
+    <string name="ma_role_link_subagents">Sub-agen</string>
+    <string name="ma_role_link_collaborators">Tautan multi-agen</string>
+    <string name="settings_subagent_presets_section">Preset sub-agen</string>
+    <string name="settings_subagent_presets_subtitle">Lihat dan edit preset (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Preset sub-agen</string>
+    <string name="subagent_presets_header">Preset</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) memakai preset ini. Ketuk preset untuk mengedit deskripsi, system prompt, dan daftar alatnya.</string>
+    <string name="subagent_presets_scope_readonly">hanya baca</string>
+    <string name="subagent_presets_scope_write">tulis</string>
+    <string name="subagent_presets_kind_label">Jenis</string>
+    <string name="subagent_presets_scope_label">Cakupan alat</string>
 </resources>

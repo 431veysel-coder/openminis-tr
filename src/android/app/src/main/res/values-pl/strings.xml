@@ -3397,4 +3397,26 @@
  <string name="chat_usage_footer_reasoning">%1$d tokenów rozumowania (treść nieprzesłana)</string>
     <string name="mcp_lemon_panel">Panel katalogu narzędzi</string>
     <string name="mcp_lemon_panel_sub">%1$d narzędzi urządzenia (system, pliki, aplikacje, sieć, jądro, debug) działa przez ten serwer i bramę bezpieczeństwa</string>
+    <string name="team_panel_title">Przestrzen robocza zespolu</string>
+    <string name="team_panel_close">Zamknij panel</string>
+    <string name="team_panel_back">Wroc do czlonkow</string>
+    <string name="team_panel_member_count">%1$d czlonkow · %2$d aktywnych</string>
+    <string name="team_panel_readonly_hint">Czlonek nie jest juz aktywny — rozmowa jest tylko do odczytu.</string>
+    <string name="team_panel_empty_title">Brak zadan zespolu</string>
+    <string name="team_panel_empty_body">Gdy zadanie wieloagentowe sie rozpocznie, jego czlonkowie i zadania pojawia sie tutaj — dotknij czlonka, aby dolaczyc do rozmowy.</string>
+    <string name="ma_role_search_label">Szukaj rol</string>
+    <string name="ma_role_search_empty">Brak pasujacych rol</string>
+    <string name="ma_role_link_category">Kategoria</string>
+    <string name="ma_role_link_parent">Rola nadrzedna</string>
+    <string name="ma_role_link_subagents">Podagenci</string>
+    <string name="ma_role_link_collaborators">Powiązania wieloagentowe</string>
+    <string name="settings_subagent_presets_section">Presety podagentow</string>
+    <string name="settings_subagent_presets_subtitle">Zobacz i edytuj presety (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Presety podagentow</string>
+    <string name="subagent_presets_header">Presety</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) uzywa tych presetow. Dotknij presetu, aby edytowac opis, prompt systemowy i liste narzedzi.</string>
+    <string name="subagent_presets_scope_readonly">tylko do odczytu</string>
+    <string name="subagent_presets_scope_write">zapis</string>
+    <string name="subagent_presets_kind_label">Rodzaj</string>
+    <string name="subagent_presets_scope_label">Zakres narzedzi</string>
 </resources>

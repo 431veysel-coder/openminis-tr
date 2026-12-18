@@ -3405,4 +3405,11 @@
     <string name="subagent_presets_scope_write">yazma</string>
     <string name="subagent_presets_kind_label">Tür</string>
     <string name="subagent_presets_scope_label">Araç kapsamı</string>
+    <string name="team_panel_title">Ekip Çalışma Alanı</string>
+    <string name="team_panel_close">Paneli kapat</string>
+    <string name="team_panel_back">Üye listesine dön</string>
+    <string name="team_panel_member_count">%1$d üye · %2$d etkin</string>
+    <string name="team_panel_readonly_hint">Üye artık etkin değil — sohbet salt okunur.</string>
+    <string name="team_panel_empty_title">Ekip görevi yok</string>
+    <string name="team_panel_empty_body">Çoklu ajan görevi başladığında üyeler ve görevleri burada görünür — sohbete katılmak için bir üyeye dokun.</string>
 </resources>

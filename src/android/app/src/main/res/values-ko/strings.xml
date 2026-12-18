@@ -3389,4 +3389,26 @@
  <string name="chat_usage_footer_reasoning">추론 %1$d 토큰(본문 미반환)</string>
     <string name="mcp_lemon_panel">도구 카탈로그 패널</string>
     <string name="mcp_lemon_panel_sub">%1$d개의 기기 도구(시스템, 파일, 앱, 네트워크, 커널, 디버그)가 이 서버와 보안 게이트를 통해 실행됩니다</string>
+    <string name="team_panel_title">팀 워크스페이스</string>
+    <string name="team_panel_close">패널 닫기</string>
+    <string name="team_panel_back">멤버 목록으로 돌아가기</string>
+    <string name="team_panel_member_count">멤버 %1$d · 활성 %2$d</string>
+    <string name="team_panel_readonly_hint">멤버가 더 이상 활성 상태가 아닙니다 — 대화는 읽기 전용입니다.</string>
+    <string name="team_panel_empty_title">아직 팀 작업이 없습니다</string>
+    <string name="team_panel_empty_body">멀티 에이전트 작업이 시작되면 멤버와 작업이 여기에 표시됩니다 — 멤버를 눌러 대화에 참여하세요.</string>
+    <string name="ma_role_search_label">역할 검색</string>
+    <string name="ma_role_search_empty">일치하는 역할이 없습니다</string>
+    <string name="ma_role_link_category">카테고리</string>
+    <string name="ma_role_link_parent">상위 역할</string>
+    <string name="ma_role_link_subagents">하위 에이전트</string>
+    <string name="ma_role_link_collaborators">멀티 에이전트 연결</string>
+    <string name="settings_subagent_presets_section">하위 에이전트 프리셋</string>
+    <string name="settings_subagent_presets_subtitle">프리셋 보기 및 편집 (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">하위 에이전트 프리셋</string>
+    <string name="subagent_presets_header">프리셋</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…)가 이 프리셋을 사용합니다. 프리셋을 눌러 설명, 시스템 프롬프트, 도구 목록을 편집하세요.</string>
+    <string name="subagent_presets_scope_readonly">읽기 전용</string>
+    <string name="subagent_presets_scope_write">쓰기</string>
+    <string name="subagent_presets_kind_label">종류</string>
+    <string name="subagent_presets_scope_label">도구 범위</string>
 </resources>

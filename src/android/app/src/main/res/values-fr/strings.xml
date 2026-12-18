@@ -3390,4 +3390,26 @@
  <string name="chat_usage_footer_reasoning">%1$d jetons de raisonnement (texte non transmis)</string>
     <string name="mcp_lemon_panel">Panneau du catalogue d\'outils</string>
     <string name="mcp_lemon_panel_sub">%1$d outils sur l\'appareil (système, fichiers, applis, réseau, noyau, débogage) passent par ce serveur et le portail de sécurité</string>
+    <string name="team_panel_title">Espace de travail equipe</string>
+    <string name="team_panel_close">Fermer le panneau</string>
+    <string name="team_panel_back">Retour aux membres</string>
+    <string name="team_panel_member_count">%1$d membres · %2$d actifs</string>
+    <string name="team_panel_readonly_hint">Le membre n est plus actif — la conversation est en lecture seule.</string>
+    <string name="team_panel_empty_title">Aucune tache d equipe pour le moment</string>
+    <string name="team_panel_empty_body">Quand une tache multi-agent demarre, ses membres et leurs taches apparaissent ici — touchez un membre pour rejoindre sa conversation.</string>
+    <string name="ma_role_search_label">Rechercher des roles</string>
+    <string name="ma_role_search_empty">Aucun role correspondant</string>
+    <string name="ma_role_link_category">Catégorie</string>
+    <string name="ma_role_link_parent">Rôle parent</string>
+    <string name="ma_role_link_subagents">Sous-agents</string>
+    <string name="ma_role_link_collaborators">Liens multi-agents</string>
+    <string name="settings_subagent_presets_section">Prereglages des sous-agents</string>
+    <string name="settings_subagent_presets_subtitle">Afficher et modifier les prereglages (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Prereglages des sous-agents</string>
+    <string name="subagent_presets_header">Prereglages</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) utilise ces prereglages. Touchez un prereglage pour modifier sa description, son prompt systeme et sa liste d outils.</string>
+    <string name="subagent_presets_scope_readonly">lecture seule</string>
+    <string name="subagent_presets_scope_write">ecriture</string>
+    <string name="subagent_presets_kind_label">Type</string>
+    <string name="subagent_presets_scope_label">Portee des outils</string>
 </resources>

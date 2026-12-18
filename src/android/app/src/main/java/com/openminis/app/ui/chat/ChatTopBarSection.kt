@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -370,6 +371,7 @@ internal fun ChatTopBarActions(
     onOpenTerminal: () -> Unit,
     onBrowseChatFiles: () -> Unit,
     onOpenGitPanel: () -> Unit,
+    onToggleTeamPanel: () -> Unit = {},
 ) {
                     // [P0-6] High-frequency entries promoted out of the "..."
                     // menu into direct icons when the bar has room (≥600dp —
@@ -385,6 +387,10 @@ internal fun ChatTopBarActions(
                         }
                         IconButton(onClick = onBrowseChatFiles) {
                             Icon(m3Icon(Icons.Default.Description), contentDescription = stringResource(R.string.chat_menu_browse_chat_files))
+                        }
+                        // [T-team-workspace-panel] Ekip Çalışma Alanı paneli.
+                        IconButton(onClick = onToggleTeamPanel) {
+                            Icon(m3Icon(Icons.Outlined.Groups), contentDescription = stringResource(R.string.team_panel_title))
                         }
                     }
                     // iOS: "..." circle button → dropdown menu
@@ -553,6 +559,18 @@ val groupChatOn by viewModel.groupChatEnabled.collectAsStateWithLifecycle()
                                 },
                                 leadingIcon = {
                                     Icon(m3Icon(Icons.Default.MergeType), contentDescription = null)
+                                },
+                            )
+                            // [T-team-workspace-panel] Ekip Çalışma Alanı: üyelerin
+                            // görevleri ve sohbetlerine katılma.
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.team_panel_title)) },
+                                onClick = {
+                                    showChatMenu.value = false
+                                    onToggleTeamPanel()
+                                },
+                                leadingIcon = {
+                                    Icon(m3Icon(Icons.Outlined.Groups), contentDescription = null)
                                 },
                             )
                             // Session Skills (iOS parity)

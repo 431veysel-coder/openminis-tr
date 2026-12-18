@@ -3390,4 +3390,26 @@
  <string name="chat_usage_footer_reasoning">%1$d token penaakulan (teks tidak dihantar)</string>
     <string name="mcp_lemon_panel">Panel katalog alat</string>
     <string name="mcp_lemon_panel_sub">%1$d alat peranti (sistem, fail, aplikasi, rangkaian, kernel, debug) berjalan melalui pelayan dan gerbang keselamatan ini</string>
+    <string name="team_panel_title">Ruang kerja pasukan</string>
+    <string name="team_panel_close">Tutup panel</string>
+    <string name="team_panel_back">Kembali ke ahli</string>
+    <string name="team_panel_member_count">%1$d ahli · %2$d aktif</string>
+    <string name="team_panel_readonly_hint">Ahli tidak lagi aktif — perbualan hanya baca.</string>
+    <string name="team_panel_empty_title">Belum ada tugasan pasukan</string>
+    <string name="team_panel_empty_body">Apabila tugasan berbilang ejen bermula, ahli dan tugasan mereka muncul di sini — ketik ahli untuk menyertai perbualan.</string>
+    <string name="ma_role_search_label">Cari peranan</string>
+    <string name="ma_role_search_empty">Tiada peranan sepadan</string>
+    <string name="ma_role_link_category">Kategori</string>
+    <string name="ma_role_link_parent">Peranan induk</string>
+    <string name="ma_role_link_subagents">Sub-ejen</string>
+    <string name="ma_role_link_collaborators">Pautan berbilang ejen</string>
+    <string name="settings_subagent_presets_section">Pratetap sub-ejen</string>
+    <string name="settings_subagent_presets_subtitle">Lihat dan sunting pratetap (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Pratetap sub-ejen</string>
+    <string name="subagent_presets_header">Pratetap</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) menggunakan pratetap ini. Ketik pratetap untuk menyunting keterangan, system prompt dan senarai alat.</string>
+    <string name="subagent_presets_scope_readonly">baca sahaja</string>
+    <string name="subagent_presets_scope_write">tulis</string>
+    <string name="subagent_presets_kind_label">Jenis</string>
+    <string name="subagent_presets_scope_label">Skop alat</string>
 </resources>

@@ -1,0 +1,27 @@
+package com.openminis.app.ui.navigation
+
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import com.openminis.app.navigation.Routes
+import com.openminis.app.ui.settings.MultiAgentSettingsScreen
+import com.openminis.app.ui.settings.SubAgentPresetsScreen
+
+/**
+ * Çoklu ajan ayarları ve alt ajan ön ayarları ekranlarının navigasyon girişi.
+ * AppNavigation'ın satır tavanını aşmaması için ayrı dosyada tutulur.
+ */
+internal fun NavGraphBuilder.multiAgentEntries(navController: NavHostController) {
+    composable(Routes.MULTI_AGENT) {
+        MultiAgentSettingsScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenToolLimits = { navController.safeNavigate(Routes.TOOL_LIMITS) },
+            onOpenSubAgentPresets = { navController.safeNavigate(Routes.SUBAGENT_PRESETS) },
+        )
+    }
+    composable(Routes.SUBAGENT_PRESETS) {
+        SubAgentPresetsScreen(
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+}

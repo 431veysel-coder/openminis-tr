@@ -215,6 +215,33 @@ private fun SubAgentDetailSheet(
     onDismiss: () -> Unit,
     onStop: (String) -> Unit = {},
 ) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = ChatColors.background,
+    ) {
+        SubAgentConversationContent(
+            member = member,
+            isActive = isActive,
+            onStop = onStop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.92f),
+        )
+    }
+}
+
+/**
+ * Üye sohbeti: kimlik başlığı, aşama bandı, adım dökümü ve yönlendirme
+ * (steer) satırı. Alt ajan detay sayfası ve sohbet ekranındaki Ekip Çalışma
+ * Alanı paneli aynı içeriği kullanır.
+ */
+@Composable
+internal fun SubAgentConversationContent(
+    member: SubAgentActivityTracker.Member,
+    isActive: Boolean,
+    onStop: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     // [T-subagent-phase-key] Enum drives colour/animation; the label is what the
     // user reads. Inactive members have no phase (terminal banner instead).
     val activePhase = SubAgentPhase.fromKey(member.phase).takeIf { isActive }
@@ -235,124 +262,117 @@ private fun SubAgentDetailSheet(
         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
         if (lastVisible >= total - 2) listState.scrollToItem(total - 1)
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ChatColors.background,
+    Column(
+        modifier = modifier,
     ) {
-        Column(
+        // Header: identity + phase banner, with the destructive stop on
+        // the trailing edge — a red text button wedged under the steer
+        // input read as a second submit action and invited mis-taps.
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.92f),
+                .padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Header: identity + phase banner, with the destructive stop on
-            // the trailing edge — a red text button wedged under the steer
-            // input read as a second submit action and invited mis-taps.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = memberLabel(member),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ChatColors.primaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = listOfNotNull(
-                            member.role?.takeIf { it.isNotBlank() },
-                            member.model?.takeIf { it.isNotBlank() },
-                            if (member.turnCap > 0) {
-                                stringResource(
-                                    R.string.subagent_turn_of,
-                                    member.turnIndex.coerceAtLeast(1),
-                                    member.turnCap,
-                                )
-                            } else null,
-                        ).joinToString(" · "),
-                        fontSize = 12.sp,
-                        color = ChatColors.primaryText.copy(alpha = 0.55f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                IconButton(enabled = isActive, onClick = { onStop(member.id) }) {
-                    Icon(
-                        m3Icon(Icons.Filled.Stop),
-                        contentDescription = stringResource(R.string.subagent_stop_desc, member.title),
-                        tint = com.openminis.app.ui.theme.IosRed,
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Spacer(modifier = Modifier.height(6.dp))
-                PhaseBanner(phase = activePhase, label = phaseLabel, tool = if (isActive) member.currentTool else "")
-            }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item(key = "task") {
-                    UserTaskBubble(member.title)
-                }
-                if (member.steps.isEmpty() && isActive) {
-                    item(key = "waiting") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TypingIndicator()
-                            Text(
-                                text = stringResource(R.string.subagent_waiting_first_output),
-                                fontSize = 13.sp,
-                                color = ChatColors.primaryText.copy(alpha = 0.6f),
-                                modifier = Modifier.padding(start = 8.dp),
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = memberLabel(member),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ChatColors.primaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = listOfNotNull(
+                        member.role?.takeIf { it.isNotBlank() },
+                        member.model?.takeIf { it.isNotBlank() },
+                        if (member.turnCap > 0) {
+                            stringResource(
+                                R.string.subagent_turn_of,
+                                member.turnIndex.coerceAtLeast(1),
+                                member.turnCap,
                             )
-                        }
-                    }
-                }
-                items(member.steps, key = { it.id }) { step ->
-                    when (step.kind) {
-                        "thinking" -> ThinkingBlock(
-                            block = step.toAssistantBlock(),
-                            isStreaming = step.status == "streaming",
-                            isLast = step.id == member.steps.lastOrNull { it.kind == "thinking" }?.id,
-                        )
-                        "tool" -> Column {
-                            ToolCallPill(
-                                block = step.toAssistantBlock(),
-                                onOpenDetail = { id ->
-                                    expandedToolId = if (expandedToolId == id) null else id
-                                },
-                            )
-                            if (expandedToolId == step.id) {
-                                ToolStepBody(step)
-                            }
-                        }
-                        else -> MarkdownText(
-                            markdown = step.body,
-                            color = ChatColors.primaryText,
-                            style = TextStyle(
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp,
-                                color = ChatColors.primaryText,
-                            ),
-                        )
-                    }
-                }
+                        } else null,
+                    ).joinToString(" · "),
+                    fontSize = 12.sp,
+                    color = ChatColors.primaryText.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            // Steering row: a supplementary instruction delivered to the
-            // RUNNING child at its next turn boundary (SubAgentRunner drains
-            // the channel). Refused with an inline message when the lane
-            // already ended. Stop lives in the header now.
-            if (isActive) SubAgentSteerRow(memberId = member.id)
+            IconButton(enabled = isActive, onClick = { onStop(member.id) }) {
+                Icon(
+                    m3Icon(Icons.Filled.Stop),
+                    contentDescription = stringResource(R.string.subagent_stop_desc, member.title),
+                    tint = com.openminis.app.ui.theme.IosRed,
+                )
+            }
         }
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Spacer(modifier = Modifier.height(6.dp))
+            PhaseBanner(phase = activePhase, label = phaseLabel, tool = if (isActive) member.currentTool else "")
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "task") {
+                UserTaskBubble(member.title)
+            }
+            if (member.steps.isEmpty() && isActive) {
+                item(key = "waiting") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TypingIndicator()
+                        Text(
+                            text = stringResource(R.string.subagent_waiting_first_output),
+                            fontSize = 13.sp,
+                            color = ChatColors.primaryText.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+            items(member.steps, key = { it.id }) { step ->
+                when (step.kind) {
+                    "thinking" -> ThinkingBlock(
+                        block = step.toAssistantBlock(),
+                        isStreaming = step.status == "streaming",
+                        isLast = step.id == member.steps.lastOrNull { it.kind == "thinking" }?.id,
+                    )
+                    "tool" -> Column {
+                        ToolCallPill(
+                            block = step.toAssistantBlock(),
+                            onOpenDetail = { id ->
+                                expandedToolId = if (expandedToolId == id) null else id
+                            },
+                        )
+                        if (expandedToolId == step.id) {
+                            ToolStepBody(step)
+                        }
+                    }
+                    else -> MarkdownText(
+                        markdown = step.body,
+                        color = ChatColors.primaryText,
+                        style = TextStyle(
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
+                            color = ChatColors.primaryText,
+                        ),
+                    )
+                }
+            }
+        }
+        // Steering row: a supplementary instruction delivered to the
+        // RUNNING child at its next turn boundary (SubAgentRunner drains
+        // the channel). Refused with an inline message when the lane
+        // already ended. Stop lives in the header now.
+        if (isActive) SubAgentSteerRow(memberId = member.id)
     }
 }
 
@@ -514,14 +534,14 @@ private fun UserTaskBubble(title: String) {
 // [T-android-chat-strings-resource] Now composable so the display label can
 // come from resources; callers render it directly in composition.
 @Composable
-private fun memberLabel(member: SubAgentActivityTracker.Member): String =
+internal fun memberLabel(member: SubAgentActivityTracker.Member): String =
     if (member.index > 0 && member.total > 0) {
         stringResource(R.string.subagent_index_of_total, member.index, member.total)
     } else {
         member.title.ifBlank { stringResource(R.string.subagent_fallback_label) }
     }
 
-private fun phaseColor(phase: SubAgentPhase): Color = when (phase) {
+internal fun phaseColor(phase: SubAgentPhase): Color = when (phase) {
  SubAgentPhase.CALLING -> com.openminis.app.ui.theme.IosOrange
  SubAgentPhase.RUNNING -> com.openminis.app.ui.theme.IosGreen
  SubAgentPhase.REPLYING -> com.openminis.app.ui.theme.IosIndigo
@@ -530,7 +550,7 @@ private fun phaseColor(phase: SubAgentPhase): Color = when (phase) {
 
 /** [T-subagent-phase-key] Localized label for a phase. */
 @StringRes
-private fun SubAgentPhase.labelRes(): Int = when (this) {
+internal fun SubAgentPhase.labelRes(): Int = when (this) {
  SubAgentPhase.THINKING -> R.string.subagent_phase_thinking
  SubAgentPhase.CALLING -> R.string.subagent_phase_calling
  SubAgentPhase.RUNNING -> R.string.subagent_phase_running

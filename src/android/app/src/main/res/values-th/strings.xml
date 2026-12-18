@@ -3390,4 +3390,26 @@
  <string name="chat_usage_footer_reasoning">โทเค็นการคิด %1$d รายการ (ไม่ได้ส่งเนื้อหา)</string>
     <string name="mcp_lemon_panel">แผงแคตตาล็อกเครื่องมือ</string>
     <string name="mcp_lemon_panel_sub">เครื่องมืออุปกรณ์ %1$d รายการ (ระบบ ไฟล์ แอป เครือข่าย เคอร์เนล ดีบัก) ทำงานผ่านเซิร์ฟเวอร์และประตูความปลอดภัยนี้</string>
+    <string name="team_panel_title">พื้นที่ทำงานทีม</string>
+    <string name="team_panel_close">ปิดแผง</string>
+    <string name="team_panel_back">กลับไปที่สมาชิก</string>
+    <string name="team_panel_member_count">สมาชิก %1$d · ใช้งาน %2$d</string>
+    <string name="team_panel_readonly_hint">สมาชิกไม่ได้ใช้งานแล้ว — การสนทนาอ่านได้อย่างเดียว</string>
+    <string name="team_panel_empty_title">ยังไม่มีงานของทีม</string>
+    <string name="team_panel_empty_body">เมื่องานเอเจนต์หลายตัวเริ่ม สมาชิกและงานจะแสดงที่นี่ — แตะสมาชิกเพื่อเข้าร่วมการสนทนา</string>
+    <string name="ma_role_search_label">ค้นหาบทบาท</string>
+    <string name="ma_role_search_empty">ไม่พบบทบาทที่ตรงกัน</string>
+    <string name="ma_role_link_category">หมวดหมู่</string>
+    <string name="ma_role_link_parent">บทบาทหลัก</string>
+    <string name="ma_role_link_subagents">เอเจนต์ย่อย</string>
+    <string name="ma_role_link_collaborators">ลิงก์เอเจนต์หลายตัว</string>
+    <string name="settings_subagent_presets_section">พรีเซ็ตเอเจนต์ย่อย</string>
+    <string name="settings_subagent_presets_subtitle">ดูและแก้ไขพรีเซ็ต (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">พรีเซ็ตเอเจนต์ย่อย</string>
+    <string name="subagent_presets_header">พรีเซ็ต</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) ใช้พรีเซ็ตเหล่านี้ แตะพรีเซ็ตเพื่อแก้ไขคำอธิบาย system prompt และรายการเครื่องมือ</string>
+    <string name="subagent_presets_scope_readonly">อ่านอย่างเดียว</string>
+    <string name="subagent_presets_scope_write">เขียน</string>
+    <string name="subagent_presets_kind_label">ชนิด</string>
+    <string name="subagent_presets_scope_label">ขอบเขตเครื่องมือ</string>
 </resources>

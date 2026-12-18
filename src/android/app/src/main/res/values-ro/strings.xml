@@ -3394,4 +3394,26 @@
  <string name="chat_usage_footer_reasoning">%1$d tokeni de raționament (textul nu este transmis)</string>
     <string name="mcp_lemon_panel">Panou catalog de instrumente</string>
     <string name="mcp_lemon_panel_sub">%1$d instrumente ale dispozitivului (sistem, fișiere, aplicații, rețea, kernel, depanare) rulează prin acest server și poarta de securitate</string>
+    <string name="team_panel_title">Spatiu de lucru al echipei</string>
+    <string name="team_panel_close">Inchide panoul</string>
+    <string name="team_panel_back">Inapoi la membri</string>
+    <string name="team_panel_member_count">%1$d membri · %2$d activi</string>
+    <string name="team_panel_readonly_hint">Membrul nu mai este activ — conversația este doar citire.</string>
+    <string name="team_panel_empty_title">Inca nu exista sarcini de echipa</string>
+    <string name="team_panel_empty_body">Când începe o sarcină multi-agent, membrii și sarcinile lor apar aici — atinge un membru pentru a intra în conversație.</string>
+    <string name="ma_role_search_label">Cauta roluri</string>
+    <string name="ma_role_search_empty">Niciun rol potrivit</string>
+    <string name="ma_role_link_category">Categorie</string>
+    <string name="ma_role_link_parent">Rol parinte</string>
+    <string name="ma_role_link_subagents">Subagenți</string>
+    <string name="ma_role_link_collaborators">Legaturi multi-agent</string>
+    <string name="settings_subagent_presets_section">Presetari subagenti</string>
+    <string name="settings_subagent_presets_subtitle">Vezi și editează presetările (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Presetari subagenti</string>
+    <string name="subagent_presets_header">Presetari</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) folosește aceste presetări. Atinge o presetare pentru a edita descrierea, promptul de sistem și lista de instrumente.</string>
+    <string name="subagent_presets_scope_readonly">doar citire</string>
+    <string name="subagent_presets_scope_write">scriere</string>
+    <string name="subagent_presets_kind_label">Tip</string>
+    <string name="subagent_presets_scope_label">Domeniul instrumentelor</string>
 </resources>

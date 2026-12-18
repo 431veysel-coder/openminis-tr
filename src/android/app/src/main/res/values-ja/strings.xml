@@ -3389,4 +3389,26 @@
  <string name="chat_usage_footer_reasoning">思考 %1$dトークン（本文は返されません）</string>
     <string name="mcp_lemon_panel">ツールカタログパネル</string>
     <string name="mcp_lemon_panel_sub">%1$d 個のデバイスツール（システム・ファイル・アプリ・ネットワーク・カーネル・デバッグ）がこのサーバーとセキュリティゲートを経由して実行されます</string>
+    <string name="team_panel_title">チームワークスペース</string>
+    <string name="team_panel_close">パネルを閉じる</string>
+    <string name="team_panel_back">メンバー一覧に戻る</string>
+    <string name="team_panel_member_count">メンバー %1$d · アクティブ %2$d</string>
+    <string name="team_panel_readonly_hint">メンバーは非アクティブです — 会話は読み取り専用です。</string>
+    <string name="team_panel_empty_title">チームのタスクはまだありません</string>
+    <string name="team_panel_empty_body">マルチエージェントのタスクが始まると、メンバーとタスクがここに表示されます — メンバーをタップして会話に参加できます。</string>
+    <string name="ma_role_search_label">ロールを検索</string>
+    <string name="ma_role_search_empty">一致するロールはありません</string>
+    <string name="ma_role_link_category">カテゴリ</string>
+    <string name="ma_role_link_parent">上位ロール</string>
+    <string name="ma_role_link_subagents">サブエージェント</string>
+    <string name="ma_role_link_collaborators">マルチエージェントの連携</string>
+    <string name="settings_subagent_presets_section">サブエージェントのプリセット</string>
+    <string name="settings_subagent_presets_subtitle">プリセットを表示・編集 (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">サブエージェントのプリセット</string>
+    <string name="subagent_presets_header">プリセット</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) はこのプリセットを使います。プリセットをタップして説明、システムプロンプト、ツール一覧を編集できます。</string>
+    <string name="subagent_presets_scope_readonly">読み取り専用</string>
+    <string name="subagent_presets_scope_write">書き込み</string>
+    <string name="subagent_presets_kind_label">種類</string>
+    <string name="subagent_presets_scope_label">ツールの範囲</string>
 </resources>

@@ -3236,4 +3236,26 @@
  <string name="chat_usage_footer_reasoning">%1$d tokens de razonamiento (texto no enviado)</string>
     <string name="mcp_lemon_panel">Panel del catálogo de herramientas</string>
     <string name="mcp_lemon_panel_sub">%1$d herramientas del dispositivo (sistema, archivos, apps, red, kernel, depuración) se ejecutan a través de este servidor y la puerta de seguridad</string>
+    <string name="team_panel_title">Espacio de trabajo del equipo</string>
+    <string name="team_panel_close">Cerrar panel</string>
+    <string name="team_panel_back">Volver a los miembros</string>
+    <string name="team_panel_member_count">%1$d miembros · %2$d activos</string>
+    <string name="team_panel_readonly_hint">El miembro ya no está activo: la conversación es de solo lectura.</string>
+    <string name="team_panel_empty_title">Aun no hay tareas del equipo</string>
+    <string name="team_panel_empty_body">Cuando empieza una tarea multiagente, sus miembros y tareas aparecen aquí: toca un miembro para unirte a su conversación.</string>
+    <string name="ma_role_search_label">Buscar roles</string>
+    <string name="ma_role_search_empty">No hay roles coincidentes</string>
+    <string name="ma_role_link_category">Categoría</string>
+    <string name="ma_role_link_parent">Rol superior</string>
+    <string name="ma_role_link_subagents">Subagentes</string>
+    <string name="ma_role_link_collaborators">Vinculos multiagente</string>
+    <string name="settings_subagent_presets_section">Ajustes de subagentes</string>
+    <string name="settings_subagent_presets_subtitle">Ver y editar ajustes (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Ajustes de subagentes</string>
+    <string name="subagent_presets_header">Ajustes</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) usa estos ajustes. Toca un ajuste para editar su descripción, prompt del sistema y lista de herramientas.</string>
+    <string name="subagent_presets_scope_readonly">solo lectura</string>
+    <string name="subagent_presets_scope_write">escritura</string>
+    <string name="subagent_presets_kind_label">Tipo</string>
+    <string name="subagent_presets_scope_label">Alcance de herramientas</string>
 </resources>

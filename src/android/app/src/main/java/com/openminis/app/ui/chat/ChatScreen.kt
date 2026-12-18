@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -1832,6 +1833,14 @@ fun ChatScreen(
         LocalMarkdownCodeRunner provides viewModel::runCodeBlockInline,
         LocalCodeBlockRunState provides viewModel.codeBlockRunState.collectAsStateWithLifecycle().value,
     ) {
+    // [T-team-workspace-panel] Sağ kenarda açılan Ekip Çalışma Alanı paneli.
+    var teamWorkspaceOpen by remember(sessionId) { mutableStateOf(false) }
+    var teamPanelTouched by remember(sessionId) { mutableStateOf(false) }
+    val teamMembers by com.openminis.app.service.SubAgentActivityTracker.members.collectAsStateWithLifecycle()
+    val teamHasMembers = teamMembers.any { it.parentSessionId == sessionId }
+    LaunchedEffect(teamHasMembers) {
+        if (teamHasMembers && !teamPanelTouched) teamWorkspaceOpen = true
+    }
     Scaffold(
         containerColor = ChatColors.background,
         contentWindowInsets = WindowInsets(0),
@@ -1922,6 +1931,7 @@ fun ChatScreen(
                 },
                 actions = {
                     ChatTopBarActions(
+                        onToggleTeamPanel = { teamPanelTouched = true; teamWorkspaceOpen = !teamWorkspaceOpen },
                         viewModel = viewModel,
                         memoryRepository = memoryRepository,
                         skillRepository = skillRepository,
@@ -1975,8 +1985,13 @@ fun ChatScreen(
                 .imePadding()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxSize(),
+        ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         ) {
             if (showSubAgentBar) {
                 SubAgentLiveBar(sessionId = sessionId, onStop = com.openminis.app.service.SubAgentActivityTracker::stop)
@@ -1991,34 +2006,7 @@ fun ChatScreen(
                 onDismissIntercept = { InterceptFeedback.dismiss(it) },
             )
             val groupChatOn by viewModel.groupChatEnabled.collectAsStateWithLifecycle()
-            if (groupChatOn) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            m3Icon(Icons.Default.Forum),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.group_chat_banner),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.weight(1f),
-                        )
-                        androidx.compose.material3.TextButton(onClick = { viewModel.endGroupChat() }) {
-                            Text(stringResource(R.string.chat_menu_end_group_chat))
-                        }
-                    }
-                }
-            }
+            if (groupChatOn) GroupChatActiveBanner(onEnd = { viewModel.endGroupChat() })
             // Dismiss keyboard when the USER scrolls the messages. Gated on
             // `isUserDragging` (a real finger drag) rather than
             // `listState.isScrollInProgress` — the latter is also true during
@@ -5503,21 +5491,18 @@ fun ChatScreen(
             } // ChatComposerScope
 
         }
+        if (teamWorkspaceOpen) {
+            TeamWorkspacePanel(
+                sessionId = sessionId,
+                onClose = { teamPanelTouched = true; teamWorkspaceOpen = false },
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxHeight(),
+            )
+        }
+        }
         // Top gradient fade: messages fade into the Scaffold background.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(6.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(
-                            ChatColors.background,
-                            ChatColors.background.copy(alpha = 0f),
-                        ),
-                    )
-                )
-        )
+        ChatTopFadeGradient()
         }
     }
 
