@@ -44,7 +44,7 @@ object WolfpackTool {
                 JSONObject()
                     .put("prompt", prompt)
                     .put("kind", SubAgentKind.EXPLORE)
-                    .put("role", "探索者"),
+                    .put("role", "Kâşif"),
             )
         }
         return JSONObject()

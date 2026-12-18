@@ -17,14 +17,14 @@ object DispatchAgentsTool {
 
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
-        description = "Dispatch one or more named sub-agent presets. Built-in presets: " +
-            "代码审计 (read-only audit), 方案规划 (read-only design), 调研 (web research " +
-            "with citations), 复现 (read-only reproduction), 提炼 (distill conclusions), " +
-            "plus 探索者/审查员/编码员/研究员 and user-defined types. " +
-            "Each type carries its own kind, skills, tool whitelist and tool scope " +
-            "(read-only by default — a preset without an explicit whitelist can only read). " +
-            "Nested dispatch is forbidden. Prefer this when you know which specialist to " +
-            "send; use spawn_agent for ad-hoc kinds.",
+        description = "Adlandırılmış bir veya birden çok alt ajan ön ayarı gönderir. Yerleşik ön ayarlar: " +
+            "Kod Denetçisi (salt okunur denetim), Çözüm Planlayıcısı (salt okunur tasarım), Kaynak Araştırması " +
+            "(kaynaklı internet araştırması), Hata Yeniden Üretme (salt okunur yeniden üretme), " +
+            "Özetleyici (sonuç çıkarma), ayrıca Kâşif/İncelemeci/Kodlayıcı/Araştırmacı ve kullanıcı tanımlı türler. " +
+            "Her tür kendi kind, beceri, araç izin listesi ve araç kapsamını taşır " +
+            "(varsayılan salt okunur — açık izin listesi olmayan ön ayar yalnızca okuyabilir). " +
+            "İç içe gönderim yasaktır. Hangi uzmanı göndereceğini biliyorsan bunu kullan; " +
+            "özel türler için spawn_agent kullan.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary shown to the user."),
             "assignments" to AgentToolParam(
@@ -34,7 +34,7 @@ object DispatchAgentsTool {
                     type = "object",
                     description = "One assignment",
                     properties = mapOf(
-                        "agent" to AgentToolParam("string", "Type name, e.g. 探索者"),
+                        "agent" to AgentToolParam("string", "Tür adı, ör. Kâşif"),
                         "name" to AgentToolParam("string", "Alias of agent"),
                         "task" to AgentToolParam("string", "What this agent should do"),
                         "prompt" to AgentToolParam("string", "Alias of task"),

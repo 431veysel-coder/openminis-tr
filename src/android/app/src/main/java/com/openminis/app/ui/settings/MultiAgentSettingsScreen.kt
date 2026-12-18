@@ -477,9 +477,9 @@ private fun MindMapTeamImportDialog(
                     placeholder = {
                         Text(
                             """mindmap
-                              root((产品团队))
-                                PM[产品经理]
-                                QA[测试工程师]""".trimIndent(),
+                              root((Ürün Ekibi))
+                                PM[Ürün Yöneticisi]
+                                QA[Test Mühendisi]""".trimIndent(),
                         )
                     },
                     minLines = 5,

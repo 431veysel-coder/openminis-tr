@@ -14,63 +14,63 @@ class MindMapTeamImportTest {
     fun mermaidMindmapParsesRoomAndMembers() {
         val map = """
             mindmap
-              root((产品团队))
-                PM[产品经理]
-                Architect[架构师]
-                Dev[工程师]
-                QA[测试工程师]
+              root((Ürün Ekibi))
+                PM[Ürün Yöneticisi]
+                Architect[Yazılım Mimarı]
+                Dev[Mühendis]
+                QA[Test Mühendisi]
         """.trimIndent()
         val team = MindMapTeamImport.parse(map)
         assertNotNull(team)
-        assertEquals("产品团队", team!!.roomName)
+        assertEquals("Ürün Ekibi", team!!.roomName)
         assertEquals(4, team.members.size)
-        assertEquals("产品经理", team.members[0].name)
+        assertEquals("Ürün Yöneticisi", team.members[0].name)
         assertTrue("mermaid duty should have been extracted", team.members[0].description.isNotEmpty())
     }
 
     @Test
     fun plainIndentedTreeParses() {
         val tree = """
-            产品团队
-              产品经理 — 定需求划优先级
-              架构师
-              工程师
+            Ürün Ekibi
+              Ürün Yöneticisi — gereksinimi tanımlar, önceliklendirir
+              Yazılım Mimarı
+              Mühendis
         """.trimIndent()
         val team = MindMapTeamImport.parse(tree)
         assertNotNull(team)
-        assertEquals("产品团队", team!!.roomName)
+        assertEquals("Ürün Ekibi", team!!.roomName)
         assertEquals(3, team.members.size)
-        assertEquals("定需求划优先级", team.members[0].description)
+        assertEquals("gereksinimi tanımlar, önceliklendirir", team.members[0].description)
     }
 
     @Test
     fun subTeamBecomesUnitWithLead() {
         val map = """
             mindmap
-              root((公司))
-                R&D[研发中心]
-                  FE[前端工程师]
-                  BE[后端工程师]
-                Ops[运维]
+              root((Şirket))
+                ArGe[Ar-Ge Merkezi]
+                  FE[Ön Yüz Mühendisi]
+                  BE[Arka Uç Mühendisi]
+                Ops[Operasyon]
         """.trimIndent()
         val team = MindMapTeamImport.parse(map)
         assertNotNull(team)
         assertEquals(4, team!!.members.size)
-        val lead = team.members.first { it.name == "研发中心" }
+        val lead = team.members.first { it.name == "Ar-Ge Merkezi" }
         assertTrue(lead.isSubTeamLead)
         assertEquals("", lead.unit)
-        val fe = team.members.first { it.name == "前端工程师" }
-        assertEquals("研发中心", fe.unit)
+        val fe = team.members.first { it.name == "Ön Yüz Mühendisi" }
+        assertEquals("Ar-Ge Merkezi", fe.unit)
     }
 
     @Test
     fun missingDutyGetsDeterministicFallback() {
-        val team = MindMapTeamImport.parse("Team\n  QA\n  内容")
+        val team = MindMapTeamImport.parse("Ekip\n  QA\n  İçerik")
         assertNotNull(team)
         val qa = team!!.members.find { it.name == "QA" }
         assertNotNull(qa)
-        assertTrue("QA fallback should mention 质量", qa!!.description.contains("质量"))
-        val content = team.members.find { it.name == "内容" }
+        assertTrue("QA fallback should mention kalite", qa!!.description.contains("kalite"))
+        val content = team.members.find { it.name == "İçerik" }
         assertTrue(content!!.description.isNotBlank())
     }
 
@@ -83,7 +83,7 @@ class MindMapTeamImportTest {
 
     @Test
     fun doubleParenthesisDutyIsExtracted() {
-        val map = "mindmap\n  root((Navy))\n    CO[指挥官]"
+        val map = "mindmap\n  root((Navy))\n    CO[Komutan]"
         val team = MindMapTeamImport.parse(map)
         assertNotNull(team)
         assertEquals("Navy", team!!.roomName)
@@ -92,9 +92,9 @@ class MindMapTeamImportTest {
 
     @Test
     fun defaultDutyIsKeywordAware() {
-        assertTrue(MindMapTeamImport.defaultDuty("测试工程师").contains("质量"))
-        assertTrue(MindMapTeamImport.defaultDuty("产品经理").contains("需求"))
-        assertTrue(MindMapTeamImport.defaultDuty("架构师").contains("设计"))
-        assertFalse(MindMapTeamImport.defaultDuty("未知角色").isBlank())
+        assertTrue(MindMapTeamImport.defaultDuty("Test Mühendisi").contains("kalite"))
+        assertTrue(MindMapTeamImport.defaultDuty("Ürün Yöneticisi").contains("Gereksinim"))
+        assertTrue(MindMapTeamImport.defaultDuty("Yazılım Mimarı").contains("tasarım"))
+        assertFalse(MindMapTeamImport.defaultDuty("Bilinmeyen Rol").isBlank())
     }
 }

@@ -20,7 +20,7 @@ class SubAgentPresetScopeTest {
     @Test
     fun `five gh530 presets are built in and read only`() {
         val presets = SubAgentTypeStore.builtins()
-        val names = listOf("代码审计", "方案规划", "调研", "复现", "提炼")
+        val names = listOf("Kod Denetçisi", "Çözüm Planlayıcısı", "Kaynak Araştırması", "Hata Yeniden Üretme", "Özetleyici")
         for (name in names) {
             val preset = presets.firstOrNull { it.name == name }
             assertTrue("missing preset $name", preset != null)
@@ -37,14 +37,14 @@ class SubAgentPresetScopeTest {
 
     @Test
     fun `read only preset downgrades a requested worker kind`() {
-        val preset = SubAgentTypeStore.builtins().first { it.name == "代码审计" }
+        val preset = SubAgentTypeStore.builtins().first { it.name == "Kod Denetçisi" }
         assertEquals(SubAgentKind.PLAN, DispatchAgentsTool.effectiveKind(preset, SubAgentKind.WORKER))
         assertEquals(SubAgentKind.EXPLORE, DispatchAgentsTool.effectiveKind(preset, SubAgentKind.EXPLORE))
     }
 
     @Test
     fun `writable preset keeps the requested kind`() {
-        val preset = SubAgentTypeStore.builtins().first { it.name == "编码员" }
+        val preset = SubAgentTypeStore.builtins().first { it.name == "Kodlayıcı" }
         assertEquals(SubAgentKind.WORKER, DispatchAgentsTool.effectiveKind(preset, SubAgentKind.WORKER))
     }
 

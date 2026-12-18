@@ -70,12 +70,12 @@ object DiscussionGraph {
      * main model plays every role under a different contract.
      */
     fun staff(userText: String, teammateCount: Int): List<Seat> {
-        val roles = mutableListOf("产品经理", "架构师", "工程师", "测试工程师")
-        if (needsDesigner(userText)) roles += "前端设计师"
-        roles += "秘书助理"
+        val roles = mutableListOf("Ürün Yöneticisi", "Yazılım Mimarı", "Mühendis", "Test Mühendisi")
+        if (needsDesigner(userText)) roles += "Arayüz Tasarımcısı"
+        roles += "Sekreter Asistan"
         return roles.mapIndexed { index, role ->
             val providerIndex = when {
-                role == "秘书助理" || teammateCount <= 0 -> -1
+                role == "Sekreter Asistan" || teammateCount <= 0 -> -1
                 else -> index % teammateCount
             }
             Seat(
@@ -90,10 +90,10 @@ object DiscussionGraph {
         seats.first { it.role == role }
 
     fun critics(seats: List<Seat>): List<Seat> =
-        seats.filter { it.role == "工程师" || it.role == "测试工程师" || it.role == "前端设计师" }
+        seats.filter { it.role == "Mühendis" || it.role == "Test Mühendisi" || it.role == "Arayüz Tasarımcısı" }
 
     fun parseStatement(role: String, phase: Phase, raw: String): Statement {
-        val body = raw.trim().ifBlank { "(无发言)" }
+        val body = raw.trim().ifBlank { "(konuşma yok)" }
         val parsed = VERDICT_LINE.find(body)?.groupValues?.get(1)?.uppercase()
         val verdict = when (parsed) {
             "ACCEPT" -> Verdict.ACCEPT
@@ -144,7 +144,7 @@ object DiscussionGraph {
         for (item in objections) {
             val mentioned = ASK_ROLE.find(item.ask)?.groupValues?.get(1) ?: continue
             val known = CollabRoles.byName(mentioned)?.name ?: continue
-            if (known != "架构师" && known in staffed) return known
+            if (known != "Yazılım Mimarı" && known in staffed) return known
         }
         return null
     }

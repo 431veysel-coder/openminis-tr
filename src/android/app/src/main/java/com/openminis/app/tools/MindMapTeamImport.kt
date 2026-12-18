@@ -11,17 +11,17 @@ package com.openminis.app.tools
  * 1. Mermaid:
  *    ```
  *    mindmap
- *      root((产品团队))
- *        PM[产品经理]
- *        Architect[架构师]
- *          sub1[数据组]
- *        Dev[工程师]
+ *      root((Ürün Ekibi))
+ *        PM[Ürün Yöneticisi]
+ *        Architect[Yazılım Mimarı]
+ *          sub1[Veri Ekibi]
+ *        Dev[Mühendis]
  *    ```
  * 2. Plain indented tree (tabs or 2/4 spaces):
  *    ```
- *    产品团队
- *      产品经理 — 定需求划优先级
- *      Dev: 实现与测试
+ *    Ürün Ekibi
+ *      Ürün Yöneticisi — gereksinimi tanımlar, önceliklendirir
+ *      Dev: Uygulama ve test
  *    ```
  *
  * ## Mapping rules
@@ -70,7 +70,7 @@ object MindMapTeamImport {
         val lines = if (isMermaid(text)) parseMermaidLines(text) else text.lines()
 
         // Indentation →
-        //   Mermaid: `  root((产品团队))` or `    PM[产品经理]`
+        //   Mermaid: `  root((Ürün Ekibi))` or `    PM[Ürün Yöneticisi]`
         //   Plain:   leading spaces/tabs
         val root = buildForest(lines) ?: return null
         if (root.children.isEmpty()) return null
@@ -81,7 +81,7 @@ object MindMapTeamImport {
         }
         return ImportedTeam(
             roomName = root.name,
-            blurb = "由思维导图导入的组织结构（${members.size} 个成员）",
+            blurb = "Zihin haritasından içe aktarılan organizasyon yapısı (${members.size} üye)",
             members = members,
         )
     }
@@ -107,7 +107,7 @@ object MindMapTeamImport {
      *
      * Mermaid's bracket forms are `id[label]` where the id is a bare token and
      * the label is the display text. For an org roster the LABEL is the useful
-     * name (`PM[产品经理]` → member 产品经理, not PM), so the inside text wins;
+     * name (`PM[Ürün Yöneticisi]` → member Ürün Yöneticisi, not PM), so the inside text wins;
      * an empty label falls back to the id. Plain `name — duty` / `name: duty`
      * splits the duty out of the name.
      */
@@ -215,7 +215,7 @@ object MindMapTeamImport {
             out.add(
                 ImportedTeam.ImportedMember(
                     name = node.name,
-                    description = node.duty.ifBlank { "${if (node.children.size > 4) "组长" else "负责人"} · 带 ${node.children.size} 个下属单元" },
+                    description = node.duty.ifBlank { "${if (node.children.size > 4) "Ekip Lideri" else "Sorumlu"} · ${node.children.size} alt birim yönetir" },
                     unit = unit,
                     isSubTeamLead = true,
                 ),
@@ -229,24 +229,26 @@ object MindMapTeamImport {
      * roster is always usable.
      */
     fun defaultDuty(name: String): String = when {
-        name.contains("测试") || name.contains("QA") || name.contains("tester", true) ->
-            "验证产出、找边界、把关质量"
-        name.contains("产品") || name.contains("PM") || name.contains("运营") ->
-            "定需求、划优先级、砍范围"
-        name.contains("架构") || name.contains("architect", true) ->
-            "系统设计、技术选型、非功能约束"
-        name.contains("设计") || name.contains("design", true) ->
-            "界面、交互、用户体验"
-        name.contains("前端") || name.contains("前端工程师") ->
-            "实现前端界面与交互"
-        name.contains("后端") || name.contains("服务端") ->
-            "实现后端逻辑与接口"
-        name.contains("数据") || name.contains("data", true) ->
-            "数据收集、分析与建模"
-        name.contains("秘书") || name.contains("助理") || name.contains("记录") ->
-            "主持、记录结论、追未完成项"
-        name.contains("运维") || name.contains("部署") || name.contains("devops", true) ->
-            "构建、部署、监控与故障恢复"
-        else -> "在职责范围内执行、给出结论并主动同步风险"
+        name.contains("Test", true) || name.contains("QA", true) || name.contains("kontrol", true) ->
+            "Çıktıyı doğrular, sınır durumlarını arar, kalite kapısını tutar"
+        name.contains("Ürün", true) || name.contains("PM", true) || name.contains("yönetici", true) ->
+            "Gereksinimi tanımlar, önceliklendirir, kapsamı daraltır"
+        name.contains("Mimar", true) || name.contains("architect", true) ->
+            "Sistem tasarımı, teknoloji seçimi, işlevsel olmayan kısıtlar"
+        name.contains("Tasarım", true) || name.contains("design", true) ->
+            "Arayüz, etkileşim, kullanıcı deneyimi"
+        name.contains("Android", true) || name.contains("iOS", true) || name.contains("Mobil", true) ->
+            "Mobil uygulama geliştirme ve platform uyumluluğu"
+        name.contains("Veri", true) || name.contains("data", true) ->
+            "Veri toplama, analiz ve modelleme"
+        name.contains("Güvenlik", true) || name.contains("Denetçi", true) || name.contains("security", true) ->
+            "Güvenlik açığı arar, riski ve önlemi bildirir"
+        name.contains("Sekreter", true) || name.contains("Asistan", true) || name.contains("tutanak", true) ->
+            "Toplantıyı yönetir, kararları kaydeder, açık işleri takip eder"
+        name.contains("Altyapı", true) || name.contains("Operasyon", true) || name.contains("devops", true) ->
+            "Kurulum, dağıtım, izleme ve hata kurtarma"
+        name.contains("Mühendis", true) || name.contains("Geliştirici", true) || name.contains("Yazılım", true) ->
+            "Uygular, iş yükünü tahmin eder, teknik riski bildirir"
+        else -> "Sorumluluk alanında uygular, sonuç verir ve riski önceden bildirir"
     }
 }

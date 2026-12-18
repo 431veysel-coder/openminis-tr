@@ -11,28 +11,28 @@ class CollabRolesTest {
 
     @Test
     fun catalogLookupIsCaseInsensitive() {
-        val role = CollabRoles.byName("产品经理")
+        val role = CollabRoles.byName("Ürün Yöneticisi")
         assertNotNull(role)
-        assertEquals(role, CollabRoles.byName("产品经理"))
+        assertEquals(role, CollabRoles.byName("Ürün Yöneticisi"))
         assertNull(CollabRoles.byName("Android reviewer"))
         assertNull(CollabRoles.byName(""))
     }
 
     @Test
     fun productManagerCardHasRoutingAndDontDo() {
-        val prompt = CollabRoles.promptFor("产品经理")!!
-        assertTrue(prompt.contains("你盯着的东西"))
-        assertTrue(prompt.contains("你不管的东西"))
-        assertTrue(prompt.contains("什么时候不说话"))
-        assertTrue(prompt.contains("@架构师"))
+        val prompt = CollabRoles.promptFor("Ürün Yöneticisi")!!
+        assertTrue(prompt.contains("Neye odaklanırsın"))
+        assertTrue(prompt.contains("Ne ile ilgilenmezsin"))
+        assertTrue(prompt.contains("Ne zaman konuşmazsın"))
+        assertTrue(prompt.contains("@Yazılım Mimarı"))
         assertFalse(prompt.contains("invoke_skill"))
     }
 
     @Test
     fun architectGetsShellButSecretaryDoesNot() {
-        assertTrue("shell_execute" in CollabRoles.toolsFor("架构师")!!)
-        assertFalse("shell_execute" in CollabRoles.toolsFor("秘书助理")!!)
-        assertTrue("file_write" in CollabRoles.toolsFor("秘书助理")!!)
+        assertTrue("shell_execute" in CollabRoles.toolsFor("Yazılım Mimarı")!!)
+        assertFalse("shell_execute" in CollabRoles.toolsFor("Sekreter Asistan")!!)
+        assertTrue("file_write" in CollabRoles.toolsFor("Sekreter Asistan")!!)
     }
 
     @Test
@@ -43,7 +43,7 @@ class CollabRolesTest {
             memoryEnabled = true,
             subAgentEnabled = true,
         )
-        val filtered = SubAgentKind.filterTools(SubAgentKind.WORKER, tools, "产品经理")
+        val filtered = SubAgentKind.filterTools(SubAgentKind.WORKER, tools, "Ürün Yöneticisi")
         val names = filtered.map { it.name }.toSet()
         assertTrue("file_read" in names)
         assertTrue("file_write" in names)
@@ -57,20 +57,20 @@ class CollabRolesTest {
         val roles = CollabRoles.importTeamFromMindMap(
             """
             mindmap
-              root((产品团队))
-                PM[产品经理]
-                QA[测试工程师]
-                Intern[实习生]
+              root((Ürün Ekibi))
+                PM[Ürün Yöneticisi]
+                QA[Test Mühendisi]
+                Stajyer[Stajyer]
             """.trimIndent(),
         )
         assertEquals(3, roles.size)
-        val pm = roles.first { it.name == "产品经理" }
+        val pm = roles.first { it.name == "Ürün Yöneticisi" }
         assertFalse("imported roles are customs, not builtins", pm.builtin)
-        assertNotNull("builtin reuse: 产品经理 keeps its catalog prompt", pm.prompt)
-        assertTrue("产品经理 is a writer role", pm.tools.contains("file_write"))
-        val qa = roles.first { it.name == "测试工程师" }
-        assertTrue("测试工程师 gets builder tools", qa.tools.contains("shell_execute"))
-        val intern = roles.first { it.name == "实习生" }
+        assertNotNull("builtin reuse: Ürün Yöneticisi keeps its catalog prompt", pm.prompt)
+        assertTrue("Ürün Yöneticisi is a writer role", pm.tools.contains("file_write"))
+        val qa = roles.first { it.name == "Test Mühendisi" }
+        assertTrue("Test Mühendisi gets builder tools", qa.tools.contains("shell_execute"))
+        val intern = roles.first { it.name == "Stajyer" }
         assertTrue("unknown role gets a synthesized prompt", intern.prompt.contains(intern.name))
     }
 

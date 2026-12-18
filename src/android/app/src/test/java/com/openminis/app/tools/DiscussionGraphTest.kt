@@ -12,51 +12,51 @@ class DiscussionGraphTest {
     @Test
     fun staffKeepsSecretaryOnMainAndAddsDesignerOnlyForUi() {
         val code = DiscussionGraph.staff("fix the storage scanner hang", teammateCount = 2)
-        assertFalse(code.any { it.role == "前端设计师" })
-        assertEquals(-1, code.first { it.role == "秘书助理" }.providerIndex)
-        assertEquals(0, code.first { it.role == "产品经理" }.providerIndex)
-        assertEquals(1, code.first { it.role == "架构师" }.providerIndex)
+        assertFalse(code.any { it.role == "Arayüz Tasarımcısı" })
+        assertEquals(-1, code.first { it.role == "Sekreter Asistan" }.providerIndex)
+        assertEquals(0, code.first { it.role == "Ürün Yöneticisi" }.providerIndex)
+        assertEquals(1, code.first { it.role == "Yazılım Mimarı" }.providerIndex)
 
         val ui = DiscussionGraph.staff("改设置页按钮的布局", teammateCount = 0)
-        assertTrue(ui.any { it.role == "前端设计师" })
+        assertTrue(ui.any { it.role == "Arayüz Tasarımcısı" })
         assertTrue(ui.all { it.providerIndex == -1 })
     }
 
     @Test
     fun missingVerdictIsAnObjectionAndLaterAcceptClosesIt() {
         val seats = DiscussionGraph.staff("实现存储扫描", 1)
-        val vague = DiscussionGraph.parseStatement("工程师", DiscussionGraph.Phase.CRITIQUE, "看起来可以")
+        val vague = DiscussionGraph.parseStatement("Mühendis", DiscussionGraph.Phase.CRITIQUE, "看起来可以")
         assertEquals(DiscussionGraph.Verdict.OBJECT, vague.verdict)
         assertEquals(
             DiscussionGraph.Phase.REVISE,
             DiscussionGraph.afterCritique(listOf(vague)),
         )
         val closed = DiscussionGraph.parseStatement(
-            "工程师",
+            "Mühendis",
             DiscussionGraph.Phase.REVOTE,
             "VERDICT: ACCEPT\nOBJECTION: none\nASK: none",
         )
         assertTrue(DiscussionGraph.openObjections(listOf(vague, closed)).isEmpty())
         assertEquals(DiscussionGraph.Phase.MINUTES, DiscussionGraph.afterRevote())
         assertEquals(DiscussionGraph.MAX_REVISE, 1)
-        assertTrue(DiscussionGraph.critics(seats).none { it.role == "产品经理" || it.role == "秘书助理" })
+        assertTrue(DiscussionGraph.critics(seats).none { it.role == "Ürün Yöneticisi" || it.role == "Sekreter Asistan" })
     }
 
     @Test
     fun speakerSelectorAsksOneStaffedRole() {
         val seats = DiscussionGraph.staff("实现存储扫描", 1)
         val asked = DiscussionGraph.parseStatement(
-            "测试工程师",
+            "Test Mühendisi",
             DiscussionGraph.Phase.CRITIQUE,
-            "VERDICT: OBJECT\nOBJECTION: 验收没写断网\nASK: @产品经理",
+            "VERDICT: OBJECT\nOBJECTION: 验收没写断网\nASK: @Ürün Yöneticisi",
         )
         val unstaffed = DiscussionGraph.parseStatement(
-            "工程师",
+            "Mühendis",
             DiscussionGraph.Phase.CRITIQUE,
-            "VERDICT: OBJECT\nOBJECTION: 界面空态没画\nASK: @前端设计师",
+            "VERDICT: OBJECT\nOBJECTION: 界面空态没画\nASK: @Arayüz Tasarımcısı",
         )
-        assertEquals("产品经理", DiscussionGraph.clarificationRole(seats, listOf(asked, unstaffed)))
-        assertEquals(listOf("工程师", "测试工程师"), DiscussionGraph.objectorSeats(seats, listOf(asked, unstaffed)).map { it.role })
+        assertEquals("Ürün Yöneticisi", DiscussionGraph.clarificationRole(seats, listOf(asked, unstaffed)))
+        assertEquals(listOf("Mühendis", "Test Mühendisi"), DiscussionGraph.objectorSeats(seats, listOf(asked, unstaffed)).map { it.role })
     }
 
     @Test
@@ -68,7 +68,7 @@ class DiscussionGraphTest {
             AgentToolDefinition("shell_execute", "shell", emptyMap()),
             AgentToolDefinition("spawn_agent", "spawn", emptyMap()),
         )
-        val allowed = DiscussionGraph.allowedTools("架构师", tools).map { it.name }
+        val allowed = DiscussionGraph.allowedTools("Yazılım Mimarı", tools).map { it.name }
         assertTrue(allowed.contains("file_read"))
         assertTrue(allowed.contains("shell_execute"))
         assertFalse(allowed.contains("file_write"))
@@ -82,7 +82,7 @@ class DiscussionGraphTest {
     @Test
     fun contractFallsBackAndMarkdownLeadsWithIt() {
         val open = DiscussionGraph.parseStatement(
-            "测试工程师",
+            "Test Mühendisi",
             DiscussionGraph.Phase.CRITIQUE,
             "VERDICT: OBJECT\nOBJECTION: 没有断网验收\nASK: none",
         )
