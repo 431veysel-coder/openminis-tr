@@ -203,6 +203,8 @@ object AgentTools {
         // / background_job: no prompt fragment announces it, find_tools
         // ("virtual screen") discovers it. Needs Shizuku for drive actions.
         add(VirtualScreenTool.definition())
+        // [T-live-screen] Dijital asistan gözü: telefonun anlık ekranı (see/read).
+        add(LiveScreenTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())

@@ -33,6 +33,7 @@ private val GUARD_ELIGIBLE_TOOLS = setOf(
     com.openminis.app.tools.UiActionTool.NAME,
     com.openminis.app.tools.UiReadTool.NAME,
     com.openminis.app.tools.VirtualScreenTool.NAME,
+    com.openminis.app.tools.LiveScreenTool.NAME,
 )
 
 private fun guardEligible(canonical: String): Boolean =
@@ -395,6 +396,9 @@ private suspend fun ChatViewModel.executeToolDispatched(
         // (driving goes through the Shizuku shell instead).
         com.openminis.app.tools.VirtualScreenTool.NAME ->
             com.openminis.app.tools.VirtualScreenTool.execute(argsJson, activeSessionId, context)
+        // [T-live-screen] Ekranı gör (screenshot) / oku (a11y metin) — dijital asistan döngüsü.
+        com.openminis.app.tools.LiveScreenTool.NAME ->
+            com.openminis.app.tools.LiveScreenTool.execute(argsJson, activeSessionId, context)
         // [T-ui-skill-wired] ui_skill was REGISTERED in AgentTools (and its
         // description even tells the model to prefer it over manual
         // ui_read+ui_action) but had NO dispatch branch here — every call
