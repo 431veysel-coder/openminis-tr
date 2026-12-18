@@ -3150,4 +3150,19 @@
  <string name="cd_play_video">Play video</string>
  <string name="cd_copy_code">Copy code</string>
  <string name="chat_usage_footer_reasoning">Thinking %1$d tokens (body not returned)</string>
+    <string name="ma_role_search_label">Search roles</string>
+    <string name="ma_role_search_empty">No matching roles</string>
+    <string name="ma_role_link_category">Category</string>
+    <string name="ma_role_link_parent">Parent role</string>
+    <string name="ma_role_link_subagents">Sub-agents</string>
+    <string name="ma_role_link_collaborators">Multi-agent links</string>
+    <string name="settings_subagent_presets_section">Sub-agent presets</string>
+    <string name="settings_subagent_presets_subtitle">View and edit presets (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Sub-agent presets</string>
+    <string name="subagent_presets_header">Presets</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(type=…) use these presets. Tap a preset to edit its description, system prompt and tool list.</string>
+    <string name="subagent_presets_scope_readonly">read-only</string>
+    <string name="subagent_presets_scope_write">write</string>
+    <string name="subagent_presets_kind_label">Kind</string>
+    <string name="subagent_presets_scope_label">Tool scope</string>
 </resources>

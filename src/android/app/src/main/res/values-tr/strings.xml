@@ -3390,4 +3390,19 @@
  <string name="chat_usage_footer_reasoning">%1$d akıl yürütme tokenı (metin gönderilmedi)</string>
     <string name="mcp_lemon_panel">Araç kataloğu paneli</string>
     <string name="mcp_lemon_panel_sub">%1$d cihaz aracı (sistem, dosya, uygulama, ağ, çekirdek, hata ayıklama) bu sunucu ve güvenlik geçidinden çalışır</string>
+    <string name="ma_role_search_label">Rol ara</string>
+    <string name="ma_role_search_empty">Eşleşen rol yok</string>
+    <string name="ma_role_link_category">Kategori</string>
+    <string name="ma_role_link_parent">Üst rol</string>
+    <string name="ma_role_link_subagents">Alt ajanlar</string>
+    <string name="ma_role_link_collaborators">Çoklu ajan bağlantıları</string>
+    <string name="settings_subagent_presets_section">Alt ajan ön ayarları</string>
+    <string name="settings_subagent_presets_subtitle">Ön ayarları görüntüle ve düzenle (Kâşif, Kodlayıcı, Kod Denetçisi…)</string>
+    <string name="subagent_presets_title">Alt ajan ön ayarları</string>
+    <string name="subagent_presets_header">Ön ayarlar</string>
+    <string name="subagent_presets_footer">dispatch_agents / spawn_agent(tür=…) bu ön ayarları kullanır. Bir ön ayara dokunup açıklamasını, sistem istemini ve araç listesini düzenleyebilirsin.</string>
+    <string name="subagent_presets_scope_readonly">salt okunur</string>
+    <string name="subagent_presets_scope_write">yazma</string>
+    <string name="subagent_presets_kind_label">Tür</string>
+    <string name="subagent_presets_scope_label">Araç kapsamı</string>
 </resources>

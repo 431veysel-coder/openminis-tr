@@ -619,6 +619,13 @@ fun AppNavigation(
             com.openminis.app.ui.settings.MultiAgentSettingsScreen(
                 onBack = { navController.safePopBackStack() },
                 onOpenToolLimits = { navController.safeNavigate(Routes.TOOL_LIMITS) },
+                onOpenSubAgentPresets = { navController.safeNavigate(Routes.SUBAGENT_PRESETS) },
+            )
+        }
+
+        composable(Routes.SUBAGENT_PRESETS) {
+            com.openminis.app.ui.settings.SubAgentPresetsScreen(
+                onBack = { navController.safePopBackStack() },
             )
         }
 

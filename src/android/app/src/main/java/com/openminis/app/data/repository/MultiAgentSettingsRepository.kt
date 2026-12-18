@@ -33,11 +33,19 @@ class MultiAgentSettingsRepository(context: Context) {
     private val _selectedModelEntryIds = MutableStateFlow(readSelectedIds())
     val selectedModelEntryIds: StateFlow<List<String>> = _selectedModelEntryIds.asStateFlow()
 
-    private val _subagentMaxTurns = MutableStateFlow(
-        MultiAgentSettings.clampTurns(
-            prefs.getInt(KEY_SUBAGENT_MAX_TURNS, MultiAgentSettings.DEFAULT_SUBAGENT_TURNS),
-        ),
-    )
+    init {
+        // [tek kaynak] Alt ajan tur tavanı ToolLimitPrefs'te tutulur; buradaki
+        // StateFlow da aynı değeri okur/yazar. Eski "subagent_max_turns"
+        // anahtarı varsa bir kez ToolLimitPrefs'e taşınıp silinir.
+        com.openminis.app.data.ToolLimitPrefs.prime(context)
+        val legacy = prefs.getInt(KEY_SUBAGENT_MAX_TURNS, -1)
+        if (legacy > 0) {
+            com.openminis.app.data.ToolLimitPrefs.setSubagentMaxTurns(legacy)
+            prefs.edit().remove(KEY_SUBAGENT_MAX_TURNS).apply()
+        }
+    }
+
+    private val _subagentMaxTurns = MutableStateFlow(com.openminis.app.data.ToolLimitPrefs.subagentMaxTurns())
     val subagentMaxTurns: StateFlow<Int> = _subagentMaxTurns.asStateFlow()
 
     private val _subagentMaxAttempts = MutableStateFlow(
@@ -85,9 +93,8 @@ class MultiAgentSettingsRepository(context: Context) {
     }
 
     fun setSubagentMaxTurns(value: Int) {
-        val clamped = MultiAgentSettings.clampTurns(value)
-        prefs.edit().putInt(KEY_SUBAGENT_MAX_TURNS, clamped).apply()
-        _subagentMaxTurns.value = clamped
+        com.openminis.app.data.ToolLimitPrefs.setSubagentMaxTurns(value)
+        _subagentMaxTurns.value = com.openminis.app.data.ToolLimitPrefs.subagentMaxTurns()
     }
 
     fun setSubagentMaxAttempts(value: Int) {
@@ -208,7 +215,7 @@ class MultiAgentSettingsRepository(context: Context) {
 
 object MultiAgentSettings {
     const val MIN_CONCURRENT = 1
-    const val MAX_CONCURRENT = 8
+    const val MAX_CONCURRENT = 24
     const val DEFAULT_CONCURRENT = 3
     const val MIN_SUBAGENT_TURNS = 1
     const val MAX_SUBAGENT_TURNS = 60

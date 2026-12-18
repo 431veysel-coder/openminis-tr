@@ -43,6 +43,7 @@ import com.openminis.app.ui.chat.localizedName
 fun MultiAgentSettingsScreen(
     onBack: () -> Unit,
     onOpenToolLimits: () -> Unit = {},
+    onOpenSubAgentPresets: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MinisApp
@@ -114,6 +115,19 @@ fun MultiAgentSettingsScreen(
                     decreaseContentDescription = stringResource(R.string.settings_multi_agent_decrease),
                     increaseContentDescription = stringResource(R.string.settings_multi_agent_increase),
                 )
+            }
+            // Hızlı seçim: eşzamanlı ajan sayısını tek dokunuşla yükselt.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                listOf(3, 8, 12, 16, 24).forEach { preset ->
+                    TextButton(onClick = { repo.setMaxConcurrent(preset) }) {
+                        Text(if (preset == maxConcurrent) "✓ $preset" else "$preset")
+                    }
+                }
             }
 
             Row(
@@ -299,16 +313,56 @@ fun MultiAgentSettingsScreen(
             // reused instead of re-reading prefs in the dialogs below.
             val savedCustomRoles = roles.filterNot { it.builtin }
             val customRoleNames = savedCustomRoles.map { it.name.trim().lowercase() }.toSet()
-            roles.forEachIndexed { index, role ->
-                SettingsRow(
-                    title = role.name + if (role.builtin) "" else " *",
-                    subtitle = com.openminis.app.tools.CollabRoles.categoryOf(role.name) + " · " +
-                        role.description +
-                        stringResource(R.string.ma_role_tools_suffix, role.tools.sorted().take(6).joinToString()),
-                    showChevron = !role.builtin,
-                    onClick = if (role.builtin) null else ({ editingRole = role }),
-                    showDivider = index < roles.lastIndex,
+            // [kategori + arama] 76 rol tek akışta görünmesin: arama kutusu ve
+            // kategori başlıkları. Eşleşme ad veya açıklamada aranır.
+            var roleQuery by remember { mutableStateOf("") }
+            val query = roleQuery.trim()
+            val filteredRoles = if (query.isEmpty()) roles else roles.filter {
+                it.name.contains(query, ignoreCase = true) ||
+                    it.description.contains(query, ignoreCase = true) ||
+                    com.openminis.app.tools.CollabRoles.categoryOf(it.name).contains(query, ignoreCase = true)
+            }
+            OutlinedTextField(
+                value = roleQuery,
+                onValueChange = { roleQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                label = { Text(stringResource(R.string.ma_role_search_label)) },
+                singleLine = true,
+            )
+            val groupedRoles = (com.openminis.app.tools.CollabRoles.categoryNames())
+                .mapNotNull { category ->
+                    val inCategory = filteredRoles.filter {
+                        com.openminis.app.tools.CollabRoles.categoryOf(it.name) == category
+                    }
+                    if (inCategory.isEmpty()) null else category to inCategory
+                }
+            if (filteredRoles.isEmpty()) {
+                Text(
+                    stringResource(R.string.ma_role_search_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
+            }
+            groupedRoles.forEach { (category, categoryRoles) ->
+                Text(
+                    text = "$category (${categoryRoles.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                categoryRoles.forEachIndexed { index, role ->
+                    SettingsRow(
+                        title = role.name + if (role.builtin) "" else " *",
+                        subtitle = role.description +
+                            stringResource(R.string.ma_role_tools_suffix, role.tools.sorted().take(6).joinToString()),
+                        showChevron = !role.builtin,
+                        onClick = if (role.builtin) null else ({ editingRole = role }),
+                        showDivider = index < categoryRoles.lastIndex,
+                    )
+                }
             }
             SettingsRow(
                 title = stringResource(R.string.settings_collab_roles_import_mindmap),
@@ -440,6 +494,12 @@ fun MultiAgentSettingsScreen(
         // store has no save() caller — a static catalog is documentation, not
         // a setting.
         SettingsSection(footer = stringResource(R.string.settings_shared_controls_footer)) {
+            SettingsRow(
+                title = stringResource(R.string.settings_subagent_presets_section),
+                subtitle = stringResource(R.string.settings_subagent_presets_subtitle),
+                onClick = onOpenSubAgentPresets,
+                showDivider = true,
+            )
             SettingsRow(
                 title = stringResource(R.string.settings_open_tool_limits),
                 subtitle = stringResource(R.string.settings_open_tool_limits_sub),
@@ -660,6 +720,10 @@ private fun CollabRoleEditDialog(
     var prompt by remember(initial) { mutableStateOf(initial?.prompt ?: "") }
     var toolsCsv by remember(initial) { mutableStateOf(initial?.tools?.sorted()?.joinToString() ?: "") }
     val valid = name.isNotBlank() && prompt.isNotBlank()
+    // [rol grafiği] Kategori, üst rol, alt ajanlar ve çoklu ajan bağlantıları.
+    val link = remember(initial) {
+        initial?.let { com.openminis.app.tools.CollabRoles.linkOf(it.name) }
+    }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (builtin) stringResource(R.string.ma_role_dialog_title_builtin) else if (initial == null) stringResource(R.string.ma_role_dialog_title_new) else stringResource(R.string.ma_role_dialog_title_edit)) },
@@ -678,6 +742,24 @@ private fun CollabRoleEditDialog(
                     label = { Text(stringResource(R.string.ma_role_desc_label)) },
                     singleLine = true,
                 )
+                if (link != null) {
+                    Text(
+                        text = buildString {
+                            append(stringResource(R.string.ma_role_link_category)).append(": ").append(link.category)
+                            link.parent?.let { append("\n").append(stringResource(R.string.ma_role_link_parent)).append(": @").append(it) }
+                            if (link.subAgents.isNotEmpty()) {
+                                append("\n").append(stringResource(R.string.ma_role_link_subagents)).append(": ")
+                                    .append(link.subAgents.joinToString(", "))
+                            }
+                            if (link.collaborators.isNotEmpty()) {
+                                append("\n").append(stringResource(R.string.ma_role_link_collaborators)).append(": ")
+                                    .append(link.collaborators.joinToString(", ") { "@$it" })
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 OutlinedTextField(
                     value = prompt,
                     onValueChange = { prompt = it },

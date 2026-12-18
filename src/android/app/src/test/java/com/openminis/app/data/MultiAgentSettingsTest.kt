@@ -11,7 +11,8 @@ class MultiAgentSettingsTest {
     fun clampConcurrent_staysInRange() {
         assertEquals(1, MultiAgentSettings.clampConcurrent(0))
         assertEquals(1, MultiAgentSettings.clampConcurrent(-3))
-        assertEquals(8, MultiAgentSettings.clampConcurrent(99))
+        assertEquals(24, MultiAgentSettings.clampConcurrent(99))
+        assertEquals(24, MultiAgentSettings.MAX_CONCURRENT)
         assertEquals(3, MultiAgentSettings.clampConcurrent(3))
     }
 
