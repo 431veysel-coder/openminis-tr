@@ -352,7 +352,7 @@ jobs:
           SRC=src/android/app/build/outputs/apk/release/app-release.apk
           test -s "$SRC"
           mkdir -p dist
-          cp "$SRC" dist/minis-ultra-com.openminis.linux.apk
+          cp "$SRC" dist/minis-x-ultra-com.openminis.xultra.apk
           unzip -l "$SRC" | grep -E "libproot|proot-aarch64|ubuntu-base" || true
           NDK="/usr/local/lib/android/sdk/ndk/${ANDROID_NDK}"
           UNWIND_SO=$(find "$NDK" -path '*aarch64-linux-android*' -name libunwind.so 2>/dev/null | head -n 1 || true)
@@ -387,7 +387,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: minis-ultra-apk
-          path: dist/minis-ultra-com.openminis.linux.apk
+          path: dist/minis-x-ultra-com.openminis.xultra.apk
           if-no-files-found: error
 
       - name: Upload mapping and native symbols
@@ -417,15 +417,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Minis Ultra (Android)
+          name: Minis X Ultra (Android)
           prerelease: true
           generate_release_notes: false
           files: dist/*
           body: |
             来自 `${{ github.sha }}` 的滚动 Android 构建。正式版请看带版本号的 Release。
 
-            - 包名：`com.openminis.linux`
-            - 启动器名称：**Minis Ultra**
+            - 包名：`com.openminis.xultra`
+            - 启动器名称：**Minis X Ultra**
             - 架构：arm64-v8a
             - NDK：r29 `29.0.14206865`（与应用内安装同一修订号，不回退 r28）
             - versionName：`${{ steps.appver.outputs.name }}`
@@ -498,4 +498,4 @@ jobs:
           fi
           gh release view "$TAG" --json isDraft,assets --jq '{draft:.isDraft,assets:[.assets[].name]}'
           gh release view "$TAG" --json isDraft,assets --jq 'select(.isDraft==false) | .assets[].name' \
-            | grep -qx 'minis-ultra-com.openminis.linux.apk'
+            | grep -qx 'minis-x-ultra-com.openminis.xultra.apk'

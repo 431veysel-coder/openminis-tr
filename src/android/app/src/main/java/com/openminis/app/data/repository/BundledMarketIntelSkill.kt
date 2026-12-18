@@ -14,7 +14,7 @@ version: 1.0.0
 description: Piyasa tarama, teknik analiz, senaryo simülasyonu, sanal cüzdanla kağıt işlem ve tahmin dürüstlüğü puanlaması için minis-market-cli kullanımı.
 ---
 
-# Piyasa istihbaratı ve sanal ticaret (Minis Ultra)
+# Piyasa istihbaratı ve sanal ticaret (Minis X Ultra)
 
 Bu beceri, piyasa istihbaratı ekibiyle (tarama → teknik → haber/duygu → senaryo →
 sanal işlem → dürüstlük denetimi) çalışırken `minis-market-cli` aracını doğru kullanmak içindir.

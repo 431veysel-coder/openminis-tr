@@ -16,7 +16,7 @@ import java.io.File
  * agent's working copy) into `filesDir/minis-global/shared/`, the directory
  * the sandbox binds at `/var/minis/shared` and the activated
  * MinisDocumentsProvider exposes to the system Files app as
- * "Minis Ultra > shared". The result text carries the guest `Path:` line of
+ * "Minis X Ultra > shared". The result text carries the guest `Path:` line of
  * the archived copy — the machine-readable channel the chat card
  * (PresentDeliverableCard) parses to render Open / Share actions, the same
  * parse-from-content pattern ToolOutputSpill.parseGuestPath uses.
@@ -49,7 +49,7 @@ object PresentTool {
         name = NAME,
         description = "Archive a finished deliverable (report, chart, exported dataset, generated file) " +
             "so the USER can keep it: copies the file (the original stays untouched) into the app's " +
-            "shared folder, which the system Files app exposes under Minis Ultra > shared, and returns " +
+            "shared folder, which the system Files app exposes under Minis X Ultra > shared, and returns " +
             "the sandbox path of the archived copy. Use it when the user asks to save / export / " +
             "download / keep a produced file — not for scratch files the agent still works on. " +
             "Maximum 50 MB per file; directories are rejected.",
@@ -212,7 +212,7 @@ object PresentTool {
             append("\" — archived as ").append(target.name).append(".\n")
             append("Path: ").append(guestPath).append('\n')
             append("The original file is untouched; the copy is readable from the sandbox at the path above.\n")
-            append("The user finds the copy in the system Files app under Minis Ultra > shared.\n")
+            append("The user finds the copy in the system Files app under Minis X Ultra > shared.\n")
             if (copyNumber > 1) {
                 append("A same-name file was already archived; this is copy #").append(copyNumber).append(".\n")
             }

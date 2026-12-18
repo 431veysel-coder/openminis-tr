@@ -53,7 +53,7 @@ internal data class LiveStatus(
      */
     fun islandHeadline(): String = when {
         // The app name is identity, not decoration: truncating it to the tool
-        // budget turned "Minis Ultra" into "Minis U…" on every idle island.
+        // budget turned "Minis X Ultra" into "Minis U…" on every idle island.
         // Only the tool label is capped here.
         ending -> appLabel
         toolShort != null -> cap(toolShort, HEAD_MAX)

@@ -244,7 +244,7 @@ class AgentForegroundService : Service() {
 
     private fun stubForegroundNotification(): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Minis Ultra")
+            .setContentTitle("Minis X Ultra")
             .setContentText("Starting")
             .setSmallIcon(R.drawable.ic_notification_status)
             .setOngoing(true)

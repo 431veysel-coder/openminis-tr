@@ -68,7 +68,7 @@ class PresentToolTest {
         assertTrue(src.isFile)
         assertEquals("hello deliverable", src.readText())
         assertTrue(result.output.contains("Path: /var/minis/shared/report.md"))
-        assertTrue(result.output.contains("Minis Ultra > shared"))
+        assertTrue(result.output.contains("Minis X Ultra > shared"))
         // The card's machine-readable channel round-trips.
         assertEquals("/var/minis/shared/report.md", PresentTool.parseSharedGuestPath(result.output))
     }

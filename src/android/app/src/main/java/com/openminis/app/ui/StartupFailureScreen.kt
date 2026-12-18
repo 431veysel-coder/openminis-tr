@@ -80,7 +80,7 @@ fun StartupFailureScreen(
 
     val details = remember(reason) {
         buildString {
-            append("Minis Ultra startup failure\n")
+            append("Minis X Ultra startup failure\n")
             append("versionName=").append(com.openminis.app.BuildConfig.VERSION_NAME)
             append(" versionCode=").append(com.openminis.app.BuildConfig.VERSION_CODE)
             append('\n')

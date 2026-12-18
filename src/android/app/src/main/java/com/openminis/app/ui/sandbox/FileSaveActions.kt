@@ -77,7 +77,7 @@ internal suspend fun saveImageToGallery(context: Context, src: File): Boolean =
                 val dir = Environment.getExternalStoragePublicDirectory(
                     Environment.DIRECTORY_PICTURES,
                 )
-                val dest = File(File(dir, "Minis Ultra").also { it.mkdirs() }, filename)
+                val dest = File(File(dir, "Minis X Ultra").also { it.mkdirs() }, filename)
                 VerifiedCopy.copyFileToFile(src, dest).ok
             }
         }.getOrDefault(false)
@@ -117,7 +117,7 @@ internal suspend fun saveBitmapToGallery(context: Context, bitmap: Bitmap): Bool
                 val dir = Environment.getExternalStoragePublicDirectory(
                     Environment.DIRECTORY_PICTURES,
                 )
-                val dest = File(File(dir, "Minis Ultra").also { it.mkdirs() }, filename)
+                val dest = File(File(dir, "Minis X Ultra").also { it.mkdirs() }, filename)
                 VerifiedCopy.writeFileAtomically(dest, VerifiedCopy.UNKNOWN_LENGTH, wrote).ok
             }
         }.getOrDefault(false)

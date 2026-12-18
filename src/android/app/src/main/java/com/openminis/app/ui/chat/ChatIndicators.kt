@@ -160,7 +160,7 @@ internal fun TypingIndicator() {
     // (MinisApp.onCreate via refreshCache); collectAsState makes Compose
     // recompose the indicator immediately when it changes.
     val soulMeta by com.openminis.app.agent.SoulStore.cachedMetadata.collectAsStateWithLifecycle()
-    val soulName = soulMeta.name.trim().ifEmpty { "Minis Ultra" }
+    val soulName = soulMeta.name.trim().ifEmpty { "Minis X Ultra" }
 
     Row(
         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),

@@ -390,7 +390,7 @@ fun SoulSettingsScreen(
                 }
                 Column(modifier = Modifier.padding(start = 4.dp)) {
                     Text(
-                        text = name.ifBlank { "Minis Ultra" },
+                        text = name.ifBlank { "Minis X Ultra" },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,

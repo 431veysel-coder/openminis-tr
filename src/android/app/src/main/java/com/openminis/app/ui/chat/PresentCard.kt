@@ -34,7 +34,7 @@ import java.io.File
 /**
  * [T-android-present-tool] Deliverable card for a completed `present` call.
  * The tool copied the agent's output into `filesDir/minis-global/shared/`
- * (system Files app: Minis Ultra > shared); this card surfaces the copy with
+ * (system Files app: Minis X Ultra > shared); this card surfaces the copy with
  * Open (in-app [FilePreviewScreen] via the shared previewFileOrBrowser
  * channel) and Share (FileProvider + ACTION_SEND, mirroring
  * FilePreviewScreen.shareFile) actions.

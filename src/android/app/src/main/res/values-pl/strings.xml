@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Minis Ultra</string>
+    <string name="app_name">Minis X Ultra</string>
     <string name="new_chat">Nowy czat</string>
     <string name="delete">Usuń</string>
     <string name="cancel">Anuluj</string>
@@ -51,7 +51,7 @@
     <string name="search_no_results">Brak wyników dla „%1$s”</string>
     <string name="stop_tool">Zatrzymaj narzędzie</string>
     <string name="mic_permission_title">Wymagane uprawnienie do mikrofonu</string>
-    <string name="mic_permission_message">Wprowadzanie głosowe wymaga uprawnienia do mikrofonu. Dotknij Otwórz ustawienia, aby przyznać je aplikacji Minis Ultra.</string>
+    <string name="mic_permission_message">Wprowadzanie głosowe wymaga uprawnienia do mikrofonu. Dotknij Otwórz ustawienia, aby przyznać je aplikacji Minis X Ultra.</string>
     <string name="mic_permission_open_settings">Otwórz ustawienia</string>
     <string name="mic_permission_cancel">Anuluj</string>
     <string name="bg_section_header">Tło i powiadomienia</string>
@@ -62,15 +62,15 @@
     <string name="bg_overlay_nudge_channel_name">Uprawnienie do nakładki w tle</string>
     <string name="bg_overlay_nudge_channel_description">Przypomina o przyznaniu uprawnienia do nakładki systemowej, aby nakładka zadania w tle mogła się pojawić.</string>
     <string name="bg_overlay_nudge_title">Włącz nakładkę w tle</string>
-    <string name="bg_overlay_nudge_body">Przyznaj uprawnienie „Wyświetlanie nad innymi aplikacjami”, aby Minis Ultra mógł pokazywać bieżące narzędzie po przejściu do innej aplikacji. Dotknij, aby otworzyć ekran uprawnień.</string>
+    <string name="bg_overlay_nudge_body">Przyznaj uprawnienie „Wyświetlanie nad innymi aplikacjami”, aby Minis X Ultra mógł pokazywać bieżące narzędzie po przejściu do innej aplikacji. Dotknij, aby otworzyć ekran uprawnień.</string>
     <string name="overlay_dismiss">Zamknij</string>
     <string name="overlay_completion_completed">Ukończono</string>
     <string name="overlay_completion_failed">Niepowodzenie</string>
     <string name="overlay_completion_cancelled">Anulowano</string>
     <string name="overlay_completion_timeout">Przekroczono limit czasu</string>
     <string name="a11y_repair_dialog_title">Ułatwienia dostępu wyłączone</string>
-    <string name="a11y_repair_dialog_message_shizuku">Minis Ultra utracił uprawnienie do ułatwień dostępu — dzieje się tak po wymuszonym zatrzymaniu aplikacji. Shizuku jest dostępne, więc uprawnienie można przywrócić od razu, bez otwierania Ustawień.</string>
-    <string name="a11y_repair_dialog_message_manual">Minis Ultra utracił uprawnienie do ułatwień dostępu — dzieje się tak po wymuszonym zatrzymaniu aplikacji. Aby kontynuować, włącz Minis Ultra ponownie w Ustawienia → Ułatwienia dostępu.</string>
+    <string name="a11y_repair_dialog_message_shizuku">Minis X Ultra utracił uprawnienie do ułatwień dostępu — dzieje się tak po wymuszonym zatrzymaniu aplikacji. Shizuku jest dostępne, więc uprawnienie można przywrócić od razu, bez otwierania Ustawień.</string>
+    <string name="a11y_repair_dialog_message_manual">Minis X Ultra utracił uprawnienie do ułatwień dostępu — dzieje się tak po wymuszonym zatrzymaniu aplikacji. Aby kontynuować, włącz Minis X Ultra ponownie w Ustawienia → Ułatwienia dostępu.</string>
     <string name="a11y_repair_action_repair">Napraw teraz</string>
     <string name="a11y_repair_action_open_settings">Otwórz ustawienia</string>
     <string name="a11y_repair_cancel">Nie teraz</string>
@@ -83,7 +83,7 @@
     <string name="a11y_repair_failed">Naprawa nie powiodła się — spróbuj włączyć w Ustawieniach</string>
     <string name="a11y_repair_footer_shizuku">Android cofa uprawnienie do ułatwień dostępu przy każdym wymuszonym zatrzymaniu aplikacji i nie przywraca go automatycznie. Shizuku może zapisać je z powrotem bezpośrednio.</string>
     <string name="a11y_repair_footer_manual">Android cofa uprawnienie do ułatwień dostępu przy każdym wymuszonym zatrzymaniu aplikacji i nie przywraca go automatycznie. Zainstaluj i autoryzuj Shizuku, aby w przyszłości naprawiać to jednym dotknięciem.</string>
-    <string name="bg_service_notification_title">Agent Minis Ultra działa</string>
+    <string name="bg_service_notification_title">Agent Minis X Ultra działa</string>
     <string name="bg_service_notification_title_completed">Zadanie ukończone</string>
     <string name="bg_service_notification_text_completed">%1$s | Ukończono w %2$s</string>
     <string name="bg_service_stop_action">Zatrzymaj</string>
@@ -97,11 +97,11 @@
     <string name="battery_opt_section_footer">Po wyłączeniu z optymalizacji Android nie uśpi aplikacji w trakcie zadania. Sprawdzane ponownie przy każdym powrocie na ten ekran.</string>
     <string name="battery_opt_row_title">Zezwól na pracę w tle</string>
     <string name="battery_opt_already_exempt">Już dozwolone</string>
-    <string name="battery_opt_request_subtitle">Dotknij, aby pozwolić aplikacji Minis Ultra działać bez przerw</string>
+    <string name="battery_opt_request_subtitle">Dotknij, aby pozwolić aplikacji Minis X Ultra działać bez przerw</string>
     <string name="rom_autostart_section_title">Uprawnienie do autostartu</string>
-    <string name="rom_autostart_section_footer">Niektóre nakładki systemu Android (%1$s) wymagają dodatkowego uprawnienia do autostartu poza standardowymi ustawieniami systemu. Bez niego Minis Ultra może zostać zamknięty w ciągu kilku minut od przejścia w tło.</string>
+    <string name="rom_autostart_section_footer">Niektóre nakładki systemu Android (%1$s) wymagają dodatkowego uprawnienia do autostartu poza standardowymi ustawieniami systemu. Bez niego Minis X Ultra może zostać zamknięty w ciągu kilku minut od przejścia w tło.</string>
     <string name="rom_autostart_row_title">Otwórz ustawienia autostartu</string>
-    <string name="rom_autostart_row_subtitle">Włącz Minis Ultra w: %1$s</string>
+    <string name="rom_autostart_row_subtitle">Włącz Minis X Ultra w: %1$s</string>
     <string name="browser_settings_ua_not_set">Nie ustawiono</string>
     <string name="settings_title">Ustawienia</string>
     <string name="settings_section_llm_providers">Dostawcy LLM</string>
@@ -116,7 +116,7 @@
     <string name="settings_appearance_subtitle">Motyw, rozmiar czcionki i wyświetlanie</string>
     <string name="settings_section_agent_runtime">Środowisko Agenta</string>
     <string name="settings_skills">Umiejętności</string>
-    <string name="settings_skills_subtitle">Zarządzaj umiejętnościami i instrukcjami Agenta Minis Ultra</string>
+    <string name="settings_skills_subtitle">Zarządzaj umiejętnościami i instrukcjami Agenta Minis X Ultra</string>
     <string name="settings_memory">Pamięć</string>
     <string name="settings_memory_subtitle">Trwała wiedza między sesjami</string>
     <string name="settings_mcp">Integracje MCP</string>
@@ -278,7 +278,7 @@
 <string name="settings_section_logs">Dzienniki</string>
     <string name="settings_logs_subtitle">Przeglądaj i eksportuj dzienniki aplikacji</string>
     <string name="settings_section_about">Informacje</string>
-    <string name="settings_about_minis">O aplikacji Minis Ultra</string>
+    <string name="settings_about_minis">O aplikacji Minis X Ultra</string>
     <string name="settings_about_subtitle">Wersja i informacje o projekcie</string>
     <string name="settings_privacy_policy">Polityka prywatności</string>
     <string name="settings_feedback">Opinie</string>
@@ -286,7 +286,7 @@
     <string name="settings_feedback_telegram">Opinie (Telegram)</string>
     <string name="settings_feedback_email">Opinie (e-mail)</string>
     <string name="about_title">Informacje</string>
-    <string name="about_minis_tagline">Minis Ultra to w pełni lokalny i w pełni prywatny Agent działający na Twoim urządzeniu.</string>
+    <string name="about_minis_tagline">Minis X Ultra to w pełni lokalny i w pełni prywatny Agent działający na Twoim urządzeniu.</string>
     <string name="about_links">Odnośniki</string>
     <string name="about_github_repository">Repozytorium GitHub</string>
     <string name="about_version_format">Wersja %1$s (%2$s)</string>
@@ -299,7 +299,7 @@
     <string name="time_yesterday">Wczoraj</string>
     <string name="time_today">Dzisiaj</string>
     <string name="offload_perm_dialog_title">Prośba o uprawnienie</string>
-    <string name="offload_perm_dialog_intro">Agent Minis Ultra chce użyć:</string>
+    <string name="offload_perm_dialog_intro">Agent Minis X Ultra chce użyć:</string>
     <string name="offload_perm_dialog_tool_label">Narzędzie: %1$s</string>
     <string name="offload_perm_allow_session">Zezwól w tej sesji</string>
     <string name="offload_perm_allow_once">Zezwól raz</string>
@@ -482,7 +482,7 @@
     <string name="browser_nav_forward">Dalej</string>
     <string name="browser_stop">Zatrzymaj</string>
     <string name="browser_reload">Odśwież</string>
-    <string name="browser_minis_browsing">Minis Ultra przegląda</string>
+    <string name="browser_minis_browsing">Minis X Ultra przegląda</string>
     <string name="chat_typing_indicator">%1$s myśli</string>
     <string name="read_aloud_unavailable">Nie udało się odczytać na głos: brak działającego silnika mowy. Sprawdź ustawienia wyjścia głosowego lub zainstaluj systemowy silnik mowy.</string>
     <string name="chat_error_stream_dropped_partial">Połączenie zostało przerwane — ta odpowiedź może być niepełna. Dotknij Ponów, aby kontynuować.</string>
@@ -531,7 +531,7 @@
     <string name="browser_history_empty_subtitle">Historia jest przechowywana przez 7 dni</string>
     <string name="browser_history_clear_dialog_title">Wyczyścić historię przeglądania?</string>
     <string name="browser_history_clear_dialog_message">Spowoduje to usunięcie całej historii przeglądania. Tej operacji nie można cofnąć.</string>
-    <string name="terminal_title">Minis Ultra Shell</string>
+    <string name="terminal_title">Minis X Ultra Shell</string>
     <string name="terminal_clear">Wyczyść</string>
     <string name="common_back">Wstecz</string>
     <string name="common_cancel">Anuluj</string>
@@ -540,7 +540,7 @@
     <string name="common_edit">Edytuj</string>
     <string name="thinking_rules_section">Reguły myślenia</string>
     <string name="thinking_rules_footer">Reguły są sprawdzane od góry do dołu. Pierwsza reguła pasująca do modelu decyduje o wysyłanych parametrach myślenia. Reguły domyślne są wbudowane i nie można ich usunąć — aby zastąpić którąś, dodaj regułę powyżej.</string>
-    <string name="thinking_rules_official_protocol_notice">Ten dostawca korzysta z oficjalnego protokołu, więc jego parametrami myślenia zarządza Minis Ultra. Reguły niestandardowe dotyczą dostawców zgodnych z OpenAI w API Chat Completions.</string>
+    <string name="thinking_rules_official_protocol_notice">Ten dostawca korzysta z oficjalnego protokołu, więc jego parametrami myślenia zarządza Minis X Ultra. Reguły niestandardowe dotyczą dostawców zgodnych z OpenAI w API Chat Completions.</string>
     <string name="thinking_rules_default_rules_count">Reguły domyślne (%1$d)</string>
     <string name="thinking_rules_add_rule">Dodaj regułę</string>
     <string name="thinking_rules_move_up">Przenieś w górę</string>
@@ -728,7 +728,7 @@
     <string name="perm_tool_photos">Zdjęcia</string>
     <string name="shizuku_title">Shizuku</string>
     <string name="shizuku_status_header">Stan</string>
-    <string name="shizuku_status_footer">Shizuku udostępnia aplikacjom uprzywilejowane interfejsy API systemu bez roota, uruchamiając niewielką usługę startowaną przez bezprzewodowe ADB lub roota. Obsługiwani są trzej zgodni dostawcy — Shizuku (RikkaApps), AXManager (Axeron) i Sui (moduł Magisk/KernelSU dla urządzeń z rootem); zainstaluj dowolnego z nich. Po autoryzacji Minis Ultra może używać android-shizuku-cli do zarządzania pakietami, uprawnieniami, ustawieniami, wprowadzaniem i aktywnościami.</string>
+    <string name="shizuku_status_footer">Shizuku udostępnia aplikacjom uprzywilejowane interfejsy API systemu bez roota, uruchamiając niewielką usługę startowaną przez bezprzewodowe ADB lub roota. Obsługiwani są trzej zgodni dostawcy — Shizuku (RikkaApps), AXManager (Axeron) i Sui (moduł Magisk/KernelSU dla urządzeń z rootem); zainstaluj dowolnego z nich. Po autoryzacji Minis X Ultra może używać android-shizuku-cli do zarządzania pakietami, uprawnieniami, ustawieniami, wprowadzaniem i aktywnościami.</string>
     <string name="shizuku_actions_header">Następny krok</string>
     <string name="shizuku_capabilities_header">Możliwości</string>
     <string name="shizuku_capabilities_footer">Uruchom `android-shizuku-cli --help` w powłoce, aby zobaczyć pełne użycie. Działa niezależnie od tego, czy binder pochodzi z Shizuku, AXManager czy Sui — zestaw poleceń jest identyczny.</string>
@@ -745,15 +745,15 @@
     <string name="shizuku_cap_device_desc">Odpytywanie właściwości urządzenia i stanu sprzętu</string>
     <string name="shizuku_cap_service_desc">Wywoływanie i badanie usług systemowych</string>
     <string name="shizuku_install_footer">Zainstaluj dowolną z aplikacji: Shizuku (RikkaApps), AXManager (Axeron) lub Sui (RikkaApps) — wszystkie trzy realizują ten sam protokół i są w pełni wymienne. Shizuku i AXManager to zwykłe aplikacje uruchamiane przez bezprzewodowe ADB. Sui jest przeznaczone dla urządzeń z rootem: instaluje się jako moduł Magisk/KernelSU, nie wymaga aplikacji i pozostaje aktywne po ponownym uruchomieniu. Na KernelSU lub APatch Sui wymaga dodatkowo implementacji Zygisk (Zygisk Next / ReZygisk / NeoZygisk) — bez niej Sui się nie wczyta. Zainstaluj jedną z nich i wróć tutaj.</string>
-    <string name="shizuku_start_footer">Otwórz aplikację menedżera i uruchom jej usługę przez bezprzewodowe ADB (bez komputera) lub roota. Gdy pokaże, że działa, wróć tutaj.\n\nUżywasz AXManagera? Włącz również Ustawienia → „AX-Permission Intercept” w samym AXManagerze — tylko ten przełącznik sprawia, że AXManager przekazuje aplikacji Minis Ultra swój binder zgodny z Shizuku.</string>
-    <string name="shizuku_grant_footer">Usługa działa. Dotknij Autoryzuj Minis Ultra, aby przyznać dostęp. Okno systemowe aplikacji menedżera poprosi o potwierdzenie.</string>
-    <string name="shizuku_grant_footer_sui">Sui działa. Dotknij Autoryzuj Minis Ultra, aby przyznać dostęp — Sui samo wyświetli okno potwierdzenia. Nie trzeba otwierać osobnej aplikacji menedżera.</string>
+    <string name="shizuku_start_footer">Otwórz aplikację menedżera i uruchom jej usługę przez bezprzewodowe ADB (bez komputera) lub roota. Gdy pokaże, że działa, wróć tutaj.\n\nUżywasz AXManagera? Włącz również Ustawienia → „AX-Permission Intercept” w samym AXManagerze — tylko ten przełącznik sprawia, że AXManager przekazuje aplikacji Minis X Ultra swój binder zgodny z Shizuku.</string>
+    <string name="shizuku_grant_footer">Usługa działa. Dotknij Autoryzuj Minis X Ultra, aby przyznać dostęp. Okno systemowe aplikacji menedżera poprosi o potwierdzenie.</string>
+    <string name="shizuku_grant_footer_sui">Sui działa. Dotknij Autoryzuj Minis X Ultra, aby przyznać dostęp — Sui samo wyświetli okno potwierdzenia. Nie trzeba otwierać osobnej aplikacji menedżera.</string>
     <string name="shizuku_state_not_installed">Menedżer niezainstalowany</string>
     <string name="shizuku_state_not_installed_subtitle">Zainstaluj Shizuku, AXManager lub Sui — wystarczy dowolne z nich.</string>
     <string name="shizuku_state_not_running">Usługa nie działa</string>
     <string name="shizuku_state_not_running_subtitle">Otwórz aplikację menedżera i naciśnij Start.</string>
     <string name="shizuku_state_need_permission">Wymagana autoryzacja</string>
-    <string name="shizuku_state_need_permission_subtitle">Usługa działa, ale Minis Ultra nie jest autoryzowany.</string>
+    <string name="shizuku_state_need_permission_subtitle">Usługa działa, ale Minis X Ultra nie jest autoryzowany.</string>
     <string name="shizuku_state_ready">Gotowe</string>
     <string name="shizuku_ready_subtitle">wersja=%1$d, uid=%2$d</string>
     <string name="shizuku_ready_subtitle_sui">Sui (root) · wersja=%1$d, uid=%2$d</string>
@@ -771,18 +771,18 @@
     <string name="shizuku_open_btn_subtitle">Uruchom zainstalowanego menedżera, aby wystartować usługę lub nią zarządzać</string>
     <string name="shizuku_recheck_btn">Sprawdź ponownie</string>
     <string name="shizuku_recheck_subtitle">Ponownie odpytaj stan po uruchomieniu usługi</string>
-    <string name="shizuku_grant_btn">Autoryzuj Minis Ultra</string>
+    <string name="shizuku_grant_btn">Autoryzuj Minis X Ultra</string>
     <string name="shizuku_grant_subtitle">Pokaż okno uprawnień</string>
     <string name="perm_section_privileged_backend">Uprzywilejowany backend</string>
     <string name="perm_privileged_cli_description">Zezwól Agentowi na wykonywanie poleceń systemowych na poziomie ADB przez uprzywilejowany backend (Shizuku lub AXManager)</string>
     <string name="skill_title">Umiejętności</string>
     <string name="skill_add">Dodaj umiejętność</string>
     <string name="skill_section_installed">Zainstalowane</string>
-    <string name="skill_section_footer">Umiejętności rozszerzają Agenta Minis Ultra o wyspecjalizowane instrukcje i procedury. Po włączeniu są wczytywane do promptu systemowego.</string>
+    <string name="skill_section_footer">Umiejętności rozszerzają Agenta Minis X Ultra o wyspecjalizowane instrukcje i procedury. Po włączeniu są wczytywane do promptu systemowego.</string>
     <string name="skill_empty_title">Brak zainstalowanych umiejętności</string>
-    <string name="skill_empty_action">Dotknij +, aby zaimportować plik SKILL.md, .zip lub .skill, albo przejrzyj Minis Ultra Skills.</string>
+    <string name="skill_empty_action">Dotknij +, aby zaimportować plik SKILL.md, .zip lub .skill, albo przejrzyj Minis X Ultra Skills.</string>
     <string name="skill_import_modal_title">Importuj umiejętność</string>
-    <string name="skill_minis_skills_modal">Minis Ultra Skills</string>
+    <string name="skill_minis_skills_modal">Minis X Ultra Skills</string>
     <string name="skill_delete_confirm_text">Spowoduje to trwałe usunięcie umiejętności wraz z jej plikami.</string>
     <string name="skill_import_tab_url">URL</string>
     <string name="skill_import_tab_paste">Wklej</string>
@@ -821,7 +821,7 @@
     <string name="skill_detail_source_file">Import z pliku</string>
     <string name="skill_detail_source_bundled">Wbudowane</string>
     <string name="skill_detail_source_session">Utworzone w sesji</string>
-    <string name="skills_browser_title">Minis Ultra Skills</string>
+    <string name="skills_browser_title">Minis X Ultra Skills</string>
     <string name="skills_browser_import_button">Importuj to</string>
     <string name="skills_browser_hud_importing">Importowanie…</string>
     <string name="skills_browser_error_not_folder">Najpierw wybierz folder umiejętności</string>
@@ -837,8 +837,8 @@
     <string name="storage_overview_sessions">Pliki sesji</string>
     <string name="storage_section_sessions">Sesje</string>
     <string name="storage_no_sessions">Brak sesji</string>
-    <string name="storage_section_minis_files">Pliki Minis Ultra</string>
-    <string name="storage_no_minis_files">Brak plików Minis Ultra</string>
+    <string name="storage_section_minis_files">Pliki Minis X Ultra</string>
+    <string name="storage_no_minis_files">Brak plików Minis X Ultra</string>
     <string name="storage_section_media">Pliki multimedialne</string>
     <string name="storage_no_media_files">Brak plików multimedialnych</string>
     <string name="storage_clear_session_footer">Usuwa wszystkie pliki wygenerowane przez tę sesję. Sama rozmowa zostanie zachowana.</string>
@@ -862,7 +862,7 @@
     <string name="usage_label_cache_hit_rate">Skuteczność pamięci podręcznej</string>
     <string name="usage_detail_input">Wejście</string>
     <string name="newer_db_title">Twoje dane pochodzą z nowszej wersji</string>
-    <string name="newer_db_body">Ta kopia aplikacji Minis Ultra jest starsza niż wersja, która utworzyła Twoje dane, więc nie może ich bezpiecznie otworzyć.\n\nNic nie zostało usunięte — Twoje rozmowy są nienaruszone na tym urządzeniu. Zainstaluj ponownie nowszą wersję Minis Ultra, a wszystko wróci.</string>
+    <string name="newer_db_body">Ta kopia aplikacji Minis X Ultra jest starsza niż wersja, która utworzyła Twoje dane, więc nie może ich bezpiecznie otworzyć.\n\nNic nie zostało usunięte — Twoje rozmowy są nienaruszone na tym urządzeniu. Zainstaluj ponownie nowszą wersję Minis X Ultra, a wszystko wróci.</string>
     <string name="newer_db_versions">Ta wersja obsługuje format danych %1$d</string>
     <string name="newer_db_exit">Zamknij</string>
     <string name="degraded_startup_title">Nie udało się wczytać niektórych komponentów startowych</string>
@@ -924,7 +924,7 @@
     <string name="share_provider_json_attach">Dodaj jako załącznik czatu</string>
     <string name="share_provider_json_imported">Zaimportowano dostawcę: „%1$s”</string>
     <string name="share_provider_json_import_failed">Nieprawidłowy plik konfiguracji dostawcy</string>
-    <string name="share_open_app_failed">Treść zapisana. Nie udało się automatycznie otworzyć aplikacji Minis Ultra — otwórz ją, aby kontynuować.</string>
+    <string name="share_open_app_failed">Treść zapisana. Nie udało się automatycznie otworzyć aplikacji Minis X Ultra — otwórz ją, aby kontynuować.</string>
     <string name="provider_list_api_key">Klucz API</string>
     <string name="provider_list_disabled">Wyłączone</string>
     <string name="provider_detail_export">Eksportuj</string>
@@ -1133,8 +1133,8 @@
     <string name="notif_config_confirm_channel_name">Zatwierdzanie konfiguracji</string>
     <string name="notif_config_confirm_channel_description">Powiadamia, gdy zmiana konfiguracji czeka na Twoje zatwierdzenie, a aplikacja działa w tle.</string>
     <string name="notif_config_confirm_title">⚙️ Zmiana konfiguracji czeka na zatwierdzenie</string>
-    <string name="notif_config_confirm_body_single">Zmiana wymaga Twojej weryfikacji — otwórz Minis Ultra, aby zatwierdzić lub odrzucić.</string>
-    <string name="notif_config_confirm_body_multi">Weryfikacji wymagają zmiany: %d — otwórz Minis Ultra, aby zatwierdzić lub odrzucić.</string>
+    <string name="notif_config_confirm_body_single">Zmiana wymaga Twojej weryfikacji — otwórz Minis X Ultra, aby zatwierdzić lub odrzucić.</string>
+    <string name="notif_config_confirm_body_multi">Weryfikacji wymagają zmiany: %d — otwórz Minis X Ultra, aby zatwierdzić lub odrzucić.</string>
     <string name="notif_task_failed_body">Zadanie zakończyło się błędem. Dotknij, aby otworzyć czat.</string>
     <string name="selection_add_to_chat_input">Dodaj do pola czatu</string>
     <string name="selection_read_aloud">Przeczytaj zaznaczenie</string>
@@ -1154,13 +1154,13 @@
     <string name="markdown_table_image_copied_toast">Skopiowano obraz tabeli</string>
     <string name="markdown_table_image_copy_failed_toast">Nie udało się skopiować obrazu tabeli</string>
     <string name="settings_bg_overlay">Nakładka zadania w tle</string>
-    <string name="settings_bg_overlay_footer">Pokazuje małą pływającą kapsułę z bieżącym narzędziem, gdy Minis Ultra działa w tle. Wymaga uprawnienia do wyświetlania nad innymi aplikacjami. Dotknij kapsuły, aby przywrócić Minis Ultra na pierwszy plan; przeciągnij, aby ją przesunąć.</string>
+    <string name="settings_bg_overlay_footer">Pokazuje małą pływającą kapsułę z bieżącym narzędziem, gdy Minis X Ultra działa w tle. Wymaga uprawnienia do wyświetlania nad innymi aplikacjami. Dotknij kapsuły, aby przywrócić Minis X Ultra na pierwszy plan; przeciągnij, aby ją przesunąć.</string>
     <string name="settings_bg_overlay_permission_needed">Aby włączyć, zezwól na wyświetlanie nad innymi aplikacjami</string>
     <string name="settings_dynamic_island">Dynamic Island (aktualizacje na żywo)</string>
     <string name="settings_dynamic_island_footer">Pokazuje stan Agenta na żywo na pasku stanu Androida 16. Gdy włączone, zastępuje pływającą nakładkę, więc nie zobaczysz dwóch wskaźników naraz.</string>
     <string name="settings_dynamic_island_unsupported">Twoja wersja systemu nie obsługuje jeszcze Live Updates (wymagany Android 16+ z włączoną funkcją).</string>
-    <string name="agent_loop_section_title">Modele, które Minis Ultra może wywołać w trakcie pracy</string>
-    <string name="agent_loop_section_footer">Podczas zadania Minis Ultra wywołuje te modele do podzadań, takich jak generowanie obrazu czy streszczanie tekstu — czyli tego, czego jego własny model nie potrafi. Można je też wywołać z terminala przez minis-model-use. Agent widzi wyłącznie te modele.</string>
+    <string name="agent_loop_section_title">Modele, które Minis X Ultra może wywołać w trakcie pracy</string>
+    <string name="agent_loop_section_footer">Podczas zadania Minis X Ultra wywołuje te modele do podzadań, takich jak generowanie obrazu czy streszczanie tekstu — czyli tego, czego jego własny model nie potrafi. Można je też wywołać z terminala przez minis-model-use. Agent widzi wyłącznie te modele.</string>
     <string name="agent_loop_section_empty_hint">Nie dodano modeli ani grup</string>
     <string name="agent_loop_section_add_models">Dodaj modele</string>
     <string name="agent_loop_section_add_groups">Dodaj grupy</string>
@@ -1251,7 +1251,7 @@
     <string name="settings_shared_folders">Foldery współdzielone</string>
     <string name="settings_shared_folders_subtitle">Przeglądaj /var/minis shared, skills i memory</string>
     <string name="shared_folders_title">Foldery współdzielone</string>
-    <string name="shared_folders_info_banner">Te katalogi są widoczne wewnątrz piaskownicy Linux. Skills i Memory są zarządzane przez narzędzia Agenta Minis Ultra — nie edytuj ich ręcznie.</string>
+    <string name="shared_folders_info_banner">Te katalogi są widoczne wewnątrz piaskownicy Linux. Skills i Memory są zarządzane przez narzędzia Agenta Minis X Ultra — nie edytuj ich ręcznie.</string>
     <string name="shared_folder_name_shared">Współdzielone</string>
     <string name="shared_folder_name_skills">Umiejętności</string>
     <string name="shared_folder_detail_title">Szczegóły folderu</string>
@@ -1525,9 +1525,9 @@
     <string name="model_picker_modality_video">wideo</string>
     <string name="voice_panel_collapse">Zwiń panel głosowy</string>
     <string name="voice_panel_no_engine_title">Brak dostępnego rozpoznawania mowy</string>
-    <string name="voice_panel_no_engine_body">Wprowadzanie głosowe wymaga mechanizmu rozpoznawania. Włącz usługę mowy na urządzeniu lub skonfiguruj dostawcę transkrypcji w Minis Ultra.</string>
+    <string name="voice_panel_no_engine_body">Wprowadzanie głosowe wymaga mechanizmu rozpoznawania. Włącz usługę mowy na urządzeniu lub skonfiguruj dostawcę transkrypcji w Minis X Ultra.</string>
     <string name="voice_panel_no_engine_open_system">Ustawienia urządzenia</string>
-    <string name="voice_panel_no_engine_open_providers">Dostawcy Minis Ultra</string>
+    <string name="voice_panel_no_engine_open_providers">Dostawcy Minis X Ultra</string>
     <string name="voice_panel_expand">Rozwiń panel głosowy</string>
     <string name="voice_panel_language">Język rozpoznawania</string>
     <string name="voice_panel_tap_to_speak">Dotknij, aby mówić</string>
@@ -1586,24 +1586,24 @@
     <string name="logs_config_time_hr_ago">%1$d godz. temu</string>
     <string name="logs_config_time_yesterday">Wczoraj</string>
     <string name="system_permissions_a11y_oem_header">Usługa jest wciąż wyłączana?</string>
-    <string name="system_permissions_a11y_oem_footer">%1$s może pokazać komunikat „ta usługa uległa awarii” i zatrzymać usługę ułatwień dostępu w tle. Dodaj Minis Ultra do listy dozwolonych autostartu i usuń ograniczenie baterii, aby usługa pozostała połączona.</string>
+    <string name="system_permissions_a11y_oem_footer">%1$s może pokazać komunikat „ta usługa uległa awarii” i zatrzymać usługę ułatwień dostępu w tle. Dodaj Minis X Ultra do listy dozwolonych autostartu i usuń ograniczenie baterii, aby usługa pozostała połączona.</string>
     <string name="system_permissions_a11y_oem_autostart">Dodaj do listy dozwolonych autostartu</string>
-    <string name="system_permissions_a11y_oem_autostart_sub">Otwórz menedżera autostartu i włącz Minis Ultra</string>
+    <string name="system_permissions_a11y_oem_autostart_sub">Otwórz menedżera autostartu i włącz Minis X Ultra</string>
     <string name="system_permissions_a11y_oem_battery">Usuń ograniczenie tła i baterii</string>
     <string name="system_permissions_a11y_oem_battery_sub">Ustaw zużycie baterii na „Bez ograniczeń”</string>
     <string name="system_permissions_a11y_restricted_header">Przełącznik jest wyszarzony? („Ustawienie ograniczone”)</string>
-    <string name="system_permissions_a11y_restricted_footer">Android blokuje przełącznik ułatwień dostępu dla aplikacji zainstalowanych z pobranego pliku APK. To zasada bezpieczeństwa systemu, a nie błąd aplikacji Minis Ultra — z Twoją instalacją wszystko jest w porządku. Zezwolenie na ustawienia ograniczone jedynie odblokowuje przełącznik; samo w sobie niczego nie przyznaje, a decyzja o włączeniu usługi nadal należy do Ciebie.</string>
+    <string name="system_permissions_a11y_restricted_footer">Android blokuje przełącznik ułatwień dostępu dla aplikacji zainstalowanych z pobranego pliku APK. To zasada bezpieczeństwa systemu, a nie błąd aplikacji Minis X Ultra — z Twoją instalacją wszystko jest w porządku. Zezwolenie na ustawienia ograniczone jedynie odblokowuje przełącznik; samo w sobie niczego nie przyznaje, a decyzja o włączeniu usługi nadal należy do Ciebie.</string>
     <string name="system_permissions_a11y_restricted_manual">Zezwól na ustawienia ograniczone</string>
     <string name="system_permissions_a11y_restricted_manual_sub">Informacje o aplikacji → menu ⋮ (prawy górny róg) → Zezwól na ustawienia ograniczone</string>
     <string name="system_permissions_a11y_restricted_shizuku">Zezwól na ustawienia ograniczone przez Shizuku</string>
-    <string name="system_permissions_a11y_restricted_shizuku_sub">Jedno dotknięcie — usuwa flagę bez opuszczania Minis Ultra</string>
+    <string name="system_permissions_a11y_restricted_shizuku_sub">Jedno dotknięcie — usuwa flagę bez opuszczania Minis X Ultra</string>
     <string name="system_permissions_a11y_restricted_working">Zezwalanie…</string>
     <string name="system_permissions_a11y_restricted_failed">Niepowodzenie — wykonaj ręczne kroki poniżej</string>
-    <string name="a11y_service_label">Ułatwienia dostępu Minis Ultra</string>
-    <string name="a11y_service_description">Pozwala aplikacji Minis Ultra odczytywać strukturę interfejsu na ekranie, wykonywać dotknięcia i gesty oraz odbierać zdarzenia systemowe w imieniu Agentów wywołujących android-a11y-cli.</string>
-    <string name="a11y_service_summary">Zaplecze automatyzacji interfejsu dla Minis Ultra</string>
+    <string name="a11y_service_label">Ułatwienia dostępu Minis X Ultra</string>
+    <string name="a11y_service_description">Pozwala aplikacji Minis X Ultra odczytywać strukturę interfejsu na ekranie, wykonywać dotknięcia i gesty oraz odbierać zdarzenia systemowe w imieniu Agentów wywołujących android-a11y-cli.</string>
+    <string name="a11y_service_summary">Zaplecze automatyzacji interfejsu dla Minis X Ultra</string>
     <string name="back">Wstecz</string>
-    <string name="sessionlist_welcome_title">Witamy w Minis Ultra</string>
+    <string name="sessionlist_welcome_title">Witamy w Minis X Ultra</string>
     <string name="sessionlist_welcome_subtitle">Twój pierwszy Agent na urządzeniu jest prawie gotowy.</string>
     <string name="sessionlist_welcome_step1_title">Dodaj dostawcę</string>
     <string name="sessionlist_welcome_step1_subtitle">Skonfiguruj klucz API lub zaloguj się przez OAuth</string>
@@ -1614,7 +1614,7 @@
     <string name="sessionlist_welcome_step3_subtitle">Dotknij, aby zacząć</string>
     <string name="sessionlist_welcome_step3_locked">Najpierw ukończ krok 2</string>
     <string name="sessionlist_welcome_step_done">Gotowe</string>
-    <string name="webapp_activity_label">Minis Ultra WebApp</string>
+    <string name="webapp_activity_label">Minis X Ultra WebApp</string>
     <string name="webapp_external_nav_blocked">Zablokowano nawigację zewnętrzną.</string>
     <string name="webapp_pin_unsupported">Ten launcher nie obsługuje przypinanych skrótów.</string>
     <string name="webapp_pin_failed">Nie udało się dodać do ekranu głównego.</string>
@@ -1628,7 +1628,7 @@
     <string name="webapp_pin_success">Dodano do ekranu głównego</string>
     <string name="webapp_source_missing_title">Plik źródłowy już nie istnieje</string>
     <string name="webapp_source_missing_body">Plik stanowiący podstawę tego skrótu został przeniesiony lub usunięty.</string>
-    <string name="webapp_open_in_minis">Otwórz w Minis Ultra</string>
+    <string name="webapp_open_in_minis">Otwórz w Minis X Ultra</string>
     <string name="webapp_action_close">Zamknij</string>
     <string name="webapp_action_fullscreen">Przejdź na pełny ekran</string>
     <string name="webapp_action_exit_fullscreen">Wyjdź z pełnego ekranu</string>
@@ -1656,9 +1656,9 @@
     <string name="update_error_forbidden_with_link">Nie udało się uzyskać dostępu do serwera aktualizacji; być może blokuje go Twoja sieć. Otwórz GitHub Releases, aby pobrać ręcznie.</string>
     <string name="update_error_open_releases">Otwórz GitHub Releases</string>
     <string name="crash_freq_dialog_dismiss">Nie teraz</string>
-    <string name="crash_safe_mode_restart_needed">Minis Ultra musi się ponownie uruchomić, aby dokończyć odzyskiwanie. Dotknij ponownie ikony aplikacji.</string>
-    <string name="crash_freq_email_subject">Raport o awarii Minis Ultra %1$s</string>
-    <string name="crash_freq_email_body">W załączniku archiwum ZIP z dziennikami awarii. Zawiera model urządzenia, wersję Minis Ultra i znacznik czasu.</string>
+    <string name="crash_safe_mode_restart_needed">Minis X Ultra musi się ponownie uruchomić, aby dokończyć odzyskiwanie. Dotknij ponownie ikony aplikacji.</string>
+    <string name="crash_freq_email_subject">Raport o awarii Minis X Ultra %1$s</string>
+    <string name="crash_freq_email_body">W załączniku archiwum ZIP z dziennikami awarii. Zawiera model urządzenia, wersję Minis X Ultra i znacznik czasu.</string>
     <string name="crash_freq_share_chooser">Wyślij dzienniki awarii</string>
     <string name="crash_freq_pick_files_title">Wykryto ostatnio wiele awarii — udostępnić poniższe dzienniki deweloperowi?</string>
     <string name="crash_freq_pick_continue">Kontynuuj</string>
@@ -1761,7 +1761,7 @@
     <string name="voice_link_to_host">odnośnik do %1$s</string>
     <string name="voice_bare_link">odnośnik</string>
     <string name="voice_correction_consent_title">Ulepszyć poprawki głosowe?</string>
-    <string name="voice_correction_consent_body">Minis Ultra może przechowywać Twoje poprawki transkrypcji (pary oryginał → poprawiona) oraz zaakceptowane poprawki AI w lokalnej bazie danych na urządzeniu, aby przyszłe poprawki głosowe były trafniejsze. Nic nie jest przesyłane. Możesz to zmienić lub usunąć dane w dowolnej chwili w Ustawieniach.</string>
+    <string name="voice_correction_consent_body">Minis X Ultra może przechowywać Twoje poprawki transkrypcji (pary oryginał → poprawiona) oraz zaakceptowane poprawki AI w lokalnej bazie danych na urządzeniu, aby przyszłe poprawki głosowe były trafniejsze. Nic nie jest przesyłane. Możesz to zmienić lub usunąć dane w dowolnej chwili w Ustawieniach.</string>
     <string name="voice_correction_consent_enable">Włącz</string>
     <string name="voice_correction_consent_not_now">Nie teraz</string>
     <string name="voice_correction_button_a11y">Popraw transkrypcję przy użyciu AI</string>
@@ -1776,7 +1776,7 @@
     <string name="voice_provider_system">Systemowy</string>
     <string name="add_provider_subtitle_kimi">Kimi Coding Plan — zaloguj się swoim kontem Kimi</string>
     <string name="kimi_login_title">Zaloguj się przez Kimi Code</string>
-    <string name="kimi_login_instructions">Otwórz stronę weryfikacji i wpisz ten kod, aby autoryzować Minis Ultra:</string>
+    <string name="kimi_login_instructions">Otwórz stronę weryfikacji i wpisz ten kod, aby autoryzować Minis X Ultra:</string>
     <string name="kimi_login_copy_code">Kopiuj kod</string>
     <string name="kimi_login_open_verification">Otwórz stronę weryfikacji</string>
     <string name="kimi_login_waiting">Oczekiwanie na autoryzację…</string>
@@ -1958,7 +1958,7 @@
     <string name="settings_supervisor_max_turns">Maks. tury workera</string>
     <string name="settings_supervisor_max_turns_subtitle">Wymuszone zamknięcie po %1$d turach workera</string>
     <string name="settings_supervisor_max_turns_footer">Supervisor wydaje polecenia, worker je wykonuje, supervisor je weryfikuje. Tury workera są wymuszenie zamykane na limicie, by ograniczyć sesje wymykające się spod kontroli.</string>
-    <string name="present_card_shared_hint">Dostępne także w systemowej aplikacji Pliki, w folderze Minis Ultra › shared.</string>
+    <string name="present_card_shared_hint">Dostępne także w systemowej aplikacji Pliki, w folderze Minis X Ultra › shared.</string>
 
     <!-- [T-android-automation-rules] Automation page: timers + conditional-trigger rules -->
     <string name="automation_title">Automatyzacja</string>
@@ -2337,7 +2337,7 @@
     <string name="web_search_tool_enabled_sub">Pozwala agentowi przeszukiwać sieć z czatu. Wył. → narzędzie w ogóle nie jest oferowane.</string>
     <string name="web_search_tool_section">Tool</string>
     <string name="web_search_tool_section_footer">Wyłączenie narzędzia nie usuwa konfiguracji silnika poniżej; włącz ponownie, by przywrócić to samo zachowanie.</string>
-    <string name="tool_label_short_app_name">Minis Ultra</string>
+    <string name="tool_label_short_app_name">Minis X Ultra</string>
     <string name="attachment_no_app_toast">Brak aplikacji do otwarcia tego załącznika.</string>
     <string name="chat_move_to_capsule">Przenieś do…</string>
 <string name="git_panel_history_read_failed">Nie udało się odczytać historii commitów — szczegóły w logach (tag GitPanel)</string>
@@ -2345,7 +2345,7 @@
     <string name="git_panel_status_read_failed">Nie udało się odczytać stanu drzewa roboczego — szczegóły w logach (tag GitPanel)</string>
     <string name="queue_dropped_no_content">Nie można wysłać wiadomości z kolejki: brak czytelnej zawartości (pusty tekst, nie udało się wczytać załączników).</string>
     <!-- backfill: strings.xml -->
-    <string name="a11y_record_body">Zapisuje Twoje kliknięcia i wpisywanie jako umiejętność użytkownika dla android-a11y-cli. To nie jest preset malware. Najpierw włącz usługę ułatwień dostępu Minis Ultra.</string>
+    <string name="a11y_record_body">Zapisuje Twoje kliknięcia i wpisywanie jako umiejętność użytkownika dla android-a11y-cli. To nie jest preset malware. Najpierw włącz usługę ułatwień dostępu Minis X Ultra.</string>
     <string name="a11y_record_count">%1$d krok(ów)</string>
     <string name="a11y_record_save">Zapisz jako umiejętność</string>
     <string name="a11y_record_start">Start</string>
@@ -2650,7 +2650,7 @@
     <string name="host_su_test_btn">Testuj su -c id</string>
     <string name="host_su_test_fail">Niepowodzenie</string>
     <string name="host_su_test_ok">uid 0</string>
-    <string name="host_su_test_sub">Uruchamia host su; Magisk może poprosić o zgodę dla Minis Ultra</string>
+    <string name="host_su_test_sub">Uruchamia host su; Magisk może poprosić o zgodę dla Minis X Ultra</string>
     <string name="host_su_testing">Testowanie…</string>
     <string name="host_su_title">Host su</string>
     <string name="label_height">Wysokość</string>
@@ -2881,7 +2881,7 @@
     <string name="notif_task_action_backup">Kopia zapasowa</string>
     <string name="notif_task_action_cleanup">Porządki</string>
     <string name="notif_task_action_retry">Ponów</string>
-    <string name="overlay_compose_hint">Wiadomość do Minis Ultra…</string>
+    <string name="overlay_compose_hint">Wiadomość do Minis X Ultra…</string>
     <string name="overlay_expand">Rozwiń mini czat</string>
     <string name="overlay_send">Wyślij</string>
     <string name="overlay_stop">Zatrzymaj agenta</string>
@@ -3330,7 +3330,7 @@
     <string name="web_search_testing">Testowanie…</string>
     <string name="web_search_use_engine">Używaj tego silnika</string>
     <string name="widget_minis_chat_action">Nowy czat</string>
-    <string name="widget_minis_chat_description">Otwórz nowy czat Minis Ultra</string>
+    <string name="widget_minis_chat_description">Otwórz nowy czat Minis X Ultra</string>
     <string name="process_card_thinking">Myślenie</string>
     <string name="process_card_tools">Narzędzia</string>
     <string name="process_card_ai_process">Przebieg AI</string>
