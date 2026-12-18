@@ -133,9 +133,24 @@ internal suspend fun ChatViewModel.runOneSubAgentInner(
             ?: subAgentRoundRobin.getAndIncrement().let {
                 Math.floorMod(it, pool.size.coerceAtLeast(1))
             }
-        val pickedId = requestedEntry?.id
+        // [T-role-model-assignment] Ekip/rol → model ataması: açık istek yoksa
+        // rolün (ya da ekibinin) atanmış model kaydı slot havuzundan önce gelir.
+        // Kimlik model kaydı uuid'si olduğundan aynı adlı modelin farklı
+        // anahtarlardaki kopyaları karışmaz.
+        val roleModelEntry = if (requestedEntry == null) {
+            val roleKey = spawn.role?.trim().orEmpty()
+            val teamKey = com.openminis.app.tools.CollabRoles.teamOfRole(roleKey)?.roomName.orEmpty()
+            com.openminis.app.data.repository.MultiAgentModelAssignment.resolveRoleModelId(
+                role = roleKey,
+                teamName = teamKey,
+                roleModels = multiAgentSettings.roleModelEntryIds.value,
+                liveIds = config.modelEntries.map { it.id }.toSet(),
+                requested = null,
+            )?.let { id -> config.modelEntries.find { it.id == id } }
+        } else null
+        val pickedId = requestedEntry?.id ?: roleModelEntry?.id
             ?: MultiAgentSettings.pickModelId(pool, requested, poolSlotIdx)
-        val baseEntry = requestedEntry ?: pickedId?.let { id ->
+        val baseEntry = requestedEntry ?: roleModelEntry ?: pickedId?.let { id ->
             config.modelEntries.find { it.id == id }
         } ?: _activeEntryId.value?.let { id -> config.modelEntries.find { it.id == id } }
             ?: return ToolExecutionResult(

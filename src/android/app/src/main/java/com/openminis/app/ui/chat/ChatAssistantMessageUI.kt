@@ -735,7 +735,7 @@ internal fun ThinkingBlock(
                     )
                 }
                 if (showTranslated && transState != null) {
-                    Column {
+                    Row(verticalAlignment = Alignment.Top) { Column(modifier = Modifier.weight(1f)) {
                         if (transState!!.failed) {
                             Text(
                                 text = stringResource(R.string.cot_translate_failed),
@@ -754,14 +754,34 @@ internal fun ThinkingBlock(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                             lineHeight = 19.sp,
                         )
+                      }
+                      TranslateIconButton(
+                          onClick = {
+                              showTranslated = transHandle.toggle(transContext, block.content, isStreaming, llmProvider, llmModelName)
+                          },
+                          modifier = Modifier.padding(start = 4.dp),
+                          active = true,
+                      )
                     }
                 } else {
-                    Text(
-                        text = displayContent,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                        lineHeight = 19.sp,
-                    )
+                    // [T-translate-icon] Yazının yanındaki küçük dil simgesi: dokun → çevir.
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(
+                            text = displayContent,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                            lineHeight = 19.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!transEnabled && block.content.isNotBlank() && !isStreaming) {
+                            TranslateIconButton(
+                                onClick = {
+                                    showTranslated = transHandle.toggle(transContext, block.content, isStreaming, llmProvider, llmModelName)
+                                },
+                                modifier = Modifier.padding(start = 4.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

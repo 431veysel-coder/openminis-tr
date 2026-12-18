@@ -75,6 +75,49 @@ class MultiAgentSettingsRepository(context: Context) {
     )
     val selectedThinkingLevels: StateFlow<List<String>> = _selectedThinkingLevels.asStateFlow()
 
+    // [T-role-model-assignment] Ekip/rol adı (küçük harf) → model kaydı uuid.
+    // Kimlik model adı değil uuid: aynı sağlayıcıya ait farklı anahtarlardaki
+    // aynı adlı modeller birbirine karışmaz.
+    private val _roleModelEntryIds = MutableStateFlow(
+        MultiAgentModelAssignment.fromJson(prefs.getString(KEY_ROLE_MODEL_IDS, null)),
+    )
+    val roleModelEntryIds: StateFlow<Map<String, String>> = _roleModelEntryIds.asStateFlow()
+
+    // [T-provider-concurrency] Sağlayıcı örneği (anahtar) → eşzamanlı lane sınırı.
+    // Boş/0 = genel maxConcurrent sınırı geçerli.
+    private val _providerMaxConcurrent = MutableStateFlow(
+        MultiAgentModelAssignment.intMapFromJson(prefs.getString(KEY_PROVIDER_MAX_CONCURRENT, null)),
+    )
+    val providerMaxConcurrent: StateFlow<Map<String, Int>> = _providerMaxConcurrent.asStateFlow()
+
+    fun setRoleModelEntry(roleOrTeam: String, modelEntryId: String) {
+        val key = MultiAgentModelAssignment.normalizeRole(roleOrTeam)
+        if (key.isEmpty()) return
+        val next = _roleModelEntryIds.value.toMutableMap()
+        val id = modelEntryId.trim()
+        if (id.isEmpty()) next.remove(key) else next[key] = id
+        prefs.edit().putString(KEY_ROLE_MODEL_IDS, MultiAgentModelAssignment.toJson(next)).apply()
+        _roleModelEntryIds.value = next
+    }
+
+    /** Silinmiş model kayıtlarına işaret eden atamaları temizle. */
+    fun pruneStaleRoleModels(liveIds: Set<String>) {
+        val cur = _roleModelEntryIds.value
+        val next = cur.filterValues { it in liveIds }
+        if (next == cur) return
+        prefs.edit().putString(KEY_ROLE_MODEL_IDS, MultiAgentModelAssignment.toJson(next)).apply()
+        _roleModelEntryIds.value = next
+    }
+
+    fun setProviderMaxConcurrent(providerInstanceId: String, cap: Int) {
+        val id = providerInstanceId.trim()
+        if (id.isEmpty()) return
+        val next = _providerMaxConcurrent.value.toMutableMap()
+        if (cap <= 0) next.remove(id) else next[id] = cap.coerceIn(1, MultiAgentSettings.MAX_CONCURRENT)
+        prefs.edit().putString(KEY_PROVIDER_MAX_CONCURRENT, MultiAgentModelAssignment.intMapToJson(next)).apply()
+        _providerMaxConcurrent.value = next
+    }
+
     fun setEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, value).apply()
         _enabled.value = value
@@ -208,6 +251,8 @@ class MultiAgentSettingsRepository(context: Context) {
         private const val KEY_SUBAGENT_MAX_TURNS = "subagent_max_turns"
         private const val KEY_SUBAGENT_MAX_ATTEMPTS = "subagent_max_attempts"
         private const val KEY_WORKER_MODEL_ID = "worker_model_entry_id"
+        private const val KEY_ROLE_MODEL_IDS = "role_model_entry_ids"
+        private const val KEY_PROVIDER_MAX_CONCURRENT = "provider_max_concurrent"
         private const val KEY_SUPERVISOR_MAX_WORKER_TURNS = "supervisor_max_worker_turns"
         private const val DEFAULT_ENABLED = true
     }
