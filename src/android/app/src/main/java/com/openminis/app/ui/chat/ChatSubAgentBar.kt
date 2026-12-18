@@ -502,7 +502,9 @@ private fun ToolStepBody(step: SubAgentActivityTracker.Step) {
         if (step.body.isNotBlank()) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(text = stringResource(R.string.subagent_result_label), fontSize = 11.sp, color = ChatColors.primaryText.copy(alpha = 0.5f))
-            Text(
+            // [T-translate-icon-general] Adım metninin yanındaki küçük dil
+            // simgesi: dokununca bu bölümü kayıtlı dile çevirir.
+            TranslatableTextBlock(
                 text = step.body,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

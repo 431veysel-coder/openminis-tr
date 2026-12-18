@@ -136,7 +136,7 @@ class ThinkingFollowPolicyTest {
     @Test
     fun `production follow observes the live state backed content version`() {
         val followSource = ProductionSources.read("ui/chat/ThinkingAutoFollow.kt")
-        val renderSource = ProductionSources.read("ui/chat/ChatAssistantMessageUI.kt")
+        val renderSource = ProductionSources.read("ui/chat/ThinkingBlock.kt")
 
         assertTrue(
             "recomposition must publish the current block version into Compose state",
