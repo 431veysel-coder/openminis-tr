@@ -49,9 +49,14 @@ object DiscussionGraph {
     private val VERDICT_LINE = Regex("""(?im)^VERDICT:\s*(ACCEPT|OBJECT)\b""")
     private val OBJECTION_LINE = Regex("""(?im)^OBJECTION:\s*(.+)$""")
     private val ASK_LINE = Regex("""(?im)^ASK:\s*(.+)$""")
-    // Rol adları boşluk içerebilir (ör. "Ürün Yöneticisi"): @'dan satır
-    // sonuna kadar al, sonra kırp. Virgül/nokta ile biten anmalar da temizlenir.
-    private val ASK_ROLE = Regex("""@([^\n]+)""")
+    // Rol adları boşluk içerebilir (ör. "Ürün Yöneticisi"); anma bazen
+    // Türkçe sonekle gelir ("@Karar Hakemi'nde", "@Sanal Cüzdan Yöneticisi'ne").
+    // Bu yüzden @'dan satır sonuna kadar alınıp birebir eşitlikle aranmaz:
+    // bilinen rol adları uzundan kısaya denenir, adın bitiminde harf/rakam
+    // dışı bir sınır (boşluk, kesme, virgül, nokta…) aranır.
+    private val ROLE_NAMES_BY_LENGTH: List<String> by lazy {
+        CollabRoles.ALL.map { it.name }.distinct().sortedByDescending { it.length }
+    }
 
     private val EXTRA_DENY = setOf(
         ExecuteCodeTool.NAME,
@@ -144,10 +149,25 @@ object DiscussionGraph {
     fun clarificationRole(seats: List<Seat>, objections: List<Statement>): String? {
         val staffed = seats.map { it.role }.toSet()
         for (item in objections) {
-            val mentioned = ASK_ROLE.find(item.ask)?.groupValues?.get(1)
-                ?.trim()?.trimEnd(',', ';', '.', '，', '。') ?: continue
-            val known = CollabRoles.byName(mentioned)?.name ?: continue
-            if (known != "Yazılım Mimarı" && known in staffed) return known
+            var at = item.ask.indexOf('@')
+            while (at >= 0) {
+                val known = roleMentionedAt(item.ask, at)
+                if (known != null && known != "Yazılım Mimarı" && known in staffed) return known
+                at = item.ask.indexOf('@', at + 1)
+            }
+        }
+        return null
+    }
+
+    /** [at] konumundaki '@' anmasının hemen ardından gelen bilinen rol adı. */
+    internal fun roleMentionedAt(text: String, at: Int): String? {
+        val start = at + 1
+        if (start >= text.length) return null
+        for (name in ROLE_NAMES_BY_LENGTH) {
+            if (start + name.length > text.length) continue
+            if (!text.regionMatches(start, name, 0, name.length, ignoreCase = true)) continue
+            val after = text.getOrNull(start + name.length)
+            if (after == null || !after.isLetterOrDigit()) return name
         }
         return null
     }

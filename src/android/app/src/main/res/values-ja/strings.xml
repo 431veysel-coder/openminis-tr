@@ -3419,4 +3419,20 @@
     <string name="settings_profiles">プロフィール</string>
     <string name="profiles_title">プロフィール</string>
     <string name="settings_profiles_subtitle">アイデンティティパック：人格＋ロールモデル</string>
+    <string name="profiles_empty">プロフィールはまだありません。</string>
+    <string name="profiles_active_locked">有効 · ロック中</string>
+    <string name="profiles_tap_to_switch">タップして切り替え</string>
+    <string name="profiles_active_badge">✓ 有効</string>
+    <string name="profiles_new">＋ 新しいプロフィール（現在のアイデンティティをコピー）</string>
+    <string name="profiles_new_title">新しいプロフィール</string>
+    <string name="profiles_name_label">プロフィール名</string>
+    <string name="profiles_create">作成</string>
+    <string name="profiles_delete_title">プロフィールを削除</string>
+    <string name="profiles_delete_body">「%1$s」を削除しますか？保存された人格とロールモデルの割り当てがこの端末から削除されます。</string>
+    <string name="export_role_user">👤 ユーザー</string>
+    <string name="export_role_assistant">🤖 アシスタント</string>
+    <string name="export_md_tool">ツール</string>
+    <string name="export_md_model">モデル</string>
+    <string name="export_md_exported_at">エクスポート日時</string>
+    <string name="export_body_truncated">…（本文が長すぎるため省略しました。完全な内容は端末上のセッションに残っています）</string>
 </resources>

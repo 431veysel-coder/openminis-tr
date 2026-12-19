@@ -3266,4 +3266,20 @@
     <string name="settings_profiles">Profile</string>
     <string name="profiles_title">Profile</string>
     <string name="settings_profiles_subtitle">Identitaetspakete: Persoenlichkeit + Rollenmodelle</string>
+    <string name="profiles_empty">Noch keine Profile.</string>
+    <string name="profiles_active_locked">Aktiv · gesperrt</string>
+    <string name="profiles_tap_to_switch">Zum Wechseln tippen</string>
+    <string name="profiles_active_badge">✓ Aktiv</string>
+    <string name="profiles_new">＋ Neues Profil (aktuelle Identität kopieren)</string>
+    <string name="profiles_new_title">Neues Profil</string>
+    <string name="profiles_name_label">Profilname</string>
+    <string name="profiles_create">Erstellen</string>
+    <string name="profiles_delete_title">Profil löschen</string>
+    <string name="profiles_delete_body">„%1$s“ löschen? Gespeicherte Persönlichkeit und Rollenmodell-Zuweisungen werden von diesem Gerät entfernt.</string>
+    <string name="export_role_user">👤 Benutzer</string>
+    <string name="export_role_assistant">🤖 Assistent</string>
+    <string name="export_md_tool">Werkzeug</string>
+    <string name="export_md_model">Modell</string>
+    <string name="export_md_exported_at">Exportiert am</string>
+    <string name="export_body_truncated">…(Nachricht zu lang, gekürzt; der vollständige Inhalt bleibt in der Sitzung auf dem Gerät)</string>
 </resources>

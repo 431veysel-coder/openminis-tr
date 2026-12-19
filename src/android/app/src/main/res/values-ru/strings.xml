@@ -3428,4 +3428,20 @@
     <string name="settings_profiles">Профили</string>
     <string name="profiles_title">Профили</string>
     <string name="settings_profiles_subtitle">Пакеты личности: характер + модели ролей</string>
+    <string name="profiles_empty">Профилей пока нет.</string>
+    <string name="profiles_active_locked">Активен · заблокирован</string>
+    <string name="profiles_tap_to_switch">Нажмите, чтобы переключить</string>
+    <string name="profiles_active_badge">✓ Активен</string>
+    <string name="profiles_new">＋ Новый профиль (скопировать текущую личность)</string>
+    <string name="profiles_new_title">Новый профиль</string>
+    <string name="profiles_name_label">Название профиля</string>
+    <string name="profiles_create">Создать</string>
+    <string name="profiles_delete_title">Удалить профиль</string>
+    <string name="profiles_delete_body">Удалить «%1$s»? Сохранённая личность и назначения ролевых моделей будут удалены с этого устройства.</string>
+    <string name="export_role_user">👤 Пользователь</string>
+    <string name="export_role_assistant">🤖 Ассистент</string>
+    <string name="export_md_tool">Инструмент</string>
+    <string name="export_md_model">Модель</string>
+    <string name="export_md_exported_at">Время экспорта</string>
+    <string name="export_body_truncated">…(текст слишком длинный, сокращён; полное содержимое остаётся в сеансе на устройстве)</string>
 </resources>

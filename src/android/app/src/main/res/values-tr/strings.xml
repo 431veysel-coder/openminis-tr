@@ -3420,4 +3420,20 @@
     <string name="settings_profiles">Profiller</string>
     <string name="profiles_title">Profiller</string>
     <string name="settings_profiles_subtitle">Kimlik paketleri: kişilik + rol modelleri</string>
+    <string name="profiles_empty">Henüz profil yok.</string>
+    <string name="profiles_active_locked">Aktif · dokunulmaz</string>
+    <string name="profiles_tap_to_switch">Geçmek için dokun</string>
+    <string name="profiles_active_badge">✓ Aktif</string>
+    <string name="profiles_new">＋ Yeni profil (mevcut kimlikten kopyala)</string>
+    <string name="profiles_new_title">Yeni profil</string>
+    <string name="profiles_name_label">Profil adı</string>
+    <string name="profiles_create">Oluştur</string>
+    <string name="profiles_delete_title">Profili sil</string>
+    <string name="profiles_delete_body">“%1$s” silinsin mi? Kayıtlı kişilik ve rol-model atamaları bu cihazdan kaldırılacak.</string>
+    <string name="export_role_user">👤 Kullanıcı</string>
+    <string name="export_role_assistant">🤖 Asistan</string>
+    <string name="export_md_tool">Araç</string>
+    <string name="export_md_model">Model</string>
+    <string name="export_md_exported_at">Dışa aktarma zamanı</string>
+    <string name="export_body_truncated">…(metin çok uzun, kısaltıldı; tamamı cihazdaki oturumda saklı)</string>
 </resources>

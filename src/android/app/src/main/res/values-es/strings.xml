@@ -3266,4 +3266,20 @@
     <string name="settings_profiles">Perfiles</string>
     <string name="profiles_title">Perfiles</string>
     <string name="settings_profiles_subtitle">Paquetes de identidad: personalidad + modelos de rol</string>
+    <string name="profiles_empty">Aún no hay perfiles.</string>
+    <string name="profiles_active_locked">Activo · bloqueado</string>
+    <string name="profiles_tap_to_switch">Toca para cambiar</string>
+    <string name="profiles_active_badge">✓ Activo</string>
+    <string name="profiles_new">＋ Nuevo perfil (copiar identidad actual)</string>
+    <string name="profiles_new_title">Nuevo perfil</string>
+    <string name="profiles_name_label">Nombre del perfil</string>
+    <string name="profiles_create">Crear</string>
+    <string name="profiles_delete_title">Eliminar perfil</string>
+    <string name="profiles_delete_body">¿Eliminar «%1$s»? Su personalidad guardada y las asignaciones de modelos de rol se quitarán de este dispositivo.</string>
+    <string name="export_role_user">👤 Usuario</string>
+    <string name="export_role_assistant">🤖 Asistente</string>
+    <string name="export_md_tool">Herramienta</string>
+    <string name="export_md_model">Modelo</string>
+    <string name="export_md_exported_at">Exportado el</string>
+    <string name="export_body_truncated">…(cuerpo demasiado largo, truncado; el contenido completo permanece en la sesión del dispositivo)</string>
 </resources>

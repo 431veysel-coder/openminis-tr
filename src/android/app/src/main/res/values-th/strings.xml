@@ -3420,4 +3420,20 @@
     <string name="settings_profiles">โปรไฟล์</string>
     <string name="profiles_title">โปรไฟล์</string>
     <string name="settings_profiles_subtitle">แพ็กเอกลักษณ์: บุคลิก + โมเดลบทบาท</string>
+    <string name="profiles_empty">ยังไม่มีโปรไฟล์</string>
+    <string name="profiles_active_locked">ใช้งานอยู่ · ล็อกไว้</string>
+    <string name="profiles_tap_to_switch">แตะเพื่อสลับ</string>
+    <string name="profiles_active_badge">✓ ใช้งานอยู่</string>
+    <string name="profiles_new">＋ โปรไฟล์ใหม่ (คัดลอกอัตลักษณ์ปัจจุบัน)</string>
+    <string name="profiles_new_title">โปรไฟล์ใหม่</string>
+    <string name="profiles_name_label">ชื่อโปรไฟล์</string>
+    <string name="profiles_create">สร้าง</string>
+    <string name="profiles_delete_title">ลบโปรไฟล์</string>
+    <string name="profiles_delete_body">ลบ “%1$s” ใช่ไหม? บุคลิกที่บันทึกไว้และการกำหนดโมเดลบทบาทจะถูกลบออกจากอุปกรณ์นี้</string>
+    <string name="export_role_user">👤 ผู้ใช้</string>
+    <string name="export_role_assistant">🤖 ผู้ช่วย</string>
+    <string name="export_md_tool">เครื่องมือ</string>
+    <string name="export_md_model">โมเดล</string>
+    <string name="export_md_exported_at">ส่งออกเมื่อ</string>
+    <string name="export_body_truncated">…(เนื้อหายาวเกินไป ถูกตัดทอน เนื้อหาทั้งหมดยังอยู่ในเซสชันบนอุปกรณ์)</string>
 </resources>

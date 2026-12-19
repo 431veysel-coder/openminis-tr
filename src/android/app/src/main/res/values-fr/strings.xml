@@ -3420,4 +3420,20 @@
     <string name="settings_profiles">Profils</string>
     <string name="profiles_title">Profils</string>
     <string name="settings_profiles_subtitle">Packs d identite : personnalite + modeles de role</string>
+    <string name="profiles_empty">Aucun profil pour l’instant.</string>
+    <string name="profiles_active_locked">Actif · verrouillé</string>
+    <string name="profiles_tap_to_switch">Appuyez pour changer</string>
+    <string name="profiles_active_badge">✓ Actif</string>
+    <string name="profiles_new">＋ Nouveau profil (copier l’identité actuelle)</string>
+    <string name="profiles_new_title">Nouveau profil</string>
+    <string name="profiles_name_label">Nom du profil</string>
+    <string name="profiles_create">Créer</string>
+    <string name="profiles_delete_title">Supprimer le profil</string>
+    <string name="profiles_delete_body">Supprimer « %1$s » ? Sa personnalité enregistrée et ses attributions de modèles de rôle seront retirées de cet appareil.</string>
+    <string name="export_role_user">👤 Utilisateur</string>
+    <string name="export_role_assistant">🤖 Assistant</string>
+    <string name="export_md_tool">Outil</string>
+    <string name="export_md_model">Modèle</string>
+    <string name="export_md_exported_at">Exporté le</string>
+    <string name="export_body_truncated">…(message trop long, tronqué ; le contenu complet reste dans la session sur l’appareil)</string>
 </resources>

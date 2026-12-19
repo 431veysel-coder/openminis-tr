@@ -3417,4 +3417,20 @@
     <string name="settings_profiles">設定檔</string>
     <string name="profiles_title">設定檔</string>
     <string name="settings_profiles_subtitle">身分包：人格 + 角色模型</string>
+    <string name="profiles_empty">尚無設定檔。</string>
+    <string name="profiles_active_locked">目前 · 已鎖定</string>
+    <string name="profiles_tap_to_switch">點一下切換</string>
+    <string name="profiles_active_badge">✓ 目前</string>
+    <string name="profiles_new">＋ 新增設定檔（複製目前身分）</string>
+    <string name="profiles_new_title">新增設定檔</string>
+    <string name="profiles_name_label">設定檔名稱</string>
+    <string name="profiles_create">建立</string>
+    <string name="profiles_delete_title">刪除設定檔</string>
+    <string name="profiles_delete_body">刪除「%1$s」？其已儲存的人格與角色模型指派將從此裝置移除。</string>
+    <string name="export_role_user">👤 使用者</string>
+    <string name="export_role_assistant">🤖 助理</string>
+    <string name="export_md_tool">工具</string>
+    <string name="export_md_model">模型</string>
+    <string name="export_md_exported_at">匯出時間</string>
+    <string name="export_body_truncated">…（內文過長，已截斷；完整內容保留在裝置上的工作階段裡）</string>
 </resources>

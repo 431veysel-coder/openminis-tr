@@ -3,6 +3,7 @@ package com.openminis.app.agent
 import android.content.Context
 import com.openminis.app.MinisApp
 import com.openminis.app.data.repository.MultiAgentModelAssignment
+import com.openminis.app.logging.AppLogger
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -23,8 +24,10 @@ object ProfileStore {
     private const val PREFS = "profiles_prefs"
     private const val KEY_ACTIVE = "active_id"
     private const val ROOT_SUBDIR = "minis-global/profiles"
+    private const val TAG = "ProfileStore"
     private const val FILE_META = "profile.json"
     private const val FILE_SOUL = "SOUL.md"
+    private const val FILE_ROLE_MODELS = "role_models.json"
 
     data class Profile(
         val id: String,
@@ -79,14 +82,18 @@ object ProfileStore {
     private fun writeSnapshot(context: Context, id: String) {
         val d = dir(context, id).apply { mkdirs() }
         val soul = SoulStore.fileLocation(context)
-        if (soul.isFile) runCatching { soul.copyTo(File(d, FILE_SOUL), overwrite = true) }
-        val repo = (context.applicationContext as? MinisApp)?.multiAgentSettingsRepository
-        if (repo != null) {
-            runCatching {
-                File(d, "role_models.json")
-                    .writeText(MultiAgentModelAssignment.toJson(repo.roleModelEntryIds.value))
-            }
+        if (soul.isFile) {
+            runCatching { soul.copyTo(File(d, FILE_SOUL), overwrite = true) }
+                .onFailure { AppLogger.warning(TAG, "snapshot SOUL copy failed ($id): ${it.message}") }
         }
+        val repo = (context.applicationContext as? MinisApp)?.multiAgentSettingsRepository
+        // Dosya her zaman yazılır: rol modeli ataması yoksa boş harita da olsun.
+        // Aksi hâlde hedef profilde dosya bulunmadığında önceki profilin
+        // atamaları (applySnapshot) sessizce aktif kalıyordu.
+        val json = MultiAgentModelAssignment.toJson(repo?.roleModelEntryIds?.value.orEmpty())
+        runCatching {
+            File(d, FILE_ROLE_MODELS).writeText(json)
+        }.onFailure { AppLogger.warning(TAG, "snapshot role models write failed ($id): ${it.message}") }
     }
 
     fun create(context: Context, name: String): Profile {
@@ -129,26 +136,35 @@ object ProfileStore {
 
     private fun applySnapshot(context: Context, id: String) {
         val d = dir(context, id)
+        val target = SoulStore.fileLocation(context)
         val soul = File(d, FILE_SOUL)
-        if (soul.isFile) {
-            runCatching {
-                val target = SoulStore.fileLocation(context)
-                target.parentFile?.mkdirs()
-                soul.copyTo(target, overwrite = true)
-                SoulStore.refreshCache(context)
-            }
-        }
-        val roleModels = File(d, "role_models.json")
+        // Hedef profilde SOUL.md yoksa önceki profilin kişiliği aktif kalmasın:
+        // varsayılan kişilik yazılır (ensureExists eski dosyayı korurdu).
+        runCatching {
+            target.parentFile?.mkdirs()
+            val text = if (soul.isFile) soul.readText() else SoulStore.DEFAULT_CONTENT
+            if (target.readTextOrNull() != text) target.writeText(text)
+            SoulStore.refreshCache(context)
+        }.onFailure { AppLogger.warning(TAG, "apply SOUL failed ($id): ${it.message}") }
+        val roleModels = File(d, FILE_ROLE_MODELS)
         val repo = (context.applicationContext as? MinisApp)?.multiAgentSettingsRepository
-        if (roleModels.isFile && repo != null) {
+        if (repo != null) {
+            // Dosya yoksa hedef harita boş sayılır: önceki profilin atamaları
+            // temizlenir, sızıntı olmaz.
             runCatching {
-                val target = MultiAgentModelAssignment.fromJson(roleModels.readText())
+                val targetMap = if (roleModels.isFile) {
+                    MultiAgentModelAssignment.fromJson(roleModels.readText())
+                } else {
+                    emptyMap()
+                }
                 val currentKeys = repo.roleModelEntryIds.value.keys
-                for (k in currentKeys - target.keys) repo.setRoleModelEntry(k, "")
-                for ((k, v) in target) repo.setRoleModelEntry(k, v)
-            }
+                for (k in currentKeys - targetMap.keys) repo.setRoleModelEntry(k, "")
+                for ((k, v) in targetMap) repo.setRoleModelEntry(k, v)
+            }.onFailure { AppLogger.warning(TAG, "apply role models failed ($id): ${it.message}") }
         }
     }
+
+    private fun File.readTextOrNull(): String? = runCatching { readText() }.getOrNull()
 
     /** Sil (aktif profil silinemez; en az bir profil kalmalı). */
     fun delete(context: Context, id: String): Boolean {

@@ -3427,4 +3427,20 @@
     <string name="settings_profiles">Profile</string>
     <string name="profiles_title">Profile</string>
     <string name="settings_profiles_subtitle">Pakiety tozsamosci: osobowosc + modele rol</string>
+    <string name="profiles_empty">Brak profili.</string>
+    <string name="profiles_active_locked">Aktywny · zablokowany</string>
+    <string name="profiles_tap_to_switch">Dotknij, aby przełączyć</string>
+    <string name="profiles_active_badge">✓ Aktywny</string>
+    <string name="profiles_new">＋ Nowy profil (skopiuj bieżącą tożsamość)</string>
+    <string name="profiles_new_title">Nowy profil</string>
+    <string name="profiles_name_label">Nazwa profilu</string>
+    <string name="profiles_create">Utwórz</string>
+    <string name="profiles_delete_title">Usuń profil</string>
+    <string name="profiles_delete_body">Usunąć „%1$s”? Zapisana osobowość i przypisania modeli ról zostaną usunięte z tego urządzenia.</string>
+    <string name="export_role_user">👤 Użytkownik</string>
+    <string name="export_role_assistant">🤖 Asystent</string>
+    <string name="export_md_tool">Narzędzie</string>
+    <string name="export_md_model">Model</string>
+    <string name="export_md_exported_at">Wyeksportowano</string>
+    <string name="export_body_truncated">…(treść zbyt długa, skrócona; pełna treść pozostaje w sesji na urządzeniu)</string>
 </resources>

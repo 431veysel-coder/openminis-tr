@@ -3420,4 +3420,20 @@
     <string name="settings_profiles">Mga profile</string>
     <string name="profiles_title">Mga profile</string>
     <string name="settings_profiles_subtitle">Mga pack ng pagkakakilanlan: personalidad + mga modelo ng role</string>
+    <string name="profiles_empty">Wala pang profile.</string>
+    <string name="profiles_active_locked">Aktibo · naka-lock</string>
+    <string name="profiles_tap_to_switch">I-tap para lumipat</string>
+    <string name="profiles_active_badge">✓ Aktibo</string>
+    <string name="profiles_new">＋ Bagong profile (kopyahin ang kasalukuyang pagkakakilanlan)</string>
+    <string name="profiles_new_title">Bagong profile</string>
+    <string name="profiles_name_label">Pangalan ng profile</string>
+    <string name="profiles_create">Gumawa</string>
+    <string name="profiles_delete_title">Tanggalin ang profile</string>
+    <string name="profiles_delete_body">Tanggalin ang “%1$s”? Aalisin sa device na ito ang naka-save na personalidad at mga assignment ng role model.</string>
+    <string name="export_role_user">👤 Gumagamit</string>
+    <string name="export_role_assistant">🤖 Katulong</string>
+    <string name="export_md_tool">Kasangkapan</string>
+    <string name="export_md_model">Modelo</string>
+    <string name="export_md_exported_at">Na-export noong</string>
+    <string name="export_body_truncated">…(masyadong mahaba ang mensahe, pinaikli; nasa session sa device pa rin ang buong nilalaman)</string>
 </resources>

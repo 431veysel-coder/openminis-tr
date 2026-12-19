@@ -3049,4 +3049,20 @@
     <string name="settings_profiles">配置文件</string>
     <string name="profiles_title">配置文件</string>
     <string name="settings_profiles_subtitle">身份包：人格 + 角色模型</string>
+    <string name="profiles_empty">尚无配置文件。</string>
+    <string name="profiles_active_locked">当前 · 已锁定</string>
+    <string name="profiles_tap_to_switch">点按切换</string>
+    <string name="profiles_active_badge">✓ 当前</string>
+    <string name="profiles_new">＋ 新建配置文件（复制当前身份）</string>
+    <string name="profiles_new_title">新建配置文件</string>
+    <string name="profiles_name_label">配置文件名称</string>
+    <string name="profiles_create">创建</string>
+    <string name="profiles_delete_title">删除配置文件</string>
+    <string name="profiles_delete_body">删除“%1$s”？其已保存的人格和角色模型分配将从此设备移除。</string>
+    <string name="export_role_user">👤 用户</string>
+    <string name="export_role_assistant">🤖 助手</string>
+    <string name="export_md_tool">工具</string>
+    <string name="export_md_model">模型</string>
+    <string name="export_md_exported_at">导出时间</string>
+    <string name="export_body_truncated">…（正文过长，已截断；完整内容保留在设备上的会话里）</string>
 </resources>

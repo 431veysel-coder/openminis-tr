@@ -3424,4 +3424,20 @@
     <string name="settings_profiles">Profiluri</string>
     <string name="profiles_title">Profiluri</string>
     <string name="settings_profiles_subtitle">Pachete de identitate: personalitate + modele de rol</string>
+    <string name="profiles_empty">Încă nu există profiluri.</string>
+    <string name="profiles_active_locked">Activ · blocat</string>
+    <string name="profiles_tap_to_switch">Atingeți pentru a comuta</string>
+    <string name="profiles_active_badge">✓ Activ</string>
+    <string name="profiles_new">＋ Profil nou (copiază identitatea curentă)</string>
+    <string name="profiles_new_title">Profil nou</string>
+    <string name="profiles_name_label">Nume profil</string>
+    <string name="profiles_create">Creează</string>
+    <string name="profiles_delete_title">Șterge profilul</string>
+    <string name="profiles_delete_body">Ștergi „%1$s”? Personalitatea salvată și atribuirile de modele de rol vor fi eliminate de pe acest dispozitiv.</string>
+    <string name="export_role_user">👤 Utilizator</string>
+    <string name="export_role_assistant">🤖 Asistent</string>
+    <string name="export_md_tool">Instrument</string>
+    <string name="export_md_model">Model</string>
+    <string name="export_md_exported_at">Exportat la</string>
+    <string name="export_body_truncated">…(conținut prea lung, trunchiat; conținutul complet rămâne în sesiunea de pe dispozitiv)</string>
 </resources>

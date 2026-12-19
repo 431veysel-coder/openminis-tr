@@ -304,9 +304,6 @@ object DohDns : Dns {
     internal fun pickBootstrapUrl(source: DohSource, ip: String): String =
         source.url.toHttpUrl().newBuilder().host(ip).build().toString()
 
-    /** Never throws for a well-formed literal; drops anything malformed.
-     *  getByName on a numeric literal is parse-only — no DNS round-trip —
-     *  which is exactly the bootstrap property we need here. */
     /**
      * [T-doh-ipv4-first] IPv4 adreslerini öne al (kararlı sıralama).
      * Bazı mobil ağlarda IPv6 yolu yavaş/yalnızca vekil üzerinden çalışır;
@@ -321,6 +318,9 @@ object DohDns : Dns {
         return v4 + v6
     }
 
+    /** Never throws for a well-formed literal; drops anything malformed.
+     *  getByName on a numeric literal is parse-only — no DNS round-trip —
+     *  which is exactly the bootstrap property we need here. */
     private fun resolveAllSafe(ips: List<String>): List<InetAddress> =
         ips.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }
 

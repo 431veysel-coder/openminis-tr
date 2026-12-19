@@ -2992,13 +2992,13 @@
          content shared OUT of the app, not UI — hence translatable=false: the
          L10n gate does not require locale copies for them. -->
     <string name="sessionlist_export_markdown">Markdown</string>
-    <string name="export_role_user" translatable="false">👤 用户</string>
-    <string name="export_role_assistant" translatable="false">🤖 助手</string>
-    <string name="export_md_tool" translatable="false">工具</string>
+    <string name="export_role_user">👤 用户</string>
+    <string name="export_role_assistant">🤖 助手</string>
+    <string name="export_md_tool">工具</string>
     <!-- [T-export-quiet-transcript] Kept in the export language on purpose, like the other export_* labels: translatable=false keeps it out of the translation gate and out of the Kotlin-source CJK gate. -->
-    <string name="export_body_truncated" translatable="false">…（正文过长，已截断；完整内容保留在设备上的会话里）</string>
-    <string name="export_md_model" translatable="false">模型</string>
-    <string name="export_md_exported_at" translatable="false">导出时间</string>
+    <string name="export_body_truncated">…（正文过长，已截断；完整内容保留在设备上的会话里）</string>
+    <string name="export_md_model">模型</string>
+    <string name="export_md_exported_at">导出时间</string>
     <!-- Add-provider vendor presets ([T-android-vendor-presets]): one-tap
          prefill of mainstream vendors' documented OpenAI-compatible endpoints. -->
     <string name="add_provider_vendor_presets">Vendor presets</string>
@@ -3180,4 +3180,14 @@
     <string name="settings_profiles">Profiles</string>
     <string name="profiles_title">Profiles</string>
     <string name="settings_profiles_subtitle">Identity packs: personality + role models</string>
+    <string name="profiles_empty">No profiles yet.</string>
+    <string name="profiles_active_locked">Active · locked</string>
+    <string name="profiles_tap_to_switch">Tap to switch</string>
+    <string name="profiles_active_badge">✓ Active</string>
+    <string name="profiles_new">＋ New profile (copy current identity)</string>
+    <string name="profiles_new_title">New profile</string>
+    <string name="profiles_name_label">Profile name</string>
+    <string name="profiles_create">Create</string>
+    <string name="profiles_delete_title">Delete profile</string>
+    <string name="profiles_delete_body">Delete “%1$s”? Its saved personality and role-model assignments will be removed from this device.</string>
 </resources>

@@ -3425,4 +3425,20 @@
     <string name="settings_profiles">Profil</string>
     <string name="profiles_title">Profil</string>
     <string name="settings_profiles_subtitle">Paket identitas: kepribadian + model peran</string>
+    <string name="profiles_empty">Belum ada profil.</string>
+    <string name="profiles_active_locked">Aktif · terkunci</string>
+    <string name="profiles_tap_to_switch">Ketuk untuk beralih</string>
+    <string name="profiles_active_badge">✓ Aktif</string>
+    <string name="profiles_new">＋ Profil baru (salin identitas saat ini)</string>
+    <string name="profiles_new_title">Profil baru</string>
+    <string name="profiles_name_label">Nama profil</string>
+    <string name="profiles_create">Buat</string>
+    <string name="profiles_delete_title">Hapus profil</string>
+    <string name="profiles_delete_body">Hapus “%1$s”? Kepribadian tersimpan dan penetapan model peran akan dihapus dari perangkat ini.</string>
+    <string name="export_role_user">👤 Pengguna</string>
+    <string name="export_role_assistant">🤖 Asisten</string>
+    <string name="export_md_tool">Alat</string>
+    <string name="export_md_model">Model</string>
+    <string name="export_md_exported_at">Diekspor pada</string>
+    <string name="export_body_truncated">…(isi terlalu panjang, dipotong; isi lengkap tetap tersimpan di sesi pada perangkat)</string>
 </resources>

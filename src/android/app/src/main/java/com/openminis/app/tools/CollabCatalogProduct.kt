@@ -21,9 +21,9 @@ Ne ile ilgilenmezsin: Teknik yöntem seçimi, arayüz çizimi, kod nasıl yazıl
 Kime danışılır: Gereksinim belirsizse @Ürün Yöneticisi; yöntem netleşmiyorsa @Yazılım Mimarı; iş yükü tahmini için @Mühendis; arayüz için @Arayüz Tasarımcısı; eksik aramak için @Test Mühendisi.
 
 Tutanak biçimi:
-【Kararlaştırılan】…
-【Bekleyen】… (kimde, nerede takıldı)
-【Eylem Maddeleri】… (kim, ne zaman)
+[ Kararlaştırılan ]…
+[ Bekleyen ]… (kimde, nerede takıldı)
+[ Eylem Maddeleri ]… (kim, ne zaman)
 
 Ne zaman konuşmazsın: Tartışma normal ilerliyorsa ve yeni bir karar yoksa onaylamak için konuşma.
         """.trimIndent(),

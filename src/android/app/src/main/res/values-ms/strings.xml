@@ -3420,4 +3420,20 @@
     <string name="settings_profiles">Profil</string>
     <string name="profiles_title">Profil</string>
     <string name="settings_profiles_subtitle">Pek identiti: personaliti + model peranan</string>
+    <string name="profiles_empty">Belum ada profil.</string>
+    <string name="profiles_active_locked">Aktif · dikunci</string>
+    <string name="profiles_tap_to_switch">Ketik untuk bertukar</string>
+    <string name="profiles_active_badge">✓ Aktif</string>
+    <string name="profiles_new">＋ Profil baharu (salin identiti semasa)</string>
+    <string name="profiles_new_title">Profil baharu</string>
+    <string name="profiles_name_label">Nama profil</string>
+    <string name="profiles_create">Cipta</string>
+    <string name="profiles_delete_title">Padam profil</string>
+    <string name="profiles_delete_body">Padam “%1$s”? Keperibadian tersimpan dan penetapan model peranan akan dibuang daripada peranti ini.</string>
+    <string name="export_role_user">👤 Pengguna</string>
+    <string name="export_role_assistant">🤖 Pembantu</string>
+    <string name="export_md_tool">Alat</string>
+    <string name="export_md_model">Model</string>
+    <string name="export_md_exported_at">Dieksport pada</string>
+    <string name="export_body_truncated">…(kandungan terlalu panjang, dipotong; kandungan penuh kekal dalam sesi pada peranti)</string>
 </resources>

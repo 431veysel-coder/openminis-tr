@@ -35,6 +35,9 @@ import com.openminis.app.agent.ProfileStore
  * [T-profiles] Çoklu profil ekranı: her profil bir kimlik paketidir
  * (SOUL.md + rol/ekip model atamaları). Bir profle dokununca aktif olur;
  * mevcut durum profilin kendi klasörüne kaydedilir, hedefin kimliği uygulanır.
+ *
+ * Tüm kullanıcı metinleri strings.xml'den gelir (17 dil); önceden Kotlin
+ * içine sabit yazılmış Türkçe metinler diğer dillerde çevrilmiyordu.
  */
 @Composable
 internal fun ProfilesScreen(onBack: () -> Unit) {
@@ -42,6 +45,7 @@ internal fun ProfilesScreen(onBack: () -> Unit) {
     var profiles by remember { mutableStateOf<List<ProfileStore.Profile>>(emptyList()) }
     var showNew by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<ProfileStore.Profile?>(null) }
     var refresh by remember { mutableStateOf(0) }
 
     LaunchedEffect(refresh) {
@@ -56,7 +60,7 @@ internal fun ProfilesScreen(onBack: () -> Unit) {
         ) {
             if (profiles.isEmpty()) {
                 Text(
-                    "Henüz profil yok.",
+                    stringResource(R.string.profiles_empty),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -89,20 +93,24 @@ internal fun ProfilesScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = if (p.active) "Aktif · dokunulmaz" else "Geçmek için dokun",
+                            text = stringResource(
+                                if (p.active) R.string.profiles_active_locked
+                                else R.string.profiles_tap_to_switch,
+                            ),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (!p.active) {
-                        TextButton(onClick = {
-                            if (ProfileStore.delete(context, p.id)) refresh++
-                        }) {
-                            Text("Sil", color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { pendingDelete = p }) {
+                            Text(
+                                stringResource(R.string.delete),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         }
                     } else {
                         Text(
-                            text = "✓ Aktif",
+                            text = stringResource(R.string.profiles_active_badge),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 8.dp),
@@ -122,7 +130,7 @@ internal fun ProfilesScreen(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "＋ Yeni profil (mevcut kimlikten kopyala)",
+                    text = stringResource(R.string.profiles_new),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -133,13 +141,13 @@ internal fun ProfilesScreen(onBack: () -> Unit) {
     if (showNew) {
         AlertDialog(
             onDismissRequest = { showNew = false },
-            title = { Text("Yeni profil") },
+            title = { Text(stringResource(R.string.profiles_new_title)) },
             text = {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
                     singleLine = true,
-                    label = { Text("Profil adı") },
+                    label = { Text(stringResource(R.string.profiles_name_label)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
@@ -153,10 +161,34 @@ internal fun ProfilesScreen(onBack: () -> Unit) {
                         showNew = false
                         refresh++
                     },
-                ) { Text("Oluştur") }
+                ) { Text(stringResource(R.string.profiles_create)) }
             },
             dismissButton = {
-                TextButton(onClick = { showNew = false }) { Text("İptal") }
+                TextButton(onClick = { showNew = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.profiles_delete_title)) },
+            text = { Text(stringResource(R.string.profiles_delete_body, target.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (ProfileStore.delete(context, target.id)) refresh++
+                    pendingDelete = null
+                }) {
+                    Text(
+                        stringResource(R.string.delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         )
     }

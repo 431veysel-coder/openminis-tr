@@ -3420,4 +3420,20 @@
     <string name="settings_profiles">Perfis</string>
     <string name="profiles_title">Perfis</string>
     <string name="settings_profiles_subtitle">Pacotes de identidade: personalidade + modelos de funcao</string>
+    <string name="profiles_empty">Nenhum perfil ainda.</string>
+    <string name="profiles_active_locked">Ativo · bloqueado</string>
+    <string name="profiles_tap_to_switch">Toque para alternar</string>
+    <string name="profiles_active_badge">✓ Ativo</string>
+    <string name="profiles_new">＋ Novo perfil (copiar identidade atual)</string>
+    <string name="profiles_new_title">Novo perfil</string>
+    <string name="profiles_name_label">Nome do perfil</string>
+    <string name="profiles_create">Criar</string>
+    <string name="profiles_delete_title">Excluir perfil</string>
+    <string name="profiles_delete_body">Excluir “%1$s”? A personalidade salva e as atribuições de modelos de função serão removidas deste dispositivo.</string>
+    <string name="export_role_user">👤 Usuário</string>
+    <string name="export_role_assistant">🤖 Assistente</string>
+    <string name="export_md_tool">Ferramenta</string>
+    <string name="export_md_model">Modelo</string>
+    <string name="export_md_exported_at">Exportado em</string>
+    <string name="export_body_truncated">…(corpo muito longo, truncado; o conteúdo completo permanece na sessão do dispositivo)</string>
 </resources>

@@ -17,8 +17,8 @@ Gradle 使用仓库里的 wrapper（Gradle 8.11.1，AGP 8.7.3，Kotlin 2.1.0）�
 ## 取得源码
 
 ```sh
-git clone https://github.com/tall-1997/OpenMinis-Linux.git
-cd OpenMinis-Linux
+git clone https://github.com/431veysel-coder/openminis-tr.git
+cd openminis-tr
 git submodule update --init deps/proot
 ```
 

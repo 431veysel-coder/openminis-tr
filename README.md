@@ -1,13 +1,15 @@
 <p align="right"><b>English</b> · <a href="README.zh-CN.md">中文</a></p>
 
-# Minis Ultra
+# Minis X Ultra
 
 <p>
-  <a href="https://github.com/tall-1997/OpenMinis-Linux/releases"><img alt="Release" src="https://img.shields.io/github/v/release/tall-1997/OpenMinis-Linux?include_prereleases"></a>
+  <a href="https://github.com/431veysel-coder/openminis-tr/releases"><img alt="Release" src="https://img.shields.io/github/v/release/431veysel-coder/openminis-tr?include_prereleases"></a>
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Platform" src="https://img.shields.io/badge/Android-arm64-3ddc84">
   <img alt="Guest" src="https://img.shields.io/badge/Guest-Ubuntu%2024.04-E95420">
 </p>
+
+> **Bu depo bir çataldır (fork):** [tall-1997/OpenMinis-Linux](https://github.com/tall-1997/OpenMinis-Linux) tabanlı **Minis X Ultra** (`com.openminis.xultra`). Orijinal **Minis Ultra** (`com.openminis.linux`) ile aynı cihazda yan yana kurulabilir.
 
 **One phone, one AI that can actually do things.**
 
@@ -21,7 +23,7 @@ The model moves freely between three ways of "doing things" inside a single sess
 
 ```
 ┌─────────────────────────────────────────────────┐
-│                Minis Ultra session               │
+│               Minis X Ultra session              │
 ├────────────────┬────────────────┬───────────────┤
 │  Linux sandbox │ Device automation │ Embedded browser │
 │  Ubuntu 24.04  │  30 structured   │  Desktop and    │
@@ -57,24 +59,33 @@ The model moves freely between three ways of "doing things" inside a single sess
 - **MCP client and server**, global skills, and per-session memory diaries under `/var/minis/memory`.
 - **Quick invocation**: a floating ball, a quick-settings tile, the system share sheet, and a home-screen widget all open a half-screen command panel.
 
+## Fork additions (Türkçe katmanı)
+
+- **Minis X Ultra varyantı** — ayrı `applicationId` (`com.openminis.xultra`), launcher adı **Minis X Ultra**, kendi DocumentsProvider yetkisi ve varsayılan Türkçe kimlik/SOUL.
+- **Türkçe rol kataloğu** — 121 rol / 25 ekip (Ürün, Tersine Mühendislik, Veri ve Yapay Zekâ, DevOps, Mobil, Güvenlik, Piyasa ekipleri, Konsey, Tartışma), özel rol düzenleme, rol-model ataması, sağlayıcı başına eşzamanlılık sınırı ve Ekip Çalışma Alanı paneli.
+- **Ekran kullanımı** — `live_screen` aracı (canlı gör/oku), "Ekranı kullanıyorum / Bitti" rozeti, kalemle çizim, duraklat/devam/durdur ve "Daima Hazır" modu.
+- **Piyasa istihbaratı** — `minis-market-cli`: sanal soğuk cüzdan, kâğıt işlem günlüğü, teknik analiz, senaryo simülasyonu ve dürüstlük puanı (tüm işlemler sanaldır; gerçek emir/anahtar yoktur).
+- **Çoklu profil** — SOUL.md + rol-model atamalarını içeren kimlik paketleri.
+- **Ağ ve sağlayıcılar** — DoH çözümlemede IPv4 önceliği, sağlayıcı istemcilerinde 15 sn bağlantı zaman aşımı.
+
 ## Download
 
-[Releases](https://github.com/tall-1997/OpenMinis-Linux/releases) publish `minis-ultra-com.openminis.linux.apk`:
+[Releases](https://github.com/431veysel-coder/openminis-tr/releases) publish `minis-x-ultra-com.openminis.xultra.apk`:
 
-- **versioned tags** (for example `2.0.90-linux`);
-- a rolling build, [android-latest](https://github.com/tall-1997/OpenMinis-Linux/releases/tag/android-latest), replaced on each successful `main` build.
+- **versioned tags** (for example `2.0.99-linux`);
+- a rolling build, [android-latest](https://github.com/431veysel-coder/openminis-tr/releases/tag/android-latest), replaced on each successful `main` build.
 
 Allow unknown-app installs before sideloading. A debug-signed build cannot replace an installation signed with a different certificate; signing notes are in [BUILDING.md](BUILDING.md).
 
-Package id `com.openminis.linux`, launcher name **Minis Ultra**. It installs alongside upstream [OpenMinis](https://github.com/OpenMinis/OpenMinis) (GPL-3.0); update checks point only at this repository.
+Package id `com.openminis.xultra`, launcher name **Minis X Ultra**. It installs alongside upstream [OpenMinis](https://github.com/OpenMinis/OpenMinis) (GPL-3.0) and the original `com.openminis.linux`; update checks point only at this repository.
 
 ## Build from source
 
 PRoot and the Ubuntu rootfs are produced at build time and are not stored in git. NDK r29 (`29.0.14206865`) is required. Full steps are in [BUILDING.md](BUILDING.md).
 
 ```sh
-git clone https://github.com/tall-1997/OpenMinis-Linux.git
-cd OpenMinis-Linux
+git clone https://github.com/431veysel-coder/openminis-tr.git
+cd openminis-tr
 git submodule update --init deps/proot
 ./deps/build_proot.sh && ./scripts/prepare_android_sandbox.sh
 cd src/android && ./gradlew :app:assembleRelease
@@ -123,4 +134,4 @@ Test-only dependencies (JUnit 4, MockWebServer, kotlinx-coroutines-test, org.jso
 
 ## Issues
 
-Bug reports and feature requests go to [Issues](https://github.com/tall-1997/OpenMinis-Linux/issues).
+Bug reports and feature requests go to [Issues](https://github.com/431veysel-coder/openminis-tr/issues).
