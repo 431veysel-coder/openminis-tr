@@ -77,13 +77,14 @@ internal object ScreenUseOverlay {
         val ctx = appCtx ?: return
         if (!canDraw(ctx)) return
         when (s.phase) {
-            ScreenUseController.Phase.IDLE -> {
+            ScreenUseController.Phase.IDLE, ScreenUseController.Phase.STOPPED -> {
+                // [T-screen-use-fix] Kalem açıkken iş biterse/duraklatılırsa katman
+                // dokunulabilir kalıp kullanıcının ekranını kilitlerdi: kalemi kapat.
                 removeBadge()
                 layer?.clearPointer()
-            }
-            ScreenUseController.Phase.STOPPED -> {
-                removeBadge()
-                layer?.clearPointer()
+                layer?.penMode = false
+                updateLayerTouchable(false)
+                return
             }
             else -> {
                 showBadge(ctx, s)
@@ -286,8 +287,12 @@ private class PointerLayerView(ctx: Context) : View(ctx) {
             invalidate()
         }
 
+    /** Kaydırma çizgisi yalnızca x2/y2 verildiğinde çizilir (tap'te çizgi yok). */
+    private var swipe: Boolean = false
+
     fun animateTo(x: Float, y: Float, x2: Float? = null, y2: Float? = null) {
         anim?.cancel()
+        swipe = x2 != null && y2 != null
         fromX = if (curX < 0f) x else curX
         fromY = if (curY < 0f) y else curY
         toX = x2 ?: x
@@ -333,7 +338,7 @@ private class PointerLayerView(ctx: Context) : View(ctx) {
             stroke?.let { canvas.drawPath(it, inkPaint) }
         }
         if (curX >= 0f) {
-            if (toX != fromX || toY != fromY) {
+            if (swipe) {
                 canvas.drawLine(fromX, fromY, toX, toY, swipePaint)
             }
             val r = 16f * density
