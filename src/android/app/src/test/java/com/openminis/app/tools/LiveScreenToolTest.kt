@@ -27,6 +27,23 @@ class LiveScreenToolTest {
     }
 
     @Test
+    fun seeRequiresAnOpenSession() {
+        // [T-live-screen-session] Sürekli açık değil: oturum kapalıyken see reddedilir.
+        com.openminis.app.screenuse.LiveScreenSession.stop()
+        val r = LiveScreenTool.execute("""{"tool_title":"x","action":"see"}""", null, null)
+        assertFalse(r.success)
+        assertEquals(ToolErrorCode.PERMISSION_DENIED, r.errorCode)
+        assertTrue(r.output.contains("oturumu kapalı"))
+    }
+
+    @Test
+    fun stopClosesSession() {
+        val r = LiveScreenTool.execute("""{"tool_title":"x","action":"stop"}""", null, null)
+        assertTrue(r.success)
+        assertFalse(com.openminis.app.screenuse.LiveScreenSession.isActive())
+    }
+
+    @Test
     fun badJsonFailsCleanly() {
         val r = LiveScreenTool.execute("not-json", null, null)
         assertFalse(r.success)

@@ -22,6 +22,8 @@ object ScreenUseController {
         val phase: Phase = Phase.IDLE,
         val label: String = "",
         val pen: Boolean = false,
+        // [T-screen-off-pause] Duraklama nedeni: "user" ya da "screen_off"
+        val reason: String = "",
     )
 
     private val _state = MutableStateFlow(State())
@@ -55,16 +57,30 @@ object ScreenUseController {
         if (ok) ScreenUseOverlay.scheduleIdleHide()
     }
 
-    fun pause(context: Context) {
+    fun pause(context: Context, reason: String = "user") {
         appContext = context.applicationContext
-        val next = _state.value.copy(phase = Phase.PAUSED)
+        val next = _state.value.copy(phase = Phase.PAUSED, reason = reason)
         set(next)
         ScreenUseOverlay.onState(context, next)
     }
 
+    /**
+     * [T-screen-off-pause] Ekran kapalıysa ve kullanıcı "ekran kapalıyken
+     * duraklat" tercihini açtıysa ekran işlemini duraklatır. Döner: duraklatıldı mı?
+     */
+    fun pauseIfScreenOff(context: Context): Boolean {
+        if (!ScreenUsePrefs.pauseOnScreenOff(context)) return false
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        if (pm != null && !pm.isInteractive) {
+            pause(context, reason = "screen_off")
+            return true
+        }
+        return false
+    }
+
     fun resume(context: Context) {
         appContext = context.applicationContext
-        val next = _state.value.copy(phase = Phase.WORKING)
+        val next = _state.value.copy(phase = Phase.WORKING, reason = "")
         set(next)
         ScreenUseOverlay.onState(context, next)
     }
@@ -91,8 +107,12 @@ object ScreenUseController {
     }
 
     fun blockedMessage(): String = when (_state.value.phase) {
-        Phase.PAUSED -> "Error: Kullanıcı ekran kullanımını DURAKLATTI. Kullanıcı devam edene kadar ekrana dokunma; " +
-            "kısa bir durum özeti ver ve bekle."
+        Phase.PAUSED -> if (_state.value.reason == "screen_off") {
+            "Error: Ekran kapalı — 'ekran kapalıyken duraklat' tercihi açık. Kullanıcı ekranı açıp devam edene kadar ekrana dokunma."
+        } else {
+            "Error: Kullanıcı ekran kullanımını DURAKLATTI. Kullanıcı devam edene kadar ekrana dokunma; " +
+                "kısa bir durum özeti ver ve bekle."
+        }
         Phase.STOPPED -> "Error: Kullanıcı ekranı DEVRALDI (durdurdu). Bu turda ekrana dokunma; kullanıcının talimatını bekle."
         else -> ""
     }

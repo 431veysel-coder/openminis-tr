@@ -374,13 +374,17 @@ private suspend fun ChatViewModel.executeToolDispatched(
                     // [T-screen-use] "Ekranı kullanıyorum" rozeti + fare imleci:
                     // araç çalışmadan hemen önce gösterilir, bitince "Bitti ✓".
                     runCatching {
+                        // [T-screen-off-pause] Ekran kapalıysa ve tercih açıksa duraklat.
+                        com.openminis.app.screenuse.ScreenUseController.pauseIfScreenOff(context)
                         val a = JSONObject(argsJson)
-                        com.openminis.app.screenuse.ScreenUseController.begin(
-                            context, a.optString("action").ifBlank { "işlem" },
-                        )
+                        if (!com.openminis.app.screenuse.ScreenUseController.isBlocked()) {
+                            com.openminis.app.screenuse.ScreenUseController.begin(
+                                context, a.optString("action").ifBlank { "işlem" },
+                            )
+                        }
                         val px = a.optDouble("x", Double.NaN)
                         val py = a.optDouble("y", Double.NaN)
-                        if (!px.isNaN() && !py.isNaN()) {
+                        if (!com.openminis.app.screenuse.ScreenUseController.isBlocked() && !px.isNaN() && !py.isNaN()) {
                             val px2 = a.optDouble("x2", Double.NaN)
                             val py2 = a.optDouble("y2", Double.NaN)
                             com.openminis.app.screenuse.ScreenUseController.pointer(

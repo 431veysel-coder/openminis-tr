@@ -187,6 +187,9 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.size(8.dp))
+            // [T-daima-hazir] Hibrit çalışma kontrol listesi + canlı ekran tercihleri.
+            ReadinessSection()
+            Spacer(Modifier.size(12.dp))
             // T180-bg-notif: Task Notifications toggle. Mirrors iOS
             // EnhancedBackgroundSettingsView's first section (the toggle
             // ships ON to match iOS default — see

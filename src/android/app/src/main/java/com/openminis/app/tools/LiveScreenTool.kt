@@ -5,44 +5,51 @@ import android.os.Build
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
+import com.openminis.app.screenuse.LiveScreenSession
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 
 /**
  * [T-live-screen] Dijital asistan gözü: telefonun O ANKİ ekranını canlı görür.
  *
- *  - `see`  : Erişilebilirlik servisinin `takeScreenshot` yeteneğiyle gerçek
- *             piksel görüntüsü alır (API 30+), küçültüp JPEG olarak modele
- *             gönderir (imageData). Model görüntüyü doğrudan görür.
- *  - `read` : Ekran ağacını metin olarak döker (etiket, metin, tıklanabilir
- *             düğmeler, koordinatlar) — ui_read ile aynı yol.
- *  - `read` + `see` birlikte "gör + oku + bas + doğrula" döngüsünü kurar;
- *    basmak için ui_action veya android-a11y-cli kullanılır.
- *
- * Gereken: Erişilebilirlik izni (Settings → Erişilebilirlik). Servis yoksa
- * net bir hata ve yol gösterir; sahte başarı döndürmez.
+ * [T-live-screen-session] Sürekli açık değildir — istek üzerine açılan bir
+ * oturumla çalışır:
+ *   - `start` : oturumu açar/uzatır (TTL, varsayılan 120 sn; kullanıcı ayardan
+ *               da açabilir). Kullanıcı ya da yapay zekâ çağırabilir.
+ *   - `stop`  : oturumu hemen kapatır.
+ *   - `see`   : gerçek ekran görüntüsünü (ölçekli JPEG) modele gönderir;
+ *               ekran değişmediyse aynı kareyi tekrar göndermez (hash).
+ *   - `read`  : ekran ağacını metin olarak döker (etiket/düğme/koordinat).
+ *   - `see_read`: görüntü + ekran ağacı metni tek çağrıda (gecikme azaltır).
  */
 object LiveScreenTool {
     const val NAME = "live_screen"
 
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
-        description = "Telefonun şu anki ekranını canlı görür/okur. action=see → gerçek ekran " +
-            "görüntüsünü (JPEG) döndürür; action=read → ekran ağacı metni (etiketler, düğmeler, " +
-            "koordinatlar). Gör → karar ver → ui_action/android-a11y-cli ile bas/yaz → tekrar see/read " +
-            "ile doğrula döngüsü için kullan. Erişilebilirlik izni gerekir; yoksa yol gösterir. " +
-            "Uygulama içi veriler için ilgili araçları (file_read, memory_get, web_search, " +
-            "minis-market-cli vb.) kullan; bu araç yalnızca ekranı görür.",
+        description = "Telefonun şu anki ekranını canlı görür/okur. Oturum isteğe bağlıdır: " +
+            "action=start oturumu açar/uzatır (TTL sn), action=stop kapatır. " +
+            "action=see → ekran görüntüsünü (JPEG) döndürür; ekran değişmediyse aynı kareyi " +
+            "tekrar göndermez (force=true ile zorlanabilir). action=read → ekran ağacı metni. " +
+            "action=see_read → görüntü + metin birlikte (tek çağrı). " +
+            "Döngü: start → see_read → ui_action/android-a11y-cli ile bas/yaz → see_read ile doğrula → stop. " +
+            "Erişilebilirlik izni gerekir; yoksa yol gösterir.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Ekranı gör' / 'Ekranı oku'."),
-            "action" to AgentToolParam("string", "see (ekran görüntüsü) veya read (ekran ağacı metni). Varsayılan: see."),
+            "action" to AgentToolParam("string", "start, stop, see, read veya see_read. Varsayılan: see."),
             "display" to AgentToolParam("integer", "Görüntü için ekran kimliği (varsayılan 0 = ana ekran)."),
             "scale" to AgentToolParam("number", "see: 0.05–1.0 ölçek (varsayılan 0.5)."),
             "max_chars" to AgentToolParam("integer", "read: dönülecek en fazla karakter (varsayılan 6000, en çok 12000)."),
+            "ttl" to AgentToolParam("integer", "start: oturum süresi saniye (15–900, varsayılan 120)."),
+            "force" to AgentToolParam("boolean", "see: ekran değişmemiş olsa da görüntüyü gönder."),
         ),
         required = listOf("tool_title"),
-        propertyOrdering = listOf("tool_title", "action", "display", "scale", "max_chars"),
+        propertyOrdering = listOf("tool_title", "action", "display", "scale", "max_chars", "ttl", "force"),
     )
+
+    /** Aynı kareyi tekrar tekrar göndermemek için son görüntünün özeti. */
+    @Volatile private var lastFrameHash: String? = null
 
     fun execute(argsJson: String, sessionId: String? = null, context: android.content.Context? = null): ToolExecutionResult {
         val obj = runCatching { JSONObject(argsJson) }.getOrElse {
@@ -52,42 +59,85 @@ object LiveScreenTool {
         val toolTitle = obj.optString("tool_title", "live_screen")
         val action = obj.optString("action", "see").trim().lowercase().ifEmpty { "see" }
         return when (action) {
+            "start" -> start(obj, context, toolTitle)
+            "stop" -> stop(toolTitle)
             "see" -> see(obj, toolTitle)
             "read" -> read(obj, sessionId, toolTitle)
+            "see_read" -> seeRead(obj, sessionId, toolTitle)
             else -> ToolExecutionResult(
-                "Error: bilinmeyen action '$action' (see / read)", false,
+                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read)", false,
                 errorCode = ToolErrorCode.INVALID_ARGUMENTS,
-                recoveryHint = "action=see ekran görüntüsü, action=read ekran metnidir.",
+                recoveryHint = "action=start oturumu açar, see ekran görüntüsü, read ekran metni.",
                 toolTitle = toolTitle,
             )
         }
     }
 
-    private fun see(obj: JSONObject, toolTitle: String): ToolExecutionResult {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+    private fun start(obj: JSONObject, context: android.content.Context?, toolTitle: String): ToolExecutionResult {
+        val ctx = context ?: return ToolExecutionResult(
+            "Error: uygulama bağlamı yok — canlı ekran oturumu açılamadı.", false,
+            errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
+        )
+        if (MinisAccessibilityService.getInstance() == null) {
             return ToolExecutionResult(
-                "Error: ekran görüntüsü Android 11+ (API 30) gerektirir. Bu cihazda `action=read` veya " +
-                    "android-a11y-cli read-screen kullan.",
-                false, errorCode = ToolErrorCode.UNSUPPORTED, toolTitle = toolTitle,
-            )
-        }
-        val svc = MinisAccessibilityService.getInstance()
-            ?: return ToolExecutionResult(
                 "Error: Erişilebilirlik servisi çalışmıyor. Settings → Erişilebilirlik → Minis X Ultra'yı aç, " +
-                    "sonra tekrar dene. (Alternatif: android-shizuku-cli exec screencap -p)",
+                    "sonra tekrar dene. (Oturum açılamadı.)",
                 false, errorCode = ToolErrorCode.PERMISSION_DENIED,
                 recoveryHint = "Erişilebilirlik iznini aç: Settings → Erişilebilirlik.",
                 toolTitle = toolTitle,
             )
+        }
+        val ttl = if (obj.has("ttl")) obj.optInt("ttl", LiveScreenSession.DEFAULT_TTL_SEC) else LiveScreenSession.ttlSec(ctx)
+        LiveScreenSession.start(ctx, ttl, by = "ai")
+        lastFrameHash = null
+        val left = LiveScreenSession.remainingSec()
+        return ToolExecutionResult(
+            "Canlı ekran oturumu açık (${left} sn, ${ttl}s TTL). Şimdi see / read / see_read kullanabilirsin; " +
+                "işin bitince action=stop ile kapat.",
+            true, toolTitle = toolTitle,
+        )
+    }
+
+    private fun stop(toolTitle: String): ToolExecutionResult {
+        LiveScreenSession.stop()
+        lastFrameHash = null
+        return ToolExecutionResult("Canlı ekran oturumu kapatıldı.", true, toolTitle = toolTitle)
+    }
+
+    private fun requireSession(toolTitle: String): ToolExecutionResult? {
+        if (LiveScreenSession.isActive()) return null
+        return ToolExecutionResult(
+            "Error: Canlı ekran oturumu kapalı. Önce action=start ile aç (ya da kullanıcı Ayarlar → Arka plan → " +
+                "'Canlı ekran' anahtarını açsın). Sürekli açık değildir; istek üzerine çalışır.",
+            false, errorCode = ToolErrorCode.PERMISSION_DENIED,
+            recoveryHint = "live_screen action=start",
+            toolTitle = toolTitle,
+        )
+    }
+
+    private fun capture(obj: JSONObject, toolTitle: String): Pair<ToolExecutionResult?, ByteArray?> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return ToolExecutionResult(
+                "Error: ekran görüntüsü Android 11+ (API 30) gerektirir. Bu cihazda `action=read` kullan.",
+                false, errorCode = ToolErrorCode.UNSUPPORTED, toolTitle = toolTitle,
+            ) to null
+        }
+        val svc = MinisAccessibilityService.getInstance()
+            ?: return ToolExecutionResult(
+                "Error: Erişilebilirlik servisi çalışmıyor. Settings → Erişilebilirlik → Minis X Ultra'yı aç.",
+                false, errorCode = ToolErrorCode.PERMISSION_DENIED,
+                recoveryHint = "Erişilebilirlik iznini aç: Settings → Erişilebilirlik.",
+                toolTitle = toolTitle,
+            ) to null
         val display = obj.optInt("display", 0)
         val scale = obj.optDouble("scale", 0.5).toFloat().coerceIn(0.05f, 1.0f)
         val shot = svc.captureScreenshot(display)
         val raw = shot.bitmap
             ?: return ToolExecutionResult(
                 "Error: ekran görüntüsü alınamadı (${shot.errorCode ?: "TAKE_SCREENSHOT_FAILED"}: " +
-                    "${shot.errorMessage ?: "bilinmeyen"}). Erişilebilirlik servisi çalışıyor mu?",
+                    "${shot.errorMessage ?: "bilinmeyen"}).",
                 false, errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
-            )
+            ) to null
         return try {
             val w = (raw.width * scale).toInt().coerceAtLeast(1)
             val h = (raw.height * scale).toInt().coerceAtLeast(1)
@@ -99,27 +149,69 @@ object LiveScreenTool {
             val fullH = raw.height
             if (scaled !== raw) scaled.recycle()
             raw.recycle()
-            val meta = "[ekran ${fullW}x${fullH} | ölçek ${"%.2f".format(scale)} | ${w}x${h} | ${bytes.size} bayt | " +
-                "eylem için ui_action veya android-a11y-cli kullan]"
+            val meta = "[ekran ${fullW}x${fullH} | ölçek ${"%.2f".format(scale)} | ${w}x${h} | ${bytes.size} bayt]"
             ToolExecutionResult(
                 output = meta, success = true,
                 imageData = bytes, imageMimeType = "image/jpeg",
                 toolTitle = toolTitle,
-            )
+            ) to bytes
         } catch (e: Exception) {
             ToolExecutionResult("Error: görüntü işlenemedi: ${e.message}", false,
-                errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle)
+                errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle) to null
         }
     }
 
+    private fun digest(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(16)
+
+    private fun see(obj: JSONObject, toolTitle: String): ToolExecutionResult {
+        requireSession(toolTitle)?.let { return it }
+        val (res, bytes) = capture(obj, toolTitle)
+        if (res == null || !res.success || bytes == null) {
+            return res ?: ToolExecutionResult("Error: ekran alınamadı", false, toolTitle = toolTitle)
+        }
+        val hash = digest(bytes)
+        val force = obj.optBoolean("force", false)
+        if (!force && hash == lastFrameHash) {
+            return ToolExecutionResult(
+                "Ekran DEĞİŞMEDİ (aynı kare, özet $hash). Yeni görüntü gönderilmedi. " +
+                    "Bir işlem yaptıysan ui_action sonrası tekrar see kullan; zorlamak için force=true.",
+                true, toolTitle = toolTitle,
+            )
+        }
+        lastFrameHash = hash
+        return res
+    }
+
     private fun read(obj: JSONObject, sessionId: String?, toolTitle: String): ToolExecutionResult {
+        requireSession(toolTitle)?.let { return it }
         val cap = obj.optInt("max_chars", 6_000).coerceIn(1_000, UiReadTool.MAX_CHARS)
-        // ui_read ile aynı yol: misafir kabuğunda android-a11y-cli read-screen.
         val args = JSONObject().apply {
             put("tool_title", toolTitle)
             put("max_chars", cap)
         }
-        val r = UiReadTool.execute(args.toString(), sessionId)
-        return r.copy(toolTitle = toolTitle)
+        return UiReadTool.execute(args.toString(), sessionId).copy(toolTitle = toolTitle)
+    }
+
+    /** Görüntü + ekran ağacı tek çağrıda: model aynı turda hem görür hem okur. */
+    private fun seeRead(obj: JSONObject, sessionId: String?, toolTitle: String): ToolExecutionResult {
+        requireSession(toolTitle)?.let { return it }
+        val seeRes = see(obj, toolTitle)
+        val cap = obj.optInt("max_chars", 6_000).coerceIn(1_000, UiReadTool.MAX_CHARS)
+        val readArgs = JSONObject().apply { put("tool_title", toolTitle); put("max_chars", cap) }
+        val readRes = UiReadTool.execute(readArgs.toString(), sessionId)
+        val readText = readRes.output.take(cap)
+        val combined = if (seeRes.success) {
+            seeRes.output + "\n--- ekran ağacı ---\n" + readText
+        } else {
+            seeRes.output + "\n--- ekran ağacı (görüntü alınamadı) ---\n" + readText
+        }
+        return ToolExecutionResult(
+            output = combined,
+            success = seeRes.success || readRes.success,
+            imageData = seeRes.imageData,
+            imageMimeType = seeRes.imageMimeType,
+            toolTitle = toolTitle,
+        )
     }
 }
