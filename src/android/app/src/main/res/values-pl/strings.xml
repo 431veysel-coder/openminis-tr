@@ -3424,4 +3424,7 @@
     <string name="team_tasks_empty">Brak krokow planu w tej sesji</string>
     <string name="team_edge_tab">Zespol</string>
     <string name="team_task_pending">Oczekuje</string>
+    <string name="settings_profiles">Profile</string>
+    <string name="profiles_title">Profile</string>
+    <string name="settings_profiles_subtitle">Pakiety tozsamosci: osobowosc + modele rol</string>
 </resources>

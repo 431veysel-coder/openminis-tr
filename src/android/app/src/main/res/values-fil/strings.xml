@@ -3417,4 +3417,7 @@
     <string name="team_tasks_empty">Walang hakbang ng plano sa session na ito</string>
     <string name="team_edge_tab">Koponan</string>
     <string name="team_task_pending">Nakabinbin</string>
+    <string name="settings_profiles">Mga profile</string>
+    <string name="profiles_title">Mga profile</string>
+    <string name="settings_profiles_subtitle">Mga pack ng pagkakakilanlan: personalidad + mga modelo ng role</string>
 </resources>

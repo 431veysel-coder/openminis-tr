@@ -58,7 +58,7 @@ internal object OpenAILlmHttpClient {
         // hostnames, so this is the path most exposed to a resolver that
         // cannot name them. Must stay above the connection pool comment below.
         .dns(com.openminis.app.network.DohDns)
-        .connectTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS) // [T-connect-timeout-15s]
         .readTimeout(600, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         // [T-android-stale-conn-retry-hang] Shared pool so NetworkMonitor's

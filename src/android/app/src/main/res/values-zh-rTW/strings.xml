@@ -3414,4 +3414,7 @@
     <string name="team_tasks_empty">此工作階段沒有計畫步驟</string>
     <string name="team_edge_tab">團隊</string>
     <string name="team_task_pending">等待中</string>
+    <string name="settings_profiles">設定檔</string>
+    <string name="profiles_title">設定檔</string>
+    <string name="settings_profiles_subtitle">身分包：人格 + 角色模型</string>
 </resources>

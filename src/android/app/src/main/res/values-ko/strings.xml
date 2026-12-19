@@ -3416,4 +3416,7 @@
     <string name="team_tasks_empty">이 세션에 계획 단계가 없습니다</string>
     <string name="team_edge_tab">팀</string>
     <string name="team_task_pending">대기 중</string>
+    <string name="settings_profiles">프로필</string>
+    <string name="profiles_title">프로필</string>
+    <string name="settings_profiles_subtitle">정체성 팩: 인격 + 역할 모델</string>
 </resources>

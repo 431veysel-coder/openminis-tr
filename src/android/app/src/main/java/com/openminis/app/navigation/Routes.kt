@@ -110,6 +110,7 @@ object Routes {
     const val SKILLS = "skills"
     const val MULTI_AGENT = "multi_agent"
     const val SUBAGENT_PRESETS = "subagent_presets"
+    const val PROFILES = "profiles"
     const val SKILL_DETAIL = "skill/{skillId}"
     const val SKILL_FILE = "skill_file/{skillId}/{relativePath}"
     const val MINIS_SKILLS_BROWSER = "minis_skills_browser"

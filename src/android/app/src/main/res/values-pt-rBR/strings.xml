@@ -3417,4 +3417,7 @@
     <string name="team_tasks_empty">Nenhuma etapa de plano nesta sessão</string>
     <string name="team_edge_tab">Equipe</string>
     <string name="team_task_pending">Pendente</string>
+    <string name="settings_profiles">Perfis</string>
+    <string name="profiles_title">Perfis</string>
+    <string name="settings_profiles_subtitle">Pacotes de identidade: personalidade + modelos de funcao</string>
 </resources>

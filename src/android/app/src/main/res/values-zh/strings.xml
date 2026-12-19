@@ -3046,4 +3046,7 @@
     <string name="team_tasks_empty">此会话没有计划步骤</string>
     <string name="team_edge_tab">团队</string>
     <string name="team_task_pending">等待中</string>
+    <string name="settings_profiles">配置文件</string>
+    <string name="profiles_title">配置文件</string>
+    <string name="settings_profiles_subtitle">身份包：人格 + 角色模型</string>
 </resources>

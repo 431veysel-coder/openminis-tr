@@ -473,6 +473,7 @@ fun AppNavigation(
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
                 onPluginMarketClick = { navController.safeNavigate(Routes.PLUGIN_MARKET) },
                 onSoulClick = { navController.safeNavigate(Routes.SOUL) },
+                onProfilesClick = { navController.safeNavigate(Routes.PROFILES) },
                 onPermissionsClick = { navController.safeNavigate(Routes.PERMISSIONS) },
                 onUsageClick = { navController.safeNavigate(Routes.USAGE_STATS) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
@@ -489,7 +490,6 @@ fun AppNavigation(
                 onSharedFoldersClick = { navController.safeNavigate(Routes.SHARED_FOLDERS) },
             )
         }
-
         // [T-android-nav-split] Destination groups with no cross-domain
         // coupling live in their own NavGraphBuilder extensions (the
         // automationRuleEntries pattern): BackupNavGraph.kt, ProviderNavGraph.kt

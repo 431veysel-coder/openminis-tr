@@ -3417,4 +3417,7 @@
     <string name="team_tasks_empty">Tiada langkah pelan dalam sesi ini</string>
     <string name="team_edge_tab">Pasukan</string>
     <string name="team_task_pending">Menunggu</string>
+    <string name="settings_profiles">Profil</string>
+    <string name="profiles_title">Profil</string>
+    <string name="settings_profiles_subtitle">Pek identiti: personaliti + model peranan</string>
 </resources>

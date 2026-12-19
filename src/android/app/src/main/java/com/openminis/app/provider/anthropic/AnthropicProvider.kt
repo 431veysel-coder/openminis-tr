@@ -107,7 +107,7 @@ class AnthropicProvider(
         // when the system resolver cannot name it, every provider-level retry
         // re-runs the same failed lookup and the chat just never starts.
         .dns(com.openminis.app.network.DohDns)
-        .connectTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS) // [T-connect-timeout-15s]
         .readTimeout(10, TimeUnit.MINUTES)
         .writeTimeout(30, TimeUnit.SECONDS)
         // [T-android-stale-conn-retry-hang] Shared pool — see NetworkMonitor.

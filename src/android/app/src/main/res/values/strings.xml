@@ -3177,4 +3177,7 @@
     <string name="team_tasks_empty">No plan steps in this session</string>
     <string name="team_edge_tab">Team</string>
     <string name="team_task_pending">Pending</string>
+    <string name="settings_profiles">Profiles</string>
+    <string name="profiles_title">Profiles</string>
+    <string name="settings_profiles_subtitle">Identity packs: personality + role models</string>
 </resources>

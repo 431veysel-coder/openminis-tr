@@ -82,7 +82,7 @@ class GeminiProvider(
         // [T-doh-resolver-fallback] See [DohDns] — a custom Gemini endpoint is
         // an arbitrary hostname and benefits from the fallback resolver.
         .dns(com.openminis.app.network.DohDns)
-        .connectTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS) // [T-connect-timeout-15s]
         .readTimeout(10, TimeUnit.MINUTES)
         .writeTimeout(30, TimeUnit.SECONDS)
         // [T-android-stale-conn-retry-hang] Shared pool — see NetworkMonitor.

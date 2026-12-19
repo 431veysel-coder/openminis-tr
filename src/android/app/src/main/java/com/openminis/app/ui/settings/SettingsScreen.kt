@@ -106,6 +106,8 @@ fun SettingsScreen(
     // Agent Runtime section; default no-op for callers that haven't wired
     // the route yet.
     onSoulClick: () -> Unit = {},
+    // [T-profiles] Çoklu profil ekranı (SOUL + rol modelleri paketleri).
+    onProfilesClick: () -> Unit = {},
     // [T-dead-character-extras] onEvolutionClick removed: no Settings row ever
     // invoked it (the Evolution entry migrated into the Memory hub).
     onPermissionsClick: () -> Unit = {},
@@ -228,6 +230,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_soul),
                     subtitle = stringResource(R.string.settings_soul_subtitle),
                     onClick = onSoulClick,
+                )
+                SettingsRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    iconColor = IosIndigo,
+                    title = stringResource(R.string.settings_profiles),
+                    subtitle = stringResource(R.string.settings_profiles_subtitle),
+                    onClick = onProfilesClick,
                 )
                 SettingsRow(
                     icon = Icons.Outlined.Psychology,

@@ -3417,4 +3417,7 @@
     <string name="team_tasks_empty">Aucune etape de plan dans cette session</string>
     <string name="team_edge_tab">Équipe</string>
     <string name="team_task_pending">En attente</string>
+    <string name="settings_profiles">Profils</string>
+    <string name="profiles_title">Profils</string>
+    <string name="settings_profiles_subtitle">Packs d identite : personnalite + modeles de role</string>
 </resources>

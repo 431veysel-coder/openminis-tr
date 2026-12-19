@@ -3425,4 +3425,7 @@
     <string name="team_tasks_empty">В этой сессии нет шагов плана</string>
     <string name="team_edge_tab">Команда</string>
     <string name="team_task_pending">Ожидает</string>
+    <string name="settings_profiles">Профили</string>
+    <string name="profiles_title">Профили</string>
+    <string name="settings_profiles_subtitle">Пакеты личности: характер + модели ролей</string>
 </resources>

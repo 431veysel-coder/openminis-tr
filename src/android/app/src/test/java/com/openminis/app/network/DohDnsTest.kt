@@ -219,6 +219,19 @@ class DohDnsTest {
         }
     }
 
+    @Test
+    fun `preferIpv4 puts v4 first and keeps v6 after`() {
+        val v6a = java.net.InetAddress.getByName("2001:db8::1")
+        val v4a = java.net.InetAddress.getByName("93.184.216.34")
+        val v6b = java.net.InetAddress.getByName("2001:db8::2")
+        val v4b = java.net.InetAddress.getByName("93.184.216.35")
+        val out = DohDns.preferIpv4(listOf(v6a, v4a, v6b, v4b))
+        assertEquals(listOf(v4a, v4b, v6a, v6b), out)
+        // IPv6 yoksa sıra değişmez
+        assertEquals(listOf(v4a, v4b), DohDns.preferIpv4(listOf(v4a, v4b)))
+        assertEquals(listOf(v6a, v6b), DohDns.preferIpv4(listOf(v6a, v6b)))
+    }
+
     private class Holder {
         // Starts at 1s so the `1_000L + …` clock jumps below line up with the
         // expiry computed at put() time.

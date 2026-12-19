@@ -3422,4 +3422,7 @@
     <string name="team_tasks_empty">Tidak ada langkah rencana di sesi ini</string>
     <string name="team_edge_tab">Tim</string>
     <string name="team_task_pending">Menunggu</string>
+    <string name="settings_profiles">Profil</string>
+    <string name="profiles_title">Profil</string>
+    <string name="settings_profiles_subtitle">Paket identitas: kepribadian + model peran</string>
 </resources>

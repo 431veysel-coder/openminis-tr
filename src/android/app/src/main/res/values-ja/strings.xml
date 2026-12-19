@@ -3416,4 +3416,7 @@
     <string name="team_tasks_empty">このセッションにプランのステップはありません</string>
     <string name="team_edge_tab">チーム</string>
     <string name="team_task_pending">保留中</string>
+    <string name="settings_profiles">プロフィール</string>
+    <string name="profiles_title">プロフィール</string>
+    <string name="settings_profiles_subtitle">アイデンティティパック：人格＋ロールモデル</string>
 </resources>

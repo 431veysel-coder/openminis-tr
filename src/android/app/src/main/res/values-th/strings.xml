@@ -3417,4 +3417,7 @@
     <string name="team_tasks_empty">ไม่มีขั้นตอนแผนในเซสชันนี้</string>
     <string name="team_edge_tab">ทีม</string>
     <string name="team_task_pending">รอดำเนินการ</string>
+    <string name="settings_profiles">โปรไฟล์</string>
+    <string name="profiles_title">โปรไฟล์</string>
+    <string name="settings_profiles_subtitle">แพ็กเอกลักษณ์: บุคลิก + โมเดลบทบาท</string>
 </resources>

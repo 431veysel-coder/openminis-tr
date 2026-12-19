@@ -24,4 +24,10 @@ internal fun NavGraphBuilder.multiAgentEntries(navController: NavHostController)
             onBack = { navController.safePopBackStack() },
         )
     }
+    // [T-profiles] Çoklu profil ekranı (SOUL + rol modelleri paketleri).
+    composable(Routes.PROFILES) {
+        com.openminis.app.ui.settings.ProfilesScreen(
+            onBack = { navController.safePopBackStack() },
+        )
+    }
 }

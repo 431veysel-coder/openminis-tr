@@ -3417,4 +3417,7 @@
     <string name="team_tasks_empty">Bu oturumda plan adımı yok</string>
     <string name="team_edge_tab">Ekip</string>
     <string name="team_task_pending">Bekliyor</string>
+    <string name="settings_profiles">Profiller</string>
+    <string name="profiles_title">Profiller</string>
+    <string name="settings_profiles_subtitle">Kimlik paketleri: kişilik + rol modelleri</string>
 </resources>

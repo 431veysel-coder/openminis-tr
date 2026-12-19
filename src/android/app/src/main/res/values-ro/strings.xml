@@ -3421,4 +3421,7 @@
     <string name="team_tasks_empty">Nicio etapa de plan în această sesiune</string>
     <string name="team_edge_tab">Echipa</string>
     <string name="team_task_pending">In asteptare</string>
+    <string name="settings_profiles">Profiluri</string>
+    <string name="profiles_title">Profiluri</string>
+    <string name="settings_profiles_subtitle">Pachete de identitate: personalitate + modele de rol</string>
 </resources>

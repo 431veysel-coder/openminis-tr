@@ -149,7 +149,7 @@ object DohDns : Dns {
         if (cached != null) {
             if (cached.isNotEmpty()) {
                 val hit = resolveAllSafe(cached)
-                if (hit.isNotEmpty()) return hit
+                if (hit.isNotEmpty()) return preferIpv4(hit)
             }
             // Negative cache hit: fail fast, do not re-pay DoH timeouts.
             throw UnknownHostException("DohDns: negative cache hit for $hostname")
@@ -163,7 +163,7 @@ object DohDns : Dns {
                 val literals = system.mapNotNull { it.hostAddress }
                 if (literals.isNotEmpty()) {
                     put(hostname, literals, ttlForSystemAnswer())
-                    return system
+                    return preferIpv4(system)
                 }
             }
         } catch (_: UnknownHostException) {
@@ -185,7 +185,7 @@ object DohDns : Dns {
                     if (addresses.isNotEmpty()) {
                         put(hostname, answer.ips, answer.ttlSec)
                         Log.i(TAG, "resolved $hostname via DoH source=${source.name}")
-                        return addresses
+                        return preferIpv4(addresses)
                     }
                 }
                 Log.i(TAG, "DoH source=${source.name} returned no A/AAAA for $hostname")
@@ -307,6 +307,20 @@ object DohDns : Dns {
     /** Never throws for a well-formed literal; drops anything malformed.
      *  getByName on a numeric literal is parse-only — no DNS round-trip —
      *  which is exactly the bootstrap property we need here. */
+    /**
+     * [T-doh-ipv4-first] IPv4 adreslerini öne al (kararlı sıralama).
+     * Bazı mobil ağlarda IPv6 yolu yavaş/yalnızca vekil üzerinden çalışır;
+     * OkHttp ilk adresi denediği için IPv6'yı başa koymak ilk bağlantıyı
+     * gereksiz geciktiriyordu. IPv4 yoksa sıra değişmez.
+     */
+    internal fun preferIpv4(addresses: List<InetAddress>): List<InetAddress> {
+        if (addresses.size < 2) return addresses
+        val v4 = addresses.filter { it.address.size == 4 }
+        if (v4.isEmpty() || v4.size == addresses.size) return addresses
+        val v6 = addresses.filter { it.address.size != 4 }
+        return v4 + v6
+    }
+
     private fun resolveAllSafe(ips: List<String>): List<InetAddress> =
         ips.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }
 
