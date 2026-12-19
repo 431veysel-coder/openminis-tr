@@ -82,6 +82,15 @@ object UiActionTool {
         }
         val action = obj.optString("action").lowercase()
         val toolTitle = obj.optString("tool_title", "ui_action")
+        // [T-screen-use] Kullanıcı ekranı duraklattı / devraldıysa dokunma yok.
+        if (com.openminis.app.screenuse.ScreenUseController.isBlocked()) {
+            return ToolExecutionResult(
+                com.openminis.app.screenuse.ScreenUseController.blockedMessage(),
+                false,
+                errorCode = ToolErrorCode.PERMISSION_DENIED,
+                toolTitle = toolTitle,
+            )
+        }
 
         /** Space-separated validated coordinates, or null when one is missing/bogus. */
         fun coords(vararg keys: String): String? {

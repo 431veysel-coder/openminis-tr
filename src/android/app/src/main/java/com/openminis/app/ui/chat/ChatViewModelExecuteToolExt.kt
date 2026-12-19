@@ -371,7 +371,29 @@ private suspend fun ChatViewModel.executeToolDispatched(
                         notSent = true,
                     )
                 com.openminis.app.accessibility.A11yAppPolicy.Verdict.Allowed -> {
+                    // [T-screen-use] "Ekranı kullanıyorum" rozeti + fare imleci:
+                    // araç çalışmadan hemen önce gösterilir, bitince "Bitti ✓".
+                    runCatching {
+                        val a = JSONObject(argsJson)
+                        com.openminis.app.screenuse.ScreenUseController.begin(
+                            context, a.optString("action").ifBlank { "işlem" },
+                        )
+                        val px = a.optDouble("x", Double.NaN)
+                        val py = a.optDouble("y", Double.NaN)
+                        if (!px.isNaN() && !py.isNaN()) {
+                            val px2 = a.optDouble("x2", Double.NaN)
+                            val py2 = a.optDouble("y2", Double.NaN)
+                            com.openminis.app.screenuse.ScreenUseController.pointer(
+                                px.toFloat(), py.toFloat(),
+                                if (px2.isNaN()) null else px2.toFloat(),
+                                if (py2.isNaN()) null else py2.toFloat(),
+                            )
+                        }
+                    }
                     val result = com.openminis.app.tools.UiActionTool.execute(argsJson)
+                    runCatching {
+                        com.openminis.app.screenuse.ScreenUseController.end(context, result.success)
+                    }
                     // [T-android-app-knowledge] Feed the tap-route tracker: package from
                     // the accessibility foreground probe, target from the action text.
                     runCatching {
