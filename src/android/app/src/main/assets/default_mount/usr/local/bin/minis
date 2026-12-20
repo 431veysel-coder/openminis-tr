@@ -1,0 +1,20 @@
+#!/bin/sh
+# minis — Minis X Ultra akıllı CLI başlatıcısı.
+# Yerleşik paket: /usr/local/lib/minis_cli (python paketi `minis_cli`).
+# python3 yoksa net bir yönlendirme verir (minis-dev-setup kurar).
+set -u
+
+LIB_DIR="${MINIS_CLI_LIB:-/usr/local/lib}"
+if [ ! -f "$LIB_DIR/minis_cli/main.py" ]; then
+    SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd 2>/dev/null) || SELF_DIR="."
+    LIB_DIR="$SELF_DIR/../lib"
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "minis: python3 bulunamadı. Önce 'minis-dev-setup' çalıştırın (python3 kurar)." >&2
+    exit 127
+fi
+
+export PYTHONPATH="$LIB_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONDONTWRITEBYTECODE=1
+exec python3 -m minis_cli.main "$@"

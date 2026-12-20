@@ -67,6 +67,7 @@ The model moves freely between three ways of "doing things" inside a single sess
 - **Piyasa istihbaratı** — `minis-market-cli`: sanal soğuk cüzdan, kâğıt işlem günlüğü, teknik analiz, senaryo simülasyonu ve dürüstlük puanı (tüm işlemler sanaldır; gerçek emir/anahtar yoktur).
 - **Çoklu profil** — SOUL.md + rol-model atamalarını içeren kimlik paketleri.
 - **Ağ ve sağlayıcılar** — DoH çözümlemede IPv4 önceliği, sağlayıcı istemcilerinde 15 sn bağlantı zaman aşımı.
+- **`minis` akıllı CLI katmanı** (`/usr/local/bin/minis`) — politika motoru + hash zincirli denetim izi, RBAC, şifreli sır kasası, bulanık geçmiş/alias/komut paleti, `.minis` betikleri, tarif kütüphanesi, kayıt/oynatma, zamanlanmış işler (`cron sync` AlarmManager'a), olay tetikleyicileri, doğal dilden komut (`ask`), otonom hedef döngüsü (`do`), hata açıklama (`explain`), öğrenen öneriler (`learn`/`suggest`), `minis.yaml` IaC (`init`/`plan`/`apply`/`drift`/`synthesize`), günlük akışı + TUI'ler (`top`, `logs --tui`, `files`, `agents --watch`), metrik + OTLP dışa aktarım, profil/simülasyon, MCP/eklenti yöneticisi, `ssh`/`tunnel`/`fleet`/dağıtık kuyruk, GitHub Actions (`ci`/`release`/`sync`) ve RAW bulut broker'ı (`raw`). Sesli mod `minis voice` (android-speak/android-speech), ekran okuyucu dostu çıktı; kendi kendine test: `bash scripts/minis_cli_selftest.sh` (77 kontrol).
 
 ## Download
 

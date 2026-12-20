@@ -1,0 +1,314 @@
+"""minis policy — komut bazlı izin politikası, RBAC ve risk sınıflandırması."""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+from . import core as C
+
+ROLES = ("admin", "operator", "viewer")
+
+DEFAULT_POLICY = {
+    "version": 1,
+    "default": "allow",
+    "deny": [
+        {"match": r"(^|\s)rm\s+-[a-zA-Z]*[rf][a-zA-Z]*\s+/(\s|$)", "reason": "root filesystem delete"},
+        {"match": r"mkfs\.|dd\s+if=.*of=/dev/", "reason": "raw disk write"},
+        {"match": r":\(\)\s*\{\s*:\|:&\s*\};:", "reason": "fork bomb"},
+        {"match": r">\s*/dev/(sd|mmcblk|block)/", "reason": "block device write"},
+    ],
+    "require_approval": [
+        {"match": r"(^|\s)(rm|rmdir|shred)\s", "reason": "file deletion"},
+        {"match": r"android-(shizuku-cli|su)|(^|\s)su(\s|$)|su_exec", "reason": "privileged host command"},
+        {"match": r"(^|\s)(apt-get|apt|pip|npm)\s+(install|remove|purge|upgrade)", "reason": "package change"},
+        {"match": r"(^|\s)(kill|pkill|killall)\s", "reason": "process termination"},
+        {"match": r"minis\s+(fleet\s+exec|raw\s+deploy|apply\s+--force)", "reason": "fleet/cloud mutation"},
+    ],
+    "rbac": {
+        "admin": {"allow": [".*"], "deny": []},
+        "operator": {
+            "allow": [".*"],
+            "deny": [r"minis\s+(user|policy\s+(set|reset)|audit\s+export)",
+                     r"android-shizuku-cli\s+exec", r"minis\s+fleet\s+exec"],
+        },
+        "viewer": {
+            "allow": [r"minis\s+(help|version|status|ps|top|logs|metrics|audit\s+(list|tail|verify)|history\s+(list|search|stats)|recipe\s+(list|show)|pkg\s+list|recipe\s+run\s+.*|suggest|explain|completion|alias\s+list|secret\s+list|mcp\s+list|sessions\s+list|ci\s+status|release\s+show|drift|plan|policy\s+show)\b",
+                      r"(ls|cat|echo|pwd|whoami|date|uname|df|free|uptime)\b"],
+            "deny": [r".*"],
+        },
+    },
+}
+
+
+def policy_path() -> Path:
+    return C.subdir("policy") / "policy.json"
+
+
+def load_policy() -> dict:
+    p = policy_path()
+    data = C.read_json(p, None)
+    if not isinstance(data, dict):
+        return {k: (v.copy() if isinstance(v, (dict, list)) else v) for k, v in DEFAULT_POLICY.items()}
+    for k, v in DEFAULT_POLICY.items():
+        data.setdefault(k, v)
+    return data
+
+
+def users_path() -> Path:
+    return C.subdir("policy") / "users.json"
+
+
+def load_users() -> dict:
+    data = C.read_json(users_path(), None)
+    if isinstance(data, dict) and isinstance(data.get("users"), dict):
+        return data
+    return {"users": {"owner": {"role": "admin", "created": C.now_ms()}}}
+
+
+def current_user() -> tuple[str, str]:
+    name = (os.environ.get("MINIS_USER") or "owner").strip() or "owner"
+    users = load_users()["users"]
+    role = (users.get(name) or {}).get("role") or ("admin" if name == "owner" else "viewer")
+    return name, role
+
+
+def _match_any(command: str, rules: list[dict]) -> dict | None:
+    for r in rules or []:
+        pat = r.get("match") if isinstance(r, dict) else str(r)
+        if not pat:
+            continue
+        try:
+            if re.search(pat, command):
+                return r if isinstance(r, dict) else {"match": pat}
+        except re.error:
+            continue
+    return None
+
+
+def classify_risk(command: str, policy: dict | None = None) -> str:
+    """safe | confirm | deny"""
+    pol = policy or load_policy()
+    if _match_any(command, pol.get("deny", [])):
+        return "deny"
+    if _match_any(command, pol.get("require_approval", [])):
+        return "confirm"
+    return "safe"
+
+
+def evaluate(command: str, user: str | None = None, role: str | None = None) -> dict:
+    """(allowed, decision, reason) sözlüğü döndürür: allow | confirm | deny."""
+    pol = load_policy()
+    u, r = current_user()
+    u = user or u
+    r = role or r
+    if u != "owner" and r == "admin" and user is None:
+        r = "viewer"
+    rbac = (pol.get("rbac") or {}).get(r) or {}
+    allow_pats = rbac.get("allow") or []
+    deny_pats = rbac.get("deny") or []
+
+    def _re(patterns, cmd):
+        for pat in patterns:
+            try:
+                if re.search(pat, cmd):
+                    return pat
+            except re.error:
+                continue
+        return None
+
+    if r != "admin":
+        if _re(deny_pats, command) and not _re(allow_pats, command):
+            return {"allowed": False, "decision": "deny", "reason": f"role '{r}' cannot run this",
+                    "risk": "deny", "user": u, "role": r}
+        if allow_pats and not _re(allow_pats, command):
+            return {"allowed": False, "decision": "deny", "reason": f"role '{r}' has no allow rule for this",
+                    "risk": "deny", "user": u, "role": r}
+    deny_rule = _match_any(command, pol.get("deny", []))
+    if deny_rule:
+        return {"allowed": False, "decision": "deny",
+                "reason": deny_rule.get("reason") or deny_rule.get("match"), "risk": "deny",
+                "user": u, "role": r}
+    confirm_rule = _match_any(command, pol.get("require_approval", []))
+    if confirm_rule:
+        return {"allowed": True, "decision": "confirm",
+                "reason": confirm_rule.get("reason") or confirm_rule.get("match"), "risk": "confirm",
+                "user": u, "role": r}
+    if r != "admin":
+        rbac_confirm = _re(deny_pats, command)
+        if rbac_confirm:
+            return {"allowed": True, "decision": "confirm", "reason": "restricted for role " + r,
+                    "risk": "confirm", "user": u, "role": r}
+    return {"allowed": True, "decision": "allow", "reason": None, "risk": "safe", "user": u, "role": r}
+
+
+def log_violation(command: str, verdict: dict, source: str = "exec") -> None:
+    path = C.subdir("policy") / "violations.jsonl"
+    C.append_jsonl(path, {"ts": C.now_ms(), "source": source, "command": command, **verdict})
+
+
+def cmd_policy(args: list[str]) -> int:
+    sub = args[0] if args else "show"
+    if sub in ("-h", "--help", "help"):
+        print(C.L(
+            "minis policy — command policy engine\n\n"
+            "  minis policy show\n  minis policy check <command...>\n"
+            "  minis policy set --deny REGEX --reason TXT | --confirm REGEX --reason TXT\n"
+            "  minis policy reset      (restore built-in rules)\n"
+            "  minis policy violations [--limit N]\n"
+            "  minis user add <name> --role admin|operator|viewer  ·  minis user list|rm|role\n",
+            "minis policy — komut politika motoru\n\n"
+            "  minis policy show\n  minis policy check <komut...>\n"
+            "  minis policy set --deny REGEX --reason METİN | --confirm REGEX --reason METİN\n"
+            "  minis policy reset      (yerleşik kurallara dön)\n"
+            "  minis policy violations [--limit N]\n"
+            "  minis user add <ad> --role admin|operator|viewer  ·  minis user list|rm|role\n"))
+        return 0
+    if sub == "show":
+        pol = load_policy()
+        if C.want_json():
+            C.emit({"policy": pol, "user": current_user()})
+        else:
+            print(C.c(C.L("policy", "politika"), "bold") + f"  {policy_path()}")
+            for kind in ("deny", "require_approval"):
+                print(C.c(f"  {kind}:", "cyan"))
+                for r in pol.get(kind, []):
+                    print(f"    - {r.get('match')}  (# {r.get('reason', '')})")
+            print(C.c("  rbac:", "cyan"))
+            for role, rules in (pol.get("rbac") or {}).items():
+                print(f"    - {role}: allow={len(rules.get('allow', []))} deny={len(rules.get('deny', []))}")
+            u, role = current_user()
+            print(f"  {C.L('current user', 'geçerli kullanıcı')}: {u} ({role})")
+        return 0
+    if sub == "check":
+        cmd = " ".join(args[1:])
+        if not cmd:
+            print(C.L("usage: minis policy check <command>", "kullanım: minis policy check <komut>"))
+            return 2
+        v = evaluate(cmd)
+        if C.want_json():
+            C.emit({"command": cmd, **v})
+        else:
+            label = {"allow": ("ALLOW", "İZİN", "green"), "confirm": ("CONFIRM", "ONAY GEREK", "yellow"),
+                     "deny": ("DENY", "RED", "red")}[v["decision"]]
+            print(f"{C.c(label[0] if not C._TR else label[1], label[2])}  {C.truncate(cmd, 100)}"
+                  + (f"  — {v['reason']}" if v.get("reason") else ""))
+        return 0 if v["allowed"] else 1
+    if sub == "set":
+        pol = load_policy()
+        added = 0
+        rest = []
+        i = 0
+        while i < len(args):
+            a = args[i]
+            kind = None
+            val = None
+            if a in ("--deny", "--confirm") and i + 1 < len(args):
+                kind = "deny" if a == "--deny" else "require_approval"
+                val = args[i + 1]
+                i += 2
+            elif a.startswith("--deny=") or a.startswith("--confirm="):
+                kind = "deny" if a.startswith("--deny") else "require_approval"
+                val = a.split("=", 1)[1]
+                i += 1
+            else:
+                rest.append(a)
+                i += 1
+                continue
+            if val is None:
+                continue
+            try:
+                re.compile(val)
+            except re.error as e:
+                print(f"invalid regex: {e}")
+                return 2
+            reason = ""
+            if "--reason" in rest:
+                ri = rest.index("--reason")
+                reason = rest[ri + 1] if ri + 1 < len(rest) else ""
+                del rest[ri:ri + 2]
+            pol.setdefault(kind, []).append({"match": val, "reason": reason})
+            print(C.L(f"added {kind} rule: {val}", f"{kind} kuralı eklendi: {val}"))
+            added += 1
+        if not added:
+            print(C.L("nothing to change (use --deny/--confirm REGEX)", "değişiklik yok (--deny/--confirm REGEX kullanın)"))
+            return 2
+        C.write_json(policy_path(), pol)
+        return 0
+    if sub == "reset":
+        C.write_json(policy_path(), DEFAULT_POLICY)
+        print(C.L("policy reset to built-in rules", "politika yerleşik kurallara döndürüldü"))
+        return 0
+    if sub == "violations":
+        limit = C.safe_int(C.pop_opt(args, "--limit", "-n"), 30) or 30
+        rows = C.read_jsonl(C.subdir("policy") / "violations.jsonl")[-limit:]
+        if C.want_json():
+            C.emit({"violations": rows, "count": len(rows)})
+            return 0
+        for v in rows:
+            print(f"{C.c(C.iso(v.get('ts', 0)), 'dim')} {C.c(v.get('decision', 'deny'), 'red')} "
+                  f"{truncate_safe(v.get('reason') or '')} :: {C.truncate(str(v.get('command', '')), 80)}")
+        if not rows:
+            print(C.L("no violations logged", "kayıtlı ihlal yok"))
+        return 0
+    print(C.L(f"unknown policy subcommand: {sub}", f"bilinmeyen policy alt komutu: {sub}"))
+    return 2
+
+
+def truncate_safe(s: str) -> str:
+    return C.truncate(s, 28) if s else "-"
+
+
+def cmd_user(args: list[str]) -> int:
+    sub = args[0] if args else "list"
+    data = load_users()
+    users = data["users"]
+    if sub in ("-h", "--help", "help") or sub == "list":
+        if sub == "list" or not args:
+            out = [{"name": n, **v} for n, v in users.items()]
+            if C.want_json():
+                C.emit({"users": out, "current": current_user()})
+            else:
+                for n, v in users.items():
+                    print(f"  {n:<16} {v.get('role', 'viewer')}")
+            return 0
+        print(C.L("minis user add <name> --role admin|operator|viewer | list | rm <name> | role <name> <role>",
+                  "minis user add <ad> --role admin|operator|viewer | list | rm <ad> | role <ad> <rol>"))
+        return 0
+    if sub == "add":
+        name = args[1] if len(args) > 1 else ""
+        role = C.pop_opt(args, "--role", default="viewer") or "viewer"
+        if not name or not re.match(r"^[a-zA-Z0-9_.-]{1,32}$", name):
+            print(C.L("invalid user name", "geçersiz kullanıcı adı"))
+            return 2
+        if role not in ROLES:
+            print(C.L(f"role must be one of {', '.join(ROLES)}", f"rol şunlardan biri olmalı: {', '.join(ROLES)}"))
+            return 2
+        users[name] = {"role": role, "created": C.now_ms()}
+        C.write_json(users_path(), data)
+        print(C.L(f"user {name} added with role {role}", f"{name} kullanıcısı {role} rolüyle eklendi"))
+        return 0
+    if sub == "rm" or sub == "remove":
+        name = args[1] if len(args) > 1 else ""
+        if name == "owner":
+            print(C.L("owner cannot be removed", "owner kaldırılamaz"))
+            return 2
+        if name in users:
+            del users[name]
+            C.write_json(users_path(), data)
+            print(C.L(f"user {name} removed", f"{name} kullanıcısı silindi"))
+            return 0
+        print(C.L("no such user", "böyle bir kullanıcı yok"))
+        return 1
+    if sub == "role":
+        name = args[1] if len(args) > 1 else ""
+        role = args[2] if len(args) > 2 else ""
+        if name in users and role in ROLES:
+            users[name]["role"] = role
+            C.write_json(users_path(), data)
+            print(C.L(f"{name} → {role}", f"{name} → {role}"))
+            return 0
+        print(C.L("usage: minis user role <name> <admin|operator|viewer>", "kullanım: minis user role <ad> <admin|operator|viewer>"))
+        return 2
+    print(C.L(f"unknown user subcommand: {sub}", f"bilinmeyen user alt komutu: {sub}"))
+    return 2
