@@ -9,7 +9,7 @@ package com.openminis.app.data.repository
  * karakterlerden oluşur; Kotlin kaynağında CJK literali yoktur.
  */
 internal const val MINIS_CLI_SKILL_ID = "minis-cli"
-internal const val MINIS_CLI_SKILL_VERSION = "1.0.0"
+internal const val MINIS_CLI_SKILL_VERSION = "1.1.0"
 
 internal val MINIS_CLI_SKILL_CONTENT = """
 ---
@@ -75,8 +75,37 @@ Makine okunur cikti: `minis <komut> --json`.
 - `minis ci status|trigger|watch|logs|cancel` (GITHUB_TOKEN), `minis release show|channel|notes`, `minis sync upstream [--fetch|--apply|--resolve ours|theirs]`
 - `minis raw login|logout|status|deploy|queue|logs|disable|enable` (yerel broker, 20 istek/dk, token kasa/ortamda tutulur)
 
+## minis-* araç seti (Bölüm 3, 5, 7, 8)
+
+Paket: `/usr/local/lib/minis_tools` · her araç `--help` ve `--json` destekler · `minis-tools --list` hepsini listeler.
+
+- **Ortam (3)**: `minis-snapshot create|restore|list|diff|fork|delete` (workspace dondur/çöz; pre-restore otomatik) ·
+  `minis-lock hold|release|list|diff|profile|check|guard-upgrade` (apt-mark hold + profil) ·
+  `minis-fs-policy allow|deny|check|list|exec` · `minis-netprofile --workspace W set allow|wifi-only|deny` ·
+  `minis-enclave create|unlock|lock|mount|write|read|exec|autolock` (openssl AES-256; SKILL.md `enclave: <ad>` yetkisi) ·
+  `minis-apt-cache warm|list|size|clean|limit|install` · `minis-health check|fix` ·
+  `minis-ws export|import|serve|sync|share|list` (.minisws paketi; HTTP P2P + last-writer-wins çakışma dosyaları)
+- **Canlı ekran (5)**: `minis-live-screen status|config|profile battery|balanced|quality|set --fps --max-size --bitrate --codec|audit|check`
+  (`/run/minis-host-status.json` → `stream.fps/latency_ms/codec/fallback_active`, `live_screen`, `live_screen_config`; ölçümler uygulama `files/audit/live-screen-*.log`)
+- **Rol ekosistemi (7)**: `minis-role-market list|search|info|install|publish|verify|remove|installed|upgrade` ·
+  `minis-team suggest|accept|reject|history|stats` · `minis-role stats|optimize|report|version|ab|suggest` ·
+  `minis-role-league` · `minis-collab run --roles A,B --topic T [--judge J]` ·
+  `minis-chain create|run|list|show|rm` (yedekli devir zinciri)
+- **Güvenlik (8)**: `minis-root grant --duration 5m --allow pm,id | status | revoke | exec -- <komut>` (süreli, izin listesi) ·
+  `minis-audit show|timeline|export` (root/denetim panosu) · `minis-permissions timeline|record|anomalies` ·
+  `minis-security score|status` (0–100 skor + öneri) · `minis-cve scan|report` · `minis-privacy map|score|policy` ·
+  `minis-parental init --pin|lock|unlock|check|status|off` · `minis-org-policy define|apply|list|report`
+- **Uygulama araçları (8)**: `minis-skillify create --from-recording|--from-history --skill X --write` ·
+  `minis-screen-rec start|stop|status|list|frames|encode` · `minis-screens list|mirror|info|route` ·
+  `minis-vpn profile add|list|use|off|status|check` · `minis-netmon status|watch|log` ·
+  `minis-profile-auto add|list|run` · `minis-macro record|add|run|show|list` ·
+  `minis-flow create|run|list|show|export|import` (koşullu JSON iş akışı) · `minis-template save|list|render|use` ·
+  `minis-sensors read|log|alert|check` · `minis-browser-bridge status|open|text|tabs|close` ·
+  `minis-backup create|list|restore|verify|rm` (şifreli .minisbak) · `minis-a11y-audit check|dump|speak-check|strings`
+- **Yaşam alanı**: `MINIS_TOOLS_ROOT` (varsayılan `/var/minis`), durum `/var/minis/<alan>/`, denetim `/var/minis/audit/<alan>-YYYY-MM-DD.log`.
+
 ## Notlar
 - Durum dizini: `~/.minis/` (`MINIS_HOME` ile degistirilebilir).
 - `minis <bilinmeyen>` düz komut olarak politika/denetim sarmaliyla calisir; `minis-<ad>` PATH'te varsa eklenti olarak cagirilir.
-- Otomatik test: `bash scripts/minis_cli_selftest.sh` (76+ kontrol).
+- Otomatik test: `bash scripts/minis_cli_selftest.sh` (77 kontrol) · `bash scripts/minis_tools_selftest.sh` (97 kontrol).
 """.trimIndent()

@@ -2,9 +2,12 @@ package com.openminis.app.tools
 
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.SystemClock
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
+import com.openminis.app.screenuse.LiveScreenConfig
+import com.openminis.app.screenuse.LiveScreenMetrics
 import com.openminis.app.screenuse.LiveScreenSession
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -34,6 +37,7 @@ object LiveScreenTool {
             "tekrar göndermez (force=true ile zorlanabilir). action=read → ekran ağacı metni. " +
             "action=see_read → görüntü + metin birlikte (tek çağrı). " +
             "Döngü: start → see_read → ui_action/android-a11y-cli ile bas/yaz → see_read ile doğrula → stop. " +
+            "action=config → akış ayarlarını (fps, max_size, bitrate_mbps, codec, fallback_auto, profile) oku/yaz. " +
             "Erişilebilirlik izni gerekir; yoksa yol gösterir.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Ekranı gör' / 'Ekranı oku'."),
@@ -61,13 +65,14 @@ object LiveScreenTool {
         return when (action) {
             "start" -> start(obj, context, toolTitle)
             "stop" -> stop(toolTitle)
-            "see" -> see(obj, toolTitle)
+            "see" -> see(obj, toolTitle, context)
             "read" -> read(obj, sessionId, toolTitle)
-            "see_read" -> seeRead(obj, sessionId, toolTitle)
+            "see_read" -> seeRead(obj, sessionId, toolTitle, context)
+            "config" -> config(obj, context, toolTitle)
             else -> ToolExecutionResult(
-                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read)", false,
+                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read / config)", false,
                 errorCode = ToolErrorCode.INVALID_ARGUMENTS,
-                recoveryHint = "action=start oturumu açar, see ekran görüntüsü, read ekran metni.",
+                recoveryHint = "action=start oturumu açar, see ekran görüntüsü, read ekran metni, config akış ayarları.",
                 toolTitle = toolTitle,
             )
         }
@@ -90,6 +95,8 @@ object LiveScreenTool {
         val ttl = if (obj.has("ttl")) obj.optInt("ttl", LiveScreenSession.DEFAULT_TTL_SEC) else LiveScreenSession.ttlSec(ctx)
         LiveScreenSession.start(ctx, ttl, by = "ai")
         lastFrameHash = null
+        LiveScreenMetrics.recordAction("start")
+        LiveScreenMetrics.audit(ctx, "session_start", "ttl=${ttl}s by=ai")
         val left = LiveScreenSession.remainingSec()
         return ToolExecutionResult(
             "Canlı ekran oturumu açık (${left} sn, ${ttl}s TTL). Şimdi see / read / see_read kullanabilirsin; " +
@@ -101,6 +108,7 @@ object LiveScreenTool {
     private fun stop(toolTitle: String): ToolExecutionResult {
         LiveScreenSession.stop()
         lastFrameHash = null
+        LiveScreenMetrics.recordAction("stop")
         return ToolExecutionResult("Canlı ekran oturumu kapatıldı.", true, toolTitle = toolTitle)
     }
 
@@ -115,7 +123,27 @@ object LiveScreenTool {
         )
     }
 
-    private fun capture(obj: JSONObject, toolTitle: String): Pair<ToolExecutionResult?, ByteArray?> {
+    /** [T-live-screen-perf] Akış ayarlarını okur/yazar (fps, max_size, bitrate_mbps, codec, fallback_auto, profile). */
+    private fun config(obj: JSONObject, context: android.content.Context?, toolTitle: String): ToolExecutionResult {
+        val ctx = context ?: return ToolExecutionResult(
+            "Error: uygulama bağlamı yok — ayarlar okunamadı.", false,
+            errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
+        )
+        val hasChange = listOf("fps", "max_size", "bitrate_mbps", "codec", "fallback_auto", "profile")
+            .any { obj.has(it) }
+        val cfg = if (hasChange) LiveScreenConfig.updateFrom(ctx, obj) else LiveScreenConfig.load(ctx)
+        if (hasChange) LiveScreenMetrics.audit(ctx, "config", cfg.toJson().toString())
+        return ToolExecutionResult(
+            "Canlı ekran ayarları: fps=${cfg.fps}, max_size=${cfg.maxSize}, bitrate=${cfg.bitrateMbps}M, " +
+                "codec=${cfg.codec}, fallback_auto=${cfg.fallbackAuto}, profile=${cfg.profile}\n" +
+                cfg.toJson().toString(),
+            true, toolTitle = toolTitle,
+        )
+    }
+
+    private fun capture(obj: JSONObject, toolTitle: String, context: android.content.Context? = null): Pair<ToolExecutionResult?, ByteArray?> {
+        val t0 = SystemClock.elapsedRealtime()
+        val cfg = context?.let { LiveScreenConfig.load(it) } ?: LiveScreenConfig()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return ToolExecutionResult(
                 "Error: ekran görüntüsü Android 11+ (API 30) gerektirir. Bu cihazda `action=read` kullan.",
@@ -130,14 +158,19 @@ object LiveScreenTool {
                 toolTitle = toolTitle,
             ) to null
         val display = obj.optInt("display", 0)
-        val scale = obj.optDouble("scale", 0.5).toFloat().coerceIn(0.05f, 1.0f)
+        val scale = if (obj.has("scale")) obj.optDouble("scale", cfg.scale().toDouble()).toFloat().coerceIn(0.05f, 1.0f) else cfg.scale()
         val shot = svc.captureScreenshot(display)
         val raw = shot.bitmap
-            ?: return ToolExecutionResult(
-                "Error: ekran görüntüsü alınamadı (${shot.errorCode ?: "TAKE_SCREENSHOT_FAILED"}: " +
-                    "${shot.errorMessage ?: "bilinmeyen"}).",
-                false, errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
-            ) to null
+            ?: run {
+                val reason = shot.errorCode ?: "TAKE_SCREENSHOT_FAILED"
+                LiveScreenMetrics.recordFailure(reason)
+                LiveScreenMetrics.audit(context, "fallback", reason, JSONObject().put("display", display))
+                return ToolExecutionResult(
+                    "Error: ekran görüntüsü alınamadı (${shot.errorCode ?: "TAKE_SCREENSHOT_FAILED"}: " +
+                        "${shot.errorMessage ?: "bilinmeyen"}).",
+                    false, errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
+                ) to null
+            }
         return try {
             val w = (raw.width * scale).toInt().coerceAtLeast(1)
             val h = (raw.height * scale).toInt().coerceAtLeast(1)
@@ -150,6 +183,9 @@ object LiveScreenTool {
             if (scaled !== raw) scaled.recycle()
             raw.recycle()
             val meta = "[ekran ${fullW}x${fullH} | ölçek ${"%.2f".format(scale)} | ${w}x${h} | ${bytes.size} bayt]"
+            val latency = SystemClock.elapsedRealtime() - t0
+            LiveScreenMetrics.recordFrame(latency, bytes.size, "jpeg")
+            LiveScreenMetrics.recordAction("see")
             ToolExecutionResult(
                 output = meta, success = true,
                 imageData = bytes, imageMimeType = "image/jpeg",
@@ -164,9 +200,9 @@ object LiveScreenTool {
     private fun digest(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }.take(16)
 
-    private fun see(obj: JSONObject, toolTitle: String): ToolExecutionResult {
+    private fun see(obj: JSONObject, toolTitle: String, context: android.content.Context? = null): ToolExecutionResult {
         requireSession(toolTitle)?.let { return it }
-        val (res, bytes) = capture(obj, toolTitle)
+        val (res, bytes) = capture(obj, toolTitle, context)
         if (res == null || !res.success || bytes == null) {
             return res ?: ToolExecutionResult("Error: ekran alınamadı", false, toolTitle = toolTitle)
         }
@@ -194,9 +230,9 @@ object LiveScreenTool {
     }
 
     /** Görüntü + ekran ağacı tek çağrıda: model aynı turda hem görür hem okur. */
-    private fun seeRead(obj: JSONObject, sessionId: String?, toolTitle: String): ToolExecutionResult {
+    private fun seeRead(obj: JSONObject, sessionId: String?, toolTitle: String, context: android.content.Context? = null): ToolExecutionResult {
         requireSession(toolTitle)?.let { return it }
-        val seeRes = see(obj, toolTitle)
+        val seeRes = see(obj, toolTitle, context)
         val cap = obj.optInt("max_chars", 6_000).coerceIn(1_000, UiReadTool.MAX_CHARS)
         val readArgs = JSONObject().apply { put("tool_title", toolTitle); put("max_chars", cap) }
         val readRes = UiReadTool.execute(readArgs.toString(), sessionId)

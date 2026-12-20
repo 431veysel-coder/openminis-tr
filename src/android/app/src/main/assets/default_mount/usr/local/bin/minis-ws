@@ -1,0 +1,15 @@
+#!/bin/sh
+# minis-ws — Minis X Ultra araç seti (paket: /usr/local/lib/minis_tools).
+set -u
+LIB_DIR="${MINIS_TOOLS_LIB:-/usr/local/lib}"
+if [ ! -f "$LIB_DIR/minis_tools/cli.py" ]; then
+    SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd 2>/dev/null) || SELF_DIR="."
+    LIB_DIR="$SELF_DIR/../lib"
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "minis-ws: python3 bulunamadı. Önce 'minis-dev-setup' çalıştırın." >&2
+    exit 127
+fi
+export PYTHONPATH="$LIB_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONDONTWRITEBYTECODE=1
+exec python3 -m minis_tools.cli ws "$@"

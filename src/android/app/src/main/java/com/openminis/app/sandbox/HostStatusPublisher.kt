@@ -8,6 +8,9 @@ import android.os.Environment
 import android.os.StatFs
 import android.util.Log
 import com.openminis.app.MinisApp
+import com.openminis.app.screenuse.LiveScreenConfig
+import com.openminis.app.screenuse.LiveScreenMetrics
+import com.openminis.app.screenuse.LiveScreenSession
 import com.openminis.app.service.AgentForegroundService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -66,6 +69,8 @@ object HostStatusPublisher {
 
     fun writeOnce(context: Context, rootfsDir: File) {
         if (!rootfsDir.isDirectory) return
+        // [T-live-screen-perf] Sandbox'tan gelen ayar isteğini uygula (minis-live-screen set/profile).
+        applyLiveScreenRequest(context, rootfsDir)
         // ONE /proc walk per publish: both minis-host-status.json's 4-field
         // "proc" block and minis-proc.json previously snapshot() /proc
         // independently, doubling the (stat + cmdline + status read per pid)
@@ -92,6 +97,21 @@ object HostStatusPublisher {
         } catch (t: Throwable) {
             Log.w(TAG, "write failed: ${t.message}")
         }
+    }
+
+    /**
+     * `/var/minis/config/live-screen-request.json` (yalnız rootfs içinde) varsa okur, [LiveScreenConfig]
+     * üzerine uygular, audit yazar ve dosyayı siler. Bozuk JSON sessizce atılır (dosya silinmez).
+     */
+    private fun applyLiveScreenRequest(context: Context, rootfsDir: File) {
+        val req = File(rootfsDir, "var/minis/config/live-screen-request.json")
+        if (!req.isFile) return
+        runCatching {
+            val obj = JSONObject(req.readText())
+            val cfg = LiveScreenConfig.updateFrom(context, obj)
+            LiveScreenMetrics.audit(context, "config", cfg.toJson().toString())
+            req.delete()
+        }.onFailure { Log.w(TAG, "live-screen request ignored: ${it.message}") }
     }
 
     /**
@@ -138,6 +158,13 @@ object HostStatusPublisher {
         json.put("http_proxy", SandboxHttpProxy.envBlock()?.get("http_proxy") ?: JSONObject.NULL)
         json.put("firewall", SandboxFirewall.snapshot(context))
         json.put("doze", DozeSnapshot.json(context))
+        // [T-live-screen-perf] Canlı ekran akış metrikleri (fps/latency/codec/fallback) ve ayarlar.
+        // misal: scripts `Bilgi: /run/minis-host-status.json` → stream.fps < 20 → fallback uyarısı.
+        runCatching {
+            json.put("stream", LiveScreenMetrics.streamJson())
+            json.put("live_screen", LiveScreenMetrics.liveScreenJson(LiveScreenSession.isActive()))
+            json.put("live_screen_config", LiveScreenConfig.load(context).toJson())
+        }
         // [proc] arrives as a parameter — the shared /proc snapshot (see writeOnce).
         json.put(
             "proc",

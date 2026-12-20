@@ -34,6 +34,7 @@ import androidx.compose.foundation.background
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.offload.ShizukuManager
 import com.openminis.app.power.PowerOptimizationManager
+import com.openminis.app.screenuse.LiveScreenConfig
 import com.openminis.app.screenuse.LiveScreenSession
 import com.openminis.app.screenuse.ScreenUsePrefs
 
@@ -140,6 +141,42 @@ internal fun ReadinessSection() {
                 ScreenUsePrefs.setPauseOnScreenOff(context, it)
             },
         )
+        // [T-live-screen-perf] Akış profili: pil dostu (15 FPS/720p/4M) · dengeli (30/1280/8M) · kalite (60/1080p/12M)
+        var liveCfg by remember { mutableStateOf(LiveScreenConfig.load(context)) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable {
+                    val order = listOf("battery", "balanced", "quality")
+                    val next = order[(order.indexOf(liveCfg.profile).coerceAtLeast(0) + 1) % order.size]
+                    liveCfg = LiveScreenConfig.applyProfile(context, next)
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Canlı ekran akış profili",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "${liveCfg.profile} · ${liveCfg.fps} FPS · ${liveCfg.maxSize} · ${liveCfg.bitrateMbps} Mbps · ${liveCfg.codec.uppercase()}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = "Değiştir",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
     }
 }
 

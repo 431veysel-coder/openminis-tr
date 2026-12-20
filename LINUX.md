@@ -135,3 +135,15 @@ Sandbox'a gömülü akıllı CLI (`/usr/local/bin/minis`, paket `/usr/local/lib/
 
 Her çalıştırma politika + denetim + metrik katmanından geçer; `minis help <komut> --examples` örnek ve sık hataları gösterir.
 Test: `bash scripts/minis_cli_selftest.sh`.
+
+## `minis-*` araç seti
+
+`/usr/local/lib/minis_tools` (36 araç, `minis-tools --list`):
+
+- Ortam: `minis-snapshot`, `minis-lock`, `minis-fs-policy`, `minis-netprofile`, `minis-enclave`, `minis-apt-cache`, `minis-health`, `minis-ws`
+- Canlı ekran: `minis-live-screen` (+ uygulama tarafı `LiveScreenConfig`/`LiveScreenMetrics`, `live_screen action=config`, `/run/minis-host-status.json` içinde `stream`/`live_screen` blokları)
+- Roller: `minis-role-market`, `minis-team`, `minis-role`, `minis-role-league`, `minis-collab`, `minis-chain`
+- Güvenlik: `minis-root`, `minis-audit`, `minis-permissions`, `minis-security`, `minis-cve`, `minis-privacy`, `minis-parental`, `minis-org-policy`
+- Uygulama: `minis-skillify`, `minis-screen-rec`, `minis-screens`, `minis-vpn`, `minis-netmon`, `minis-profile-auto`, `minis-macro`, `minis-flow`, `minis-template`, `minis-sensors`, `minis-browser-bridge`, `minis-backup`, `minis-a11y-audit`
+
+Test: `bash scripts/minis_tools_selftest.sh` (97 kontrol).

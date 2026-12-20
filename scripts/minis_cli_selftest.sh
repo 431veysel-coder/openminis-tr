@@ -46,7 +46,7 @@ t "history list"       "echo merhaba"         history list
 t "history search"     "echo merhaba"         history search merhaba
 t "alias add"          "alias @gs"            alias add gs "git status --short"
 t "alias list"         "@gs"                  alias list
-t "alias run"          "scripts/minis_cli_selftest|fatal: not a git|usage: git" alias run gs
+t "alias run"          "^ ?M |^\?\? |scripts/minis_cli_selftest|fatal: not a git" alias run gs
 t "palette add"        "added"                palette add disk "df -h /"
 t "palette list"       "disk"                 palette list
 
