@@ -88,7 +88,9 @@ tek satırlık kayıt eklenir.
   `res/xml/device_admin.xml` politikası yalnız `watch-login` + `force-lock` içerir,
   `wipeData()` çağrılmaz.
 - Sırlar: `minis secret` (şifreli kasa), `Android Keystore`, imzalama anahtarı depoda
-  tutulmaz (CI secret `MINIS_UPLOAD_KEYSTORE_BASE64`).
+  tutulmaz (CI secret `MINIS_UPLOAD_KEYSTORE_BASE64`; sertifika parmak izi
+  `src/android/signing-cert.sha256` dosyasında sabitlenir ve CI doğrular —
+  rotasyon: `docs/KEYSTORE-ROTATION.md`).
 
 ## 6. Veri ve senkron
 

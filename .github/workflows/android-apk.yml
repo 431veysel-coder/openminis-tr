@@ -369,6 +369,31 @@ jobs:
 
       - name: APK size budget
         run: python3 scripts/ci/check_apk_budget.py
+      # [T-signing-key-out-of-repo] Pin the signing certificate: if the upload
+      # keystore secret is ever swapped, the published APK would carry a
+      # different signing identity and in-app updates (UpdateChecker pins the
+      # installed certificate) would refuse it. Fail the build instead.
+      - name: Verify signing certificate pin
+        run: |
+          APK=dist/minis-x-ultra-com.openminis.xultra.apk
+          PIN_FILE=src/android/signing-cert.sha256
+          WANT=$(grep -v '^#' "$PIN_FILE" | tr -d '[:space:]:' | tr 'A-F' 'a-f' | head -c 64)
+          test -n "$WANT" || { echo "::error::$PIN_FILE has no pinned fingerprint"; exit 1; }
+          APKSIGNER=$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name apksigner -type f 2>/dev/null | sort | tail -n 1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::warning::apksigner not found — skipping certificate pin check"
+            exit 0
+          fi
+          OUT=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null)
+          GOT=$(printf '%s\n' "$OUT" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: *//' | tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          echo "pinned   : $WANT"
+          echo "apk signer: $GOT"
+          if [ "$GOT" != "$WANT" ]; then
+            echo "::error::APK signing certificate SHA-256 does not match $PIN_FILE — refusing to publish. Rotate the secret + pin file together (docs/KEYSTORE-ROTATION.md)."
+            exit 1
+          fi
+          echo "signing certificate matches the pinned fingerprint"
+
 
       - name: Stage mapping.txt and native symbols
         run: |
