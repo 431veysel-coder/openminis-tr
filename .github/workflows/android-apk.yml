@@ -367,6 +367,9 @@ jobs:
           fi
           ls -lh dist/
 
+      - name: APK size budget
+        run: python3 scripts/ci/check_apk_budget.py
+
       - name: Stage mapping.txt and native symbols
         run: |
           mkdir -p dist/symbols

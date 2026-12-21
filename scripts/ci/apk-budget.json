@@ -1,0 +1,8 @@
+{
+  "_comment": "APK boyut bütçesi — CI'da scripts/ci/check_apk_budget.py ile denetlenir. Yayınlanan release APK'sı (dist/minis-x-ultra-com.openminis.xultra.apk) bu sınırı aşarsa iş başarısız olur; önce bütçeyi düşürmek ya da bilinçli olarak bu dosyayı güncellemek gerekir.",
+  "apk": "dist/minis-x-ultra-com.openminis.xultra.apk",
+  "max_bytes": 136314880,
+  "warn_bytes": 125829120,
+  "baseline_bytes": 115343360,
+  "baseline_note": "2026-12-20 rolling APK'sı ~110 MB (assets: proot, ubuntu-base, minis_cli/minis_tools, js libs)."
+}
