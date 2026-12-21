@@ -10,6 +10,7 @@ Ayrıntılı geçmiş incelemeler `docs/review/` altındadır; güvenlik sınır
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Android (Kotlin / Jetpack Compose)   app/src/main/java/com/openminis/app
 │  ui/            Compose ekranları (chat, settings, sessions, sandbox) │
+│  ui/canvas/     Canlı Tuval: WebView önizleme + çizim + sesli komut     │
 │  agent/         model-turu orkestrasyonu, araç çağrı döngüsü          │
 │  provider/      OpenAI · Anthropic · Gemini · OpenRouter adaptörleri │
 │  tools/         AgentTools + ToolSpec tablosu (şema/risk/onay)        │
@@ -64,9 +65,28 @@ tek satırlık kayıt eklenir.
 
 - `ChatViewModel.kt` (4 257 satır) ve `ChatScreen.kt` (5 586 satır) hâlâ ajan döngüsü ve
   UI'yı birlikte taşır; hedef `agent/runner/AgentSessionController` altına çıkarmak.
-- Risk/komut politikası hem Kotlin (`security/`) hem `minis_cli/policy.py` tarafında
-  ayrı tablolarla yaşıyor; hedef tek veri kaynağı (JSON/asset) + CI ayrışma kapısı.
+- Risk/komut kuralları **tek veri kaynağı**: `assets/default_mount/usr/local/lib/minis_cli/risk_rules.json`.
+  `minis_cli/policy.py` bu dosyayı okur; CLI ↔ Kotlin uyumu
+  `scripts/ci/check_risk_policy_parity.py` (korpus + Kotlin ayrışma noktaları) ve
+  `RiskRulesParityTest` ile CI'da denetlenir.
 - `scripts/*_verify.py` betiklerinin bir kısmı davranış testi değil metin taramasıdır.
+
+## 3.1 Canlı Tuval (`ui/canvas/`)
+
+- `CanvasController` — UI'dan bağımsız durum: mod (DESIGN/WEB), anotasyonlar,
+  30 adımlı undo/redo, yerel ses komutları (`CanvasLocalCommands`), `CanvasRefreshGate`
+  debounce (350 ms pencere / 1.5 s üst sınır).
+- `CanvasPathGuard` — yalnız `/var/minis/workspace` altına yazar/okur; `..`, mutlak yol,
+  symlink kaçışı reddedilir (JVM testli).
+- `CanvasPromptBuilder` — sesli komut + işaretler → sohbetin normal kullanıcı mesajı
+  (`ChatViewModel.sendMessage`); yeni LLM yolu yok.
+- `CanvasScreen` — tam ekran `Dialog`: WebView (`file://`) + çizim katmanı, sesli komut
+  (`SpeechRecognitionManager`), `FileChangeHub` ile dosya değişince otomatik yenileme,
+  responsive ön ayar, dosya ağacı çekmecesi, şablonlar, dış ağ politikası (varsayılan blok),
+  konsol hatası sayacı, WebView anlık görüntüsü ve `.canvas/checkpoint` geri dönüş noktası.
+- Giriş: compose başlığındaki **Tuval** düğmesi (`ChatComposerHeader` → `CanvasLaunchBus`)
+  ve `minis://canvas[?session=<id>]` derin bağlantısı (`DeepLinkHandler.parseCanvasLink`).
+- `CanvasHost` `ChatSheetsHost` içinde render edilir; `ChatScreen`/`ChatViewModel` değişmez.
 
 ## 4. Yapılandırma ve denetim
 
