@@ -30,7 +30,32 @@
 4. Workflow `Upload keystore` adımı yalnız `MINIS_UPLOAD_KEYSTORE_BASE64` secret'ını
    kabul eder; depoda keystore yeniden izlenirse hata verir.
 
+## KRİTİK DÜZELTME (2026-12-21 akşamı) — köprü sürümü: eski anahtara dönüş
+
+Rotasyon **mevcut kurulumu kırdı**: cihazdaki uygulama eski anahtarla imzalıydı ve
+yeni anahtarla imzalı `android-latest` APK'sı üzerine kurulamıyordu
+(`INSTALL_FAILED_UPDATE_INCOMPATIBLE` — MIUI/Transsion'da "Paket, mevcut bir paketle
+çakıştığından uygulama yüklenemedi"). Veri kaybı olmadan kurulabilirliği geri getirmek için:
+
+- 4 GitHub secret **eski** upload keystore'a geri alındı (alias `openminis-release`, eski parola),
+- `src/android/signing-cert.sha256` eski sertifikanın SHA-256'sına (`de463252…e304`) çekildi,
+- main'e push → Android APK workflow → `android-latest` **eski anahtarla** yeniden yayınlanır →
+  kurulu uygulamanın üzerine sorunsuz günceller (veri korunur).
+
+**Güvenlik notu:** eski anahtar + parolası git geçmişinde açık; bu yüzden yalnızca
+**geçiş köprüsüdür**. Yeni (rotate edilmiş) anahtar `MINIS_UPLOAD_KEYSTORE_BASE64` yedeğinde
+(`/var/minis/shared/config-backup/2026-12-21-keystore-rotation/upload.p12`, pin `514a3f20…000a`)
+duruyor ve kalıcı çözüm için göç planı:
+
+1. Uygulama içinde **Ayarlar → Yedekleme → Dışa aktar** (BackupExporter sohbet veritabanını,
+   sağlayıcıları, workspace'i kapsar) — yedek dosyasını güvenli bir yere al.
+2. Uygulamayı **kaldır** (eski imza gider).
+3. Yeni anahtarla imzalı APK'yı kur (secret'ları yeni keystore'a geri çevirip `signing-cert.sha256`'yı
+   `514a3f20…000a` yapıp workflow'u tetikle → `android-latest`).
+4. Uygulama içi **Geri yükle** ile yedeği içe al.
+
 ## Sonuçları (bilinçli kabul)
+
 
 - **İmza kimliği değişti** → eski imzayla yüklü Minis X Ultra, yeni APK'yı üzerine
   kuramaz (Android aynı paket adı + farklı imza = güncelleme reddi). Kullanıcıların
