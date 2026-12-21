@@ -33,6 +33,8 @@ def main() -> int:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(TOOLS_LIB) + os.pathsep + env.get("PYTHONPATH", "")
     env["MINIS_DATA_DIR"] = tmp
+    env["MINIS_TOOLS_ROOT"] = tmp
+    env["MINIS_HOME"] = tmp + "/home"
     env["NO_COLOR"] = "1"
     env["MINIS_LANG"] = "en"
     failures: list[str] = []

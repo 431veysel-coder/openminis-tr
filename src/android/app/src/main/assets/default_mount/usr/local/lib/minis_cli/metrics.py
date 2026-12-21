@@ -134,7 +134,7 @@ def cmd_metrics(args: list[str]) -> int:
         C.emit(s)
         return 0
     print(C.c(C.L("minis metrics", "minis metrikleri"), "bold") + f"  ({s['total']} runs)")
-    print(f"  success rate : {C.c(f'{s['success_rate'] * 100:.1f}%', 'green' if s['success_rate'] >= 0.9 else 'yellow')}  ({s['success']} ok / {s['failed']} failed)")
+    print(f"  success rate : {C.c('%.1f%%' % (s['success_rate'] * 100), 'green' if s['success_rate'] >= 0.9 else 'yellow')}  ({s['success']} ok / {s['failed']} failed)")
     print(f"  duration     : avg {C.human_ms(s['avg_ms'])} · p95 {C.human_ms(s['p95_ms'])} · max {C.human_ms(s['max_ms'])}")
     for kind, b in s["by_kind"].items():
         print(f"  {kind:<12} : {b['count']} runs · {b['ok']}/{b['count']} ok · total {C.human_ms(b['ms'])}")
