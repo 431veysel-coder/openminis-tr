@@ -24,16 +24,15 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
-# Keystore files
+# Keystore files — signing keys NEVER live in this repository.
+# CI supplies the upload keystore via repository secrets
+# (MINIS_UPLOAD_KEYSTORE_BASE64 + MINIS_UPLOAD_STORE_PASSWORD /
+# MINIS_UPLOAD_KEY_ALIAS / MINIS_UPLOAD_KEY_PASSWORD). Local release builds
+# use src/android/signing.properties (git-ignored) or the MINIS_UPLOAD_* env
+# vars; a fresh clone falls back to the debug key, which cannot replace an
+# installed release build.
 *.jks
 *.keystore
-# Default Minis Ultra upload key — tracked so CI and local release APKs
-# share one certificate (UpdateChecker). Override with MINIS_UPLOAD_*.
-!src/android/release.keystore
-# [T-signing-secret-untracked] The password file is NOT tracked: a plaintext
-# credential next to a tracked private key lets anyone sign an APK with this
-# project's upgrade identity. Copy signing.properties.example and fill it in
-# locally; CI supplies MINIS_UPLOAD_* from repository secrets.
 src/android/signing.properties
 
 # Google Services (e.g. APIs or Firebase)

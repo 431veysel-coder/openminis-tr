@@ -80,6 +80,9 @@ object ClaudeCliMimicryHeaders {
  * request challenged by Cloudflare instead of answered.
  */
 fun Request.Builder.applyClaudeCliMimicryHeaders(): Request.Builder {
+    // [T-claude-cli-mimicry-opt-in] Default OFF — see ClaudeCliMimicryGate.
+    // Without the explicit opt-in the request carries no CLI fingerprint.
+    if (!ClaudeCliMimicryGate.enabled) return this
     for ((name, value) in ClaudeCliMimicryHeaders.ALL) {
         header(name, value)
     }

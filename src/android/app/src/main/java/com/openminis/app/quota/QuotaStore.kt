@@ -430,7 +430,13 @@ object QuotaStore {
     /** Identity headers an undocumented usage endpoint expects. Never logged. */
     private fun extraHeaders(vendor: QuotaVendor, d: QuotaInstanceDescriptor): Map<String, String> = when (vendor) {
         // The usage endpoint answers the official CLI; send its fingerprint.
-        QuotaVendor.claudeSubscription -> com.openminis.app.auth.ClaudeCliMimicryHeaders.ALL.toMap()
+        // [T-claude-cli-mimicry-opt-in] Same opt-in gate as the chat/OAuth paths.
+        QuotaVendor.claudeSubscription ->
+            if (com.openminis.app.auth.ClaudeCliMimicryGate.enabled) {
+                com.openminis.app.auth.ClaudeCliMimicryHeaders.ALL.toMap()
+            } else {
+                emptyMap()
+            }
         // Same identity the Codex chat requests send (OpenAIProvider).
         QuotaVendor.codexSubscription -> buildMap {
             val version = com.openminis.app.provider.openai.OpenAIProvider.CODEX_CLIENT_VERSION

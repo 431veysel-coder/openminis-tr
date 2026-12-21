@@ -225,7 +225,13 @@ android {
                 .firstOrNull { it.isFile }
                 ?.let { return it }
         }
-        return rootProject.file("release.keystore").takeIf { it.isFile }
+        // [T-signing-key-out-of-repo] The upload keystore is NOT tracked anymore
+        // (a public repo must not carry the private key that signs update APKs).
+        // CI injects it via MINIS_UPLOAD_KEYSTORE_BASE64 →
+        // MINIS_UPLOAD_STORE_FILE; local release builds point signing.storeFile
+        // at their own keystore. No implicit repo fallback: a fresh clone with
+        // no env/props resolves nothing and falls through to the debug key.
+        return null
     }
 
     val uploadStoreFile = resolveSigningStoreFile()
@@ -270,7 +276,7 @@ android {
             // The upload keystore is NOT committed (it holds the private
             // signing key — see .gitignore). Resolution order: MINIS_UPLOAD_*
             // env vars (CI reads them from repository secrets), then
-            // signing.properties, then a local src/android/release.keystore if
+            // signing.properties. No keystore is tracked in git (T-signing-key-out-of-repo);
             // the developer has one, so local assembleRelease still builds.
             // Debug keystore is last-resort only.
             signingConfig = if (hasUploadKeystore) {

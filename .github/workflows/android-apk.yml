@@ -281,30 +281,27 @@ jobs:
           KEY_ALIAS: ${{ secrets.MINIS_UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.MINIS_UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ -n "$B64" ]; then
-            echo "$B64" | base64 -d > /tmp/minis-upload.jks
-            echo "MINIS_UPLOAD_STORE_FILE=/tmp/minis-upload.jks" >> "$GITHUB_ENV"
-            echo "MINIS_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "MINIS_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "MINIS_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "signed with GitHub Actions secret keystore"
-          elif [ -n "$STORE_PASSWORD" ] && [ -f src/android/release.keystore ]; then
-            # Tracked upload key + password from secrets. The password file that
-            # used to make this path work without a secret is no longer tracked
-            # (a plaintext credential beside a tracked private key is not a
-            # secret), so the repo variable is what authorises this branch.
-            echo "MINIS_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "MINIS_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "MINIS_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "signed with the tracked src/android/release.keystore"
-          else
-            # Never fall through to a debug-signed release: UpdateChecker pins
-            # updates to the installed signing certificate, so a debug-signed APK
-            # could not replace any real install — publishing one silently
-            # strands every existing user on a dead upgrade path.
-            echo "::error::No upload keystore available. Set MINIS_UPLOAD_KEYSTORE_BASE64 (+ passwords), or MINIS_UPLOAD_STORE_PASSWORD to use the tracked release.keystore. Refusing to publish a debug-signed release."
+          # [T-signing-key-out-of-repo] The upload keystore is NOT tracked in the
+          # repository anymore. A public repo that carries the private key lets
+          # anyone sign an APK with this project's upgrade identity
+          # (UpdateChecker pins updates to the installed signing certificate).
+          # The only accepted source is the repository secret
+          # MINIS_UPLOAD_KEYSTORE_BASE64 (+ MINIS_UPLOAD_STORE_PASSWORD /
+          # MINIS_UPLOAD_KEY_ALIAS / MINIS_UPLOAD_KEY_PASSWORD).
+          if [ -z "$B64" ]; then
+            echo "::error::MINIS_UPLOAD_KEYSTORE_BASE64 secret is not set. The upload keystore is no longer tracked in git — set the repository secret (base64 of the .jks) plus MINIS_UPLOAD_STORE_PASSWORD / MINIS_UPLOAD_KEY_ALIAS / MINIS_UPLOAD_KEY_PASSWORD. Refusing to publish a debug-signed release."
             exit 1
           fi
+          if git ls-files --error-unmatch src/android/release.keystore >/dev/null 2>&1; then
+            echo "::error::src/android/release.keystore is tracked again — signing keys must stay out of git. Remove it before publishing."
+            exit 1
+          fi
+          echo "$B64" | base64 -d > /tmp/minis-upload.jks
+          echo "MINIS_UPLOAD_STORE_FILE=/tmp/minis-upload.jks" >> "$GITHUB_ENV"
+          echo "MINIS_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MINIS_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "MINIS_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "signed with GitHub Actions secret keystore"
 
       # [T-rolling-version] Rolling builds all overwrite the same `android-latest`
       # pre-release, so two APKs a hundred merges apart were indistinguishable on
