@@ -15,9 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Highlight
-import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon

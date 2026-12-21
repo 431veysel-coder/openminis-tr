@@ -66,7 +66,7 @@ object CanvasAnnotationCodec {
                     o.optJSONArray("points")?.let { pa ->
                         for (j in 0 until pa.length()) {
                             val p = pa.optJSONArray(j) ?: continue
-                            if (p.length() >= 2) add(CanvasPoint(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()))
+                            if (p.length() >= 2) pts.add(CanvasPoint(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()))
                         }
                     }
                     add(
