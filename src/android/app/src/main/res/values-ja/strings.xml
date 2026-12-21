@@ -3457,4 +3457,22 @@
     <string name="canvas_clear">すべて消去</string>
     <string name="canvas_snapshot">スナップショット</string>
     <string name="canvas_console_errors">%1$d 件のコンソールエラー</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">ファイル</string>
+    <string name="canvas_viewport">表示: %1$s</string>
+    <string name="canvas_viewport_fit">画面に合わせる</string>
+    <string name="canvas_viewport_phone">スマホ</string>
+    <string name="canvas_viewport_tablet">タブレット</string>
+    <string name="canvas_viewport_desktop">デスクトップ</string>
+    <string name="canvas_template">テンプレート</string>
+    <string name="canvas_tpl_blank">空白</string>
+    <string name="canvas_tpl_landing">ランディング</string>
+    <string name="canvas_tpl_portfolio">ポートフォリオ</string>
+    <string name="canvas_tpl_app">アプリ画面</string>
+    <string name="canvas_network_blocked">外部ネットワークはブロック中 — タップして許可</string>
+    <string name="canvas_restore_checkpoint">チェックポイントを復元</string>
+    <string name="canvas_busy">変更中…</string>
+    <string name="canvas_file_preview">プレビュー</string>
+    <string name="canvas_file_edit">このファイルの編集をエージェントに依頼</string>
 </resources>

@@ -171,6 +171,23 @@ Test: `bash scripts/minis_tools_selftest.sh`.
 > Not: `assets/default_mount/usr/local/bin/minis-*` altındaki ~600 baytlık dosyalar stub değildir;
 > hepsi `minis_tools.cli <araç>` dispatcher'ına yönelen ince sarmalayıcılardır (python3 gerekir).
 
+## Canlı Tuval (`ui/canvas`)
+
+Sohbet ekranındaki **Tuval** düğmesi ya da `minis://canvas[?session=<id>]` derin bağlantısı
+tam ekran Canlı Tuval'i açar:
+
+- WebView canlı önizleme (`designer/index.html` ya da `sites/<ad>/index.html`); dosya
+  değişince `FileChangeHub` → debounce → otomatik yenileme.
+- Çizim katmanı: kalem, fosforlu, ok, dikdörtgen, not, renk paleti, geri al / yinele / temizle.
+- Sesli komut (`SpeechRecognitionManager`): kısa komutlar yerelde (`geri al`, `yinele`,
+  `temizle`, `yenile`, `kaydet`), uzun talepler ajan istemine gider (işaretlerin yüzde
+  koordinatlarıyla birlikte).
+- Responsive ön ayar (Sığdır / Telefon / Tablet / Masaüstü), dosya ağacı çekmecesi,
+  hazır şablonlar, "Değiştiriliyor…" şeridi, konsol hata sayacı, WebView anlık görüntüsü
+  (`.canvas/snapshot.png`), gönderim öncesi `.canvas/checkpoint` geri dönüş noktası.
+- Dış ağ istekleri (https) varsayılan **blok**; sarı şeride dokununca o oturum için açılır.
+- Güvenlik: yalnız `/var/minis/workspace` altına okuma/yazma (`CanvasPathGuard`).
+
 ## Yetki otomasyonu — `minis-privilege`
 
 `minis-privilege` device-wide yetkileri tek çatı altında toplar:

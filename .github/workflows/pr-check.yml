@@ -202,6 +202,9 @@ jobs:
       - name: Risk policy parity (single source)
         run: python3 scripts/ci/check_risk_policy_parity.py
 
+      - name: No tracked keystore + signing pin
+        run: python3 scripts/ci/check_no_tracked_keystore.py
+
       - name: MCP stdio bridge (tests + asset sync)
         run: |
           python3 scripts/mcp/test_minis_mcp_stdio.py

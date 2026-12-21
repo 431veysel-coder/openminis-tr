@@ -3458,4 +3458,22 @@
     <string name="canvas_clear">Padam semua</string>
     <string name="canvas_snapshot">Syot kilat</string>
     <string name="canvas_console_errors">%1$d ralat konsol</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Fail</string>
+    <string name="canvas_viewport">Pandangan: %1$s</string>
+    <string name="canvas_viewport_fit">Muat</string>
+    <string name="canvas_viewport_phone">Telefon</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Desktop</string>
+    <string name="canvas_template">Templat</string>
+    <string name="canvas_tpl_blank">Kosong</string>
+    <string name="canvas_tpl_landing">Halaman pendaratan</string>
+    <string name="canvas_tpl_portfolio">Portfolio</string>
+    <string name="canvas_tpl_app">Skrin aplikasi</string>
+    <string name="canvas_network_blocked">Rangkaian luaran disekat — ketik untuk benarkan</string>
+    <string name="canvas_restore_checkpoint">Pulihkan titik semak</string>
+    <string name="canvas_busy">Menukar…</string>
+    <string name="canvas_file_preview">Pratonton</string>
+    <string name="canvas_file_edit">Minta ejen menyunting fail ini</string>
 </resources>

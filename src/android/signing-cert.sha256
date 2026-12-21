@@ -1,0 +1,15 @@
+# [T-signing-key-out-of-repo] Pinned SHA-256 fingerprint of the release APK
+# signing certificate (lowercase hex, no colons).
+#
+# The upload keystore itself lives ONLY in the repository secret
+# MINIS_UPLOAD_KEYSTORE_BASE64 (never in git). This file pins the public
+# certificate: the android-apk workflow runs `apksigner verify --print-certs`
+# on the staged APK and fails if the signer's SHA-256 differs from this value
+# — so swapping the secret cannot silently publish an APK with a foreign
+# signing identity (UpdateChecker pins updates to the installed certificate).
+#
+# Rotated 2026-12-21: the previous keystore (src/android/release.keystore) was
+# committed to the public repo, so it was rotated and removed from the tree.
+# See docs/KEYSTORE-ROTATION.md. Update this file only when the keystore is
+# intentionally rotated again.
+514a3f20b35b6bb3983398bfe918fdc73a2f5a75de71ab671e386a2672ae000a

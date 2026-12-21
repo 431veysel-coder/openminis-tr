@@ -3212,4 +3212,22 @@
     <string name="canvas_clear">Clear all</string>
     <string name="canvas_snapshot">Snapshot</string>
     <string name="canvas_console_errors">%1$d console errors</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Files</string>
+    <string name="canvas_viewport">Viewport: %1$s</string>
+    <string name="canvas_viewport_fit">Fit</string>
+    <string name="canvas_viewport_phone">Phone</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Desktop</string>
+    <string name="canvas_template">Template</string>
+    <string name="canvas_tpl_blank">Blank</string>
+    <string name="canvas_tpl_landing">Landing</string>
+    <string name="canvas_tpl_portfolio">Portfolio</string>
+    <string name="canvas_tpl_app">App screen</string>
+    <string name="canvas_network_blocked">External network blocked — tap to allow</string>
+    <string name="canvas_restore_checkpoint">Restore checkpoint</string>
+    <string name="canvas_busy">Changing…</string>
+    <string name="canvas_file_preview">Preview</string>
+    <string name="canvas_file_edit">Ask the agent to edit this file</string>
 </resources>

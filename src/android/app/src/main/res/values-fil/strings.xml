@@ -3458,4 +3458,22 @@
     <string name="canvas_clear">I-clear lahat</string>
     <string name="canvas_snapshot">Snapshot</string>
     <string name="canvas_console_errors">%1$d error sa console</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Mga file</string>
+    <string name="canvas_viewport">Viewport: %1$s</string>
+    <string name="canvas_viewport_fit">Kasya</string>
+    <string name="canvas_viewport_phone">Telepono</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Desktop</string>
+    <string name="canvas_template">Template</string>
+    <string name="canvas_tpl_blank">Walang laman</string>
+    <string name="canvas_tpl_landing">Landing</string>
+    <string name="canvas_tpl_portfolio">Portfolio</string>
+    <string name="canvas_tpl_app">Screen ng app</string>
+    <string name="canvas_network_blocked">Naka-block ang external network — i-tap para payagan</string>
+    <string name="canvas_restore_checkpoint">I-restore ang checkpoint</string>
+    <string name="canvas_busy">Binabago…</string>
+    <string name="canvas_file_preview">Preview</string>
+    <string name="canvas_file_edit">Ipa-edit sa agent ang file na ito</string>
 </resources>

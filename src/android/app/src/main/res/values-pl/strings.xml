@@ -3465,4 +3465,22 @@
     <string name="canvas_clear">Wyczyść wszystko</string>
     <string name="canvas_snapshot">Zrzut</string>
     <string name="canvas_console_errors">%1$d błędów konsoli</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Pliki</string>
+    <string name="canvas_viewport">Widok: %1$s</string>
+    <string name="canvas_viewport_fit">Dopasuj</string>
+    <string name="canvas_viewport_phone">Telefon</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Komputer</string>
+    <string name="canvas_template">Szablon</string>
+    <string name="canvas_tpl_blank">Pusty</string>
+    <string name="canvas_tpl_landing">Strona docelowa</string>
+    <string name="canvas_tpl_portfolio">Portfolio</string>
+    <string name="canvas_tpl_app">Ekran aplikacji</string>
+    <string name="canvas_network_blocked">Sieć zewnętrzna zablokowana — dotknij, aby zezwolić</string>
+    <string name="canvas_restore_checkpoint">Przywróć punkt kontrolny</string>
+    <string name="canvas_busy">Zmieniam…</string>
+    <string name="canvas_file_preview">Podgląd</string>
+    <string name="canvas_file_edit">Poproś agenta o edycję tego pliku</string>
 </resources>

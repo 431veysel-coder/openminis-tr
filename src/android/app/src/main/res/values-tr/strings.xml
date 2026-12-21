@@ -3458,4 +3458,22 @@
     <string name="canvas_clear">Tümünü sil</string>
     <string name="canvas_snapshot">Anlık görüntü</string>
     <string name="canvas_console_errors">%1$d konsol hatası</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Dosyalar</string>
+    <string name="canvas_viewport">Görünüm: %1$s</string>
+    <string name="canvas_viewport_fit">Sığdır</string>
+    <string name="canvas_viewport_phone">Telefon</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Masaüstü</string>
+    <string name="canvas_template">Şablon</string>
+    <string name="canvas_tpl_blank">Boş</string>
+    <string name="canvas_tpl_landing">Açılış sayfası</string>
+    <string name="canvas_tpl_portfolio">Portfolyo</string>
+    <string name="canvas_tpl_app">Uygulama ekranı</string>
+    <string name="canvas_network_blocked">Dış ağ engellendi — izin vermek için dokun</string>
+    <string name="canvas_restore_checkpoint">Kontrol noktasını geri yükle</string>
+    <string name="canvas_busy">Değiştiriliyor…</string>
+    <string name="canvas_file_preview">Önizleme</string>
+    <string name="canvas_file_edit">Ajanın bu dosyayı düzenlemesini iste</string>
 </resources>

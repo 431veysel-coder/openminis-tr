@@ -51,6 +51,8 @@ fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
     }
     val req by CanvasLaunchBus.request.collectAsStateWithLifecycle()
     val active = req?.takeIf { it.sessionId == sessionId } ?: return
+    // [T-live-canvas-v2] Ajan çalışırken tuvalde "değiştiriliyor…" şeridi.
+    val busy by viewModel.isStreaming.collectAsStateWithLifecycle()
     Dialog(
         onDismissRequest = { CanvasLaunchBus.close() },
         properties = DialogProperties(
@@ -62,6 +64,7 @@ fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
             sessionId = active.sessionId,
             onSendPrompt = { prompt -> viewModel.sendMessage(prompt) },
             onClose = { CanvasLaunchBus.close() },
+            busy = busy,
         )
     }
 }
