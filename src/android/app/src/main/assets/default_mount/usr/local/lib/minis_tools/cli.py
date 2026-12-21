@@ -13,6 +13,7 @@ from . import roles as R
 from . import security as S
 from . import apps as A
 from . import live as LV
+from . import privilege as PR
 
 TOOLS = {
     # Bölüm 3 — sandbox ortamı
@@ -55,6 +56,8 @@ TOOLS = {
     "backup": ("minis-backup", A.cmd_backup),
     "a11y-audit": ("minis-a11y-audit", A.cmd_a11y_audit),
     "live-screen": ("minis-live-screen", LV.cmd_live_screen),
+    # Bölüm 9 — yetki otomasyonu (Device Owner + Termux:API yedekli)
+    "privilege": ("minis-privilege", PR.cmd_privilege),
 }
 
 VERSION = "1.0.0"

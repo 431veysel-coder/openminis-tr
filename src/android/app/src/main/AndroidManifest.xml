@@ -736,5 +736,23 @@
             </intent-filter>
         </provider>
 
+
+        <!-- [T-privilege-automation] Device Owner target. Provisioned ONLY by an
+             explicit user-confirmed `minis-privilege owner --confirm`
+             (dpm set-device-owner). Never auto-assigned, never wipes data
+             (see res/xml/device_admin.xml — watch-login + force-lock only). -->
+        <receiver
+            android:name=".admin.MinisDeviceAdminReceiver"
+            android:description="@string/app_name"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
