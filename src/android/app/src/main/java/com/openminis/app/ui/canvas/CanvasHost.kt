@@ -54,6 +54,10 @@ fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
     // [T-live-canvas-v2] Ajan çalışırken tuvalde "değiştiriliyor…" şeridi.
     val busy by viewModel.isStreaming.collectAsStateWithLifecycle()
     val chatMessages by viewModel.messages.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val canvasTts = androidx.compose.runtime.remember {
+        com.openminis.app.speech.TextToSpeechManager().also { it.init(context.applicationContext) }
+    }
     Dialog(
         onDismissRequest = { CanvasLaunchBus.close() },
         properties = DialogProperties(
@@ -66,7 +70,7 @@ fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
             onSendPrompt = { prompt -> viewModel.sendMessage(prompt) },
             onClose = { CanvasLaunchBus.close() },
             busy = busy,
-            speak = { reply -> runCatching { com.openminis.app.speech.TextToSpeechManager.speak(reply) } },
+            speak = { reply -> runCatching { canvasTts.speak(reply) } },
             lastAssistantText = {
                 chatMessages.lastOrNull { it.role == "assistant" && it.content.isNotBlank() }?.content.orEmpty()
             },
