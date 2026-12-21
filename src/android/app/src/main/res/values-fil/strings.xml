@@ -3456,4 +3456,6 @@
     <string name="canvas_undo">I-undo</string>
     <string name="canvas_redo">I-redo</string>
     <string name="canvas_clear">I-clear lahat</string>
+    <string name="canvas_snapshot">Snapshot</string>
+    <string name="canvas_console_errors">%1$d error sa console</string>
 </resources>

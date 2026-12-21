@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -134,6 +135,8 @@ fun CanvasScreen(
     var noteText by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
     var lastHeard by remember { mutableStateOf("") }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var consoleErrors by remember { mutableIntStateOf(0) }
 
     fun sendToAgent(text: String) {
         val trimmed = text.trim()
@@ -146,9 +149,39 @@ fun CanvasScreen(
             entryRelative = controller.entryRelative,
             mode = controller.mode,
         )
+        writeCheckpoint()
         onSendPrompt(prompt)
         controller.clearAll()
         bump()
+    }
+
+    /** [T-live-canvas] Gönderim öncesi geri dönüş noktası: anotasyon listesi + giriş dosyası. */
+    fun writeCheckpoint() {
+        runCatching {
+            val dir = File(workspaceDir, ".canvas/checkpoint")
+            dir.mkdirs()
+            File(dir, "annotations.json").writeText(controller.exportJson())
+            entryFile?.takeIf { it.exists() }?.let { src ->
+                runCatching { src.copyTo(File(dir, src.name), overwrite = true) }
+            }
+        }
+    }
+
+    /** [T-live-canvas] WebView'in o anki görüntüsünü .canvas/snapshot.png'ye yazar. */
+    fun captureSnapshot() {
+        val wv = webViewRef ?: return
+        runCatching {
+            if (wv.width <= 0 || wv.height <= 0) return
+            val bmp = Bitmap.createBitmap(wv.width, wv.height, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            wv.draw(canvas)
+            val dir = File(workspaceDir, ".canvas")
+            dir.mkdirs()
+            java.io.FileOutputStream(File(dir, "snapshot.png")).use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            bmp.recycle()
+        }
     }
 
     fun handleTranscript(text: String) {
@@ -181,6 +214,15 @@ fun CanvasScreen(
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) = Unit
                         }
+                        webChromeClient = object : android.webkit.WebChromeClient() {
+                            override fun onConsoleMessage(msg: android.webkit.ConsoleMessage?): Boolean {
+                                if (msg != null && msg.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                                    consoleErrors++
+                                }
+                                return true
+                            }
+                        }
+                        webViewRef = this
                         tag = -1
                     }
                 },
@@ -280,7 +322,21 @@ fun CanvasScreen(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { reloadKey++ }) {
+            if (consoleErrors > 0) {
+                Text(
+                    text = stringResource(R.string.canvas_console_errors, consoleErrors),
+                    color = Color(0xFFFFB74D),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            IconButton(onClick = { captureSnapshot() }) {
+                Icon(
+                    m3Icon(Icons.Default.CameraAlt),
+                    contentDescription = stringResource(R.string.canvas_snapshot),
+                    tint = Color.White,
+                )
+            }
+            IconButton(onClick = { reloadKey++; consoleErrors = 0 }) {
                 Icon(
                     m3Icon(Icons.Default.Refresh),
                     contentDescription = stringResource(R.string.canvas_refresh),

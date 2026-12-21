@@ -3455,4 +3455,6 @@
     <string name="canvas_undo">실행 취소</string>
     <string name="canvas_redo">다시 실행</string>
     <string name="canvas_clear">모두 지우기</string>
+    <string name="canvas_snapshot">스냅샷</string>
+    <string name="canvas_console_errors">콘솔 오류 %1$d개</string>
 </resources>

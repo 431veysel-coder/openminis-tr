@@ -3085,4 +3085,6 @@
     <string name="canvas_undo">撤销</string>
     <string name="canvas_redo">重做</string>
     <string name="canvas_clear">全部清除</string>
+    <string name="canvas_snapshot">快照</string>
+    <string name="canvas_console_errors">%1$d 个控制台错误</string>
 </resources>

@@ -3456,4 +3456,6 @@
     <string name="canvas_undo">Geri al</string>
     <string name="canvas_redo">Yinele</string>
     <string name="canvas_clear">Tümünü sil</string>
+    <string name="canvas_snapshot">Anlık görüntü</string>
+    <string name="canvas_console_errors">%1$d konsol hatası</string>
 </resources>

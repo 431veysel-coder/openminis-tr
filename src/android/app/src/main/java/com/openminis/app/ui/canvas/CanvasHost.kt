@@ -1,10 +1,12 @@
 package com.openminis.app.ui.canvas
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.openminis.app.deeplink.DeepLinkCoordinator
 import com.openminis.app.ui.chat.ChatViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +40,15 @@ object CanvasLaunchBus {
  */
 @Composable
 fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
+    // [T-live-canvas] minis://canvas (derin bağlantı) → bu oturumda tuvali aç.
+    val pending by DeepLinkCoordinator.pendingCanvasSession.collectAsStateWithLifecycle()
+    LaunchedEffect(pending, sessionId) {
+        val p = pending ?: return@LaunchedEffect
+        if (p.isEmpty() || p == sessionId) {
+            DeepLinkCoordinator.consumePendingCanvasSession()
+            CanvasLaunchBus.open(sessionId)
+        }
+    }
     val req by CanvasLaunchBus.request.collectAsStateWithLifecycle()
     val active = req?.takeIf { it.sessionId == sessionId } ?: return
     Dialog(

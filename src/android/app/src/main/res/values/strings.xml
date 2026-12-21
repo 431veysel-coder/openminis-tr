@@ -3210,4 +3210,6 @@
     <string name="canvas_undo">Undo</string>
     <string name="canvas_redo">Redo</string>
     <string name="canvas_clear">Clear all</string>
+    <string name="canvas_snapshot">Snapshot</string>
+    <string name="canvas_console_errors">%1$d console errors</string>
 </resources>

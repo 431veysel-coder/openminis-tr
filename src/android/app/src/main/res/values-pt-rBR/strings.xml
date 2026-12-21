@@ -3456,4 +3456,6 @@
     <string name="canvas_undo">Desfazer</string>
     <string name="canvas_redo">Refazer</string>
     <string name="canvas_clear">Limpar tudo</string>
+    <string name="canvas_snapshot">Captura</string>
+    <string name="canvas_console_errors">%1$d erros de console</string>
 </resources>

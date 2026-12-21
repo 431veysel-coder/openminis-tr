@@ -3302,4 +3302,6 @@
     <string name="canvas_undo">Deshacer</string>
     <string name="canvas_redo">Rehacer</string>
     <string name="canvas_clear">Borrar todo</string>
+    <string name="canvas_snapshot">Captura</string>
+    <string name="canvas_console_errors">%1$d errores de consola</string>
 </resources>

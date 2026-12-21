@@ -3456,4 +3456,6 @@
     <string name="canvas_undo">Buat asal</string>
     <string name="canvas_redo">Ulang</string>
     <string name="canvas_clear">Padam semua</string>
+    <string name="canvas_snapshot">Syot kilat</string>
+    <string name="canvas_console_errors">%1$d ralat konsol</string>
 </resources>

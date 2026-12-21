@@ -3463,4 +3463,6 @@
     <string name="canvas_undo">Cofnij</string>
     <string name="canvas_redo">Ponów</string>
     <string name="canvas_clear">Wyczyść wszystko</string>
+    <string name="canvas_snapshot">Zrzut</string>
+    <string name="canvas_console_errors">%1$d błędów konsoli</string>
 </resources>

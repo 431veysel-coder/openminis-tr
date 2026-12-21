@@ -3302,4 +3302,6 @@
     <string name="canvas_undo">Rückgängig</string>
     <string name="canvas_redo">Wiederholen</string>
     <string name="canvas_clear">Alles löschen</string>
+    <string name="canvas_snapshot">Schnappschuss</string>
+    <string name="canvas_console_errors">%1$d Konsolenfehler</string>
 </resources>

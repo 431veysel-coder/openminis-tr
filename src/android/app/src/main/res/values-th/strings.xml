@@ -3456,4 +3456,6 @@
     <string name="canvas_undo">ย้อนกลับ</string>
     <string name="canvas_redo">ทำซ้ำ</string>
     <string name="canvas_clear">ล้างทั้งหมด</string>
+    <string name="canvas_snapshot">ภาพหน้าจอ</string>
+    <string name="canvas_console_errors">ข้อผิดพลาดคอนโซล %1$d รายการ</string>
 </resources>

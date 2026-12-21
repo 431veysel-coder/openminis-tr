@@ -3455,4 +3455,6 @@
     <string name="canvas_undo">元に戻す</string>
     <string name="canvas_redo">やり直す</string>
     <string name="canvas_clear">すべて消去</string>
+    <string name="canvas_snapshot">スナップショット</string>
+    <string name="canvas_console_errors">%1$d 件のコンソールエラー</string>
 </resources>

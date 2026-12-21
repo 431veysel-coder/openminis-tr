@@ -3464,4 +3464,6 @@
     <string name="canvas_undo">Отменить</string>
     <string name="canvas_redo">Повторить</string>
     <string name="canvas_clear">Очистить всё</string>
+    <string name="canvas_snapshot">Снимок</string>
+    <string name="canvas_console_errors">%1$d ошибок консоли</string>
 </resources>

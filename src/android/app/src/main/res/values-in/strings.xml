@@ -3461,4 +3461,6 @@
     <string name="canvas_undo">Urungkan</string>
     <string name="canvas_redo">Ulangi</string>
     <string name="canvas_clear">Hapus semua</string>
+    <string name="canvas_snapshot">Tangkapan</string>
+    <string name="canvas_console_errors">%1$d kesalahan konsol</string>
 </resources>

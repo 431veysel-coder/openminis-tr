@@ -3453,4 +3453,6 @@
     <string name="canvas_undo">復原</string>
     <string name="canvas_redo">重做</string>
     <string name="canvas_clear">全部清除</string>
+    <string name="canvas_snapshot">快照</string>
+    <string name="canvas_console_errors">%1$d 個主控台錯誤</string>
 </resources>
