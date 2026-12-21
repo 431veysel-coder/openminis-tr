@@ -138,23 +138,6 @@ fun CanvasScreen(
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var consoleErrors by remember { mutableIntStateOf(0) }
 
-    fun sendToAgent(text: String) {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        val project = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
-        val prompt = CanvasPromptBuilder.build(
-            transcript = trimmed,
-            annotations = controller.annotations,
-            projectRelative = project,
-            entryRelative = controller.entryRelative,
-            mode = controller.mode,
-        )
-        writeCheckpoint()
-        onSendPrompt(prompt)
-        controller.clearAll()
-        bump()
-    }
-
     /** [T-live-canvas] Gönderim öncesi geri dönüş noktası: anotasyon listesi + giriş dosyası. */
     fun writeCheckpoint() {
         runCatching {
@@ -182,6 +165,23 @@ fun CanvasScreen(
             }
             bmp.recycle()
         }
+    }
+
+    fun sendToAgent(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        val project = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
+        val prompt = CanvasPromptBuilder.build(
+            transcript = trimmed,
+            annotations = controller.annotations,
+            projectRelative = project,
+            entryRelative = controller.entryRelative,
+            mode = controller.mode,
+        )
+        writeCheckpoint()
+        onSendPrompt(prompt)
+        controller.clearAll()
+        bump()
     }
 
     fun handleTranscript(text: String) {
