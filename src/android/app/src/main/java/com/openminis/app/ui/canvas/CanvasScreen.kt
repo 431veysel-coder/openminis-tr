@@ -107,6 +107,7 @@ fun CanvasScreen(
 
     // Ensure the designer template exists before the first load (never overwrites).
     var entryFile by remember(sessionId) { mutableStateOf<File?>(null) }
+    var hasCheckpoint by remember(sessionId) { mutableStateOf(CanvasCheckpoint.hasCheckpoint(workspaceDir)) }
     LaunchedEffect(sessionId) {
         val rel = controller.entryRelative
         val resolved = CanvasPathGuard.resolve(workspaceDir, rel)
@@ -147,7 +148,6 @@ fun CanvasScreen(
     var templateKind by remember { mutableStateOf(CanvasTemplates.Kind.BLANK) }
     var showFiles by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
-    var hasCheckpoint by remember { mutableStateOf(false) }
 
     /** [T-live-canvas] Gönderim öncesi geri dönüş noktası: anotasyon listesi + giriş dosyası. */
     fun writeCheckpoint() {
