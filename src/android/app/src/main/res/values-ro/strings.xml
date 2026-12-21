@@ -3440,4 +3440,24 @@
     <string name="export_md_model">Model</string>
     <string name="export_md_exported_at">Exportat la</string>
     <string name="export_body_truncated">…(conținut prea lung, trunchiat; conținutul complet rămâne în sesiunea de pe dispozitiv)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Pânză</string>
+    <string name="canvas_title">Pânză live</string>
+    <string name="canvas_close">Închide</string>
+    <string name="canvas_refresh">Reîncarcă</string>
+    <string name="canvas_pen">Pix</string>
+    <string name="canvas_mic">Comandă vocală</string>
+    <string name="canvas_send">Trimite</string>
+    <string name="canvas_note_title">Notă</string>
+    <string name="canvas_add">Adaugă</string>
+    <string name="canvas_cancel">Anulează</string>
+    <string name="canvas_tool_pen">Pix</string>
+    <string name="canvas_tool_highlighter">Evidențiator</string>
+    <string name="canvas_tool_arrow">Săgeată</string>
+    <string name="canvas_tool_rect">Dreptunghi</string>
+    <string name="canvas_tool_note">Notă</string>
+    <string name="canvas_undo">Anulează</string>
+    <string name="canvas_redo">Reface</string>
+    <string name="canvas_clear">Șterge tot</string>
 </resources>

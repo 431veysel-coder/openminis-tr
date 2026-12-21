@@ -3436,4 +3436,24 @@
     <string name="export_md_model">โมเดล</string>
     <string name="export_md_exported_at">ส่งออกเมื่อ</string>
     <string name="export_body_truncated">…(เนื้อหายาวเกินไป ถูกตัดทอน เนื้อหาทั้งหมดยังอยู่ในเซสชันบนอุปกรณ์)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">แคนวาส</string>
+    <string name="canvas_title">แคนวาสสด</string>
+    <string name="canvas_close">ปิด</string>
+    <string name="canvas_refresh">รีเฟรช</string>
+    <string name="canvas_pen">ปากกา</string>
+    <string name="canvas_mic">คำสั่งเสียง</string>
+    <string name="canvas_send">ส่ง</string>
+    <string name="canvas_note_title">โน้ต</string>
+    <string name="canvas_add">เพิ่ม</string>
+    <string name="canvas_cancel">ยกเลิก</string>
+    <string name="canvas_tool_pen">ปากกา</string>
+    <string name="canvas_tool_highlighter">ไฮไลต์</string>
+    <string name="canvas_tool_arrow">ลูกศร</string>
+    <string name="canvas_tool_rect">สี่เหลี่ยม</string>
+    <string name="canvas_tool_note">โน้ต</string>
+    <string name="canvas_undo">ย้อนกลับ</string>
+    <string name="canvas_redo">ทำซ้ำ</string>
+    <string name="canvas_clear">ล้างทั้งหมด</string>
 </resources>

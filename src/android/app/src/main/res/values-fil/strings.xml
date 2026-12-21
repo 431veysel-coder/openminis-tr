@@ -3436,4 +3436,24 @@
     <string name="export_md_model">Modelo</string>
     <string name="export_md_exported_at">Na-export noong</string>
     <string name="export_body_truncated">…(masyadong mahaba ang mensahe, pinaikli; nasa session sa device pa rin ang buong nilalaman)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Kanbas</string>
+    <string name="canvas_title">Live na kanbas</string>
+    <string name="canvas_close">Isara</string>
+    <string name="canvas_refresh">I-refresh</string>
+    <string name="canvas_pen">Panulat</string>
+    <string name="canvas_mic">Utos ng boses</string>
+    <string name="canvas_send">Ipadala</string>
+    <string name="canvas_note_title">Tala</string>
+    <string name="canvas_add">Idagdag</string>
+    <string name="canvas_cancel">Kanselahin</string>
+    <string name="canvas_tool_pen">Panulat</string>
+    <string name="canvas_tool_highlighter">Pang-highlight</string>
+    <string name="canvas_tool_arrow">Palaso</string>
+    <string name="canvas_tool_rect">Parihaba</string>
+    <string name="canvas_tool_note">Tala</string>
+    <string name="canvas_undo">I-undo</string>
+    <string name="canvas_redo">I-redo</string>
+    <string name="canvas_clear">I-clear lahat</string>
 </resources>

@@ -3436,4 +3436,24 @@
     <string name="export_md_model">Model</string>
     <string name="export_md_exported_at">Dışa aktarma zamanı</string>
     <string name="export_body_truncated">…(metin çok uzun, kısaltıldı; tamamı cihazdaki oturumda saklı)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Tuval</string>
+    <string name="canvas_title">Canlı Tuval</string>
+    <string name="canvas_close">Kapat</string>
+    <string name="canvas_refresh">Yenile</string>
+    <string name="canvas_pen">Kalem</string>
+    <string name="canvas_mic">Sesli komut</string>
+    <string name="canvas_send">Gönder</string>
+    <string name="canvas_note_title">Not</string>
+    <string name="canvas_add">Ekle</string>
+    <string name="canvas_cancel">İptal</string>
+    <string name="canvas_tool_pen">Kalem</string>
+    <string name="canvas_tool_highlighter">Fosforlu</string>
+    <string name="canvas_tool_arrow">Ok</string>
+    <string name="canvas_tool_rect">Dikdörtgen</string>
+    <string name="canvas_tool_note">Not</string>
+    <string name="canvas_undo">Geri al</string>
+    <string name="canvas_redo">Yinele</string>
+    <string name="canvas_clear">Tümünü sil</string>
 </resources>

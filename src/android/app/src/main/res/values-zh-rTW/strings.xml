@@ -3433,4 +3433,24 @@
     <string name="export_md_model">模型</string>
     <string name="export_md_exported_at">匯出時間</string>
     <string name="export_body_truncated">…（內文過長，已截斷；完整內容保留在裝置上的工作階段裡）</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">畫布</string>
+    <string name="canvas_title">即時畫布</string>
+    <string name="canvas_close">關閉</string>
+    <string name="canvas_refresh">重新整理</string>
+    <string name="canvas_pen">畫筆</string>
+    <string name="canvas_mic">語音指令</string>
+    <string name="canvas_send">傳送</string>
+    <string name="canvas_note_title">備註</string>
+    <string name="canvas_add">新增</string>
+    <string name="canvas_cancel">取消</string>
+    <string name="canvas_tool_pen">畫筆</string>
+    <string name="canvas_tool_highlighter">螢光筆</string>
+    <string name="canvas_tool_arrow">箭頭</string>
+    <string name="canvas_tool_rect">矩形</string>
+    <string name="canvas_tool_note">備註</string>
+    <string name="canvas_undo">復原</string>
+    <string name="canvas_redo">重做</string>
+    <string name="canvas_clear">全部清除</string>
 </resources>

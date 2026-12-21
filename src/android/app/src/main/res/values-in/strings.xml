@@ -3441,4 +3441,24 @@
     <string name="export_md_model">Model</string>
     <string name="export_md_exported_at">Diekspor pada</string>
     <string name="export_body_truncated">…(isi terlalu panjang, dipotong; isi lengkap tetap tersimpan di sesi pada perangkat)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Kanvas</string>
+    <string name="canvas_title">Kanvas langsung</string>
+    <string name="canvas_close">Tutup</string>
+    <string name="canvas_refresh">Muat ulang</string>
+    <string name="canvas_pen">Pena</string>
+    <string name="canvas_mic">Perintah suara</string>
+    <string name="canvas_send">Kirim</string>
+    <string name="canvas_note_title">Catatan</string>
+    <string name="canvas_add">Tambah</string>
+    <string name="canvas_cancel">Batal</string>
+    <string name="canvas_tool_pen">Pena</string>
+    <string name="canvas_tool_highlighter">Stabilo</string>
+    <string name="canvas_tool_arrow">Panah</string>
+    <string name="canvas_tool_rect">Persegi panjang</string>
+    <string name="canvas_tool_note">Catatan</string>
+    <string name="canvas_undo">Urungkan</string>
+    <string name="canvas_redo">Ulangi</string>
+    <string name="canvas_clear">Hapus semua</string>
 </resources>

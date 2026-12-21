@@ -3436,4 +3436,24 @@
     <string name="export_md_model">Modèle</string>
     <string name="export_md_exported_at">Exporté le</string>
     <string name="export_body_truncated">…(message trop long, tronqué ; le contenu complet reste dans la session sur l’appareil)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Canevas</string>
+    <string name="canvas_title">Canevas en direct</string>
+    <string name="canvas_close">Fermer</string>
+    <string name="canvas_refresh">Actualiser</string>
+    <string name="canvas_pen">Stylo</string>
+    <string name="canvas_mic">Commande vocale</string>
+    <string name="canvas_send">Envoyer</string>
+    <string name="canvas_note_title">Remarque</string>
+    <string name="canvas_add">Ajouter</string>
+    <string name="canvas_cancel">Annuler</string>
+    <string name="canvas_tool_pen">Stylo</string>
+    <string name="canvas_tool_highlighter">Surligneur</string>
+    <string name="canvas_tool_arrow">Flèche</string>
+    <string name="canvas_tool_rect">Cadre</string>
+    <string name="canvas_tool_note">Remarque</string>
+    <string name="canvas_undo">Annuler</string>
+    <string name="canvas_redo">Rétablir</string>
+    <string name="canvas_clear">Tout effacer</string>
 </resources>

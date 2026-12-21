@@ -3444,4 +3444,24 @@
     <string name="export_md_model">Модель</string>
     <string name="export_md_exported_at">Время экспорта</string>
     <string name="export_body_truncated">…(текст слишком длинный, сокращён; полное содержимое остаётся в сеансе на устройстве)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Холст</string>
+    <string name="canvas_title">Живой холст</string>
+    <string name="canvas_close">Закрыть</string>
+    <string name="canvas_refresh">Обновить</string>
+    <string name="canvas_pen">Перо</string>
+    <string name="canvas_mic">Голосовая команда</string>
+    <string name="canvas_send">Отправить</string>
+    <string name="canvas_note_title">Заметка</string>
+    <string name="canvas_add">Добавить</string>
+    <string name="canvas_cancel">Отмена</string>
+    <string name="canvas_tool_pen">Перо</string>
+    <string name="canvas_tool_highlighter">Маркер</string>
+    <string name="canvas_tool_arrow">Стрелка</string>
+    <string name="canvas_tool_rect">Прямоугольник</string>
+    <string name="canvas_tool_note">Заметка</string>
+    <string name="canvas_undo">Отменить</string>
+    <string name="canvas_redo">Повторить</string>
+    <string name="canvas_clear">Очистить всё</string>
 </resources>

@@ -3282,4 +3282,24 @@
     <string name="export_md_model">Modelo</string>
     <string name="export_md_exported_at">Exportado el</string>
     <string name="export_body_truncated">…(cuerpo demasiado largo, truncado; el contenido completo permanece en la sesión del dispositivo)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Lienzo</string>
+    <string name="canvas_title">Lienzo en vivo</string>
+    <string name="canvas_close">Cerrar</string>
+    <string name="canvas_refresh">Actualizar</string>
+    <string name="canvas_pen">Lápiz</string>
+    <string name="canvas_mic">Comando de voz</string>
+    <string name="canvas_send">Enviar</string>
+    <string name="canvas_note_title">Nota</string>
+    <string name="canvas_add">Añadir</string>
+    <string name="canvas_cancel">Cancelar</string>
+    <string name="canvas_tool_pen">Lápiz</string>
+    <string name="canvas_tool_highlighter">Rotulador</string>
+    <string name="canvas_tool_arrow">Flecha</string>
+    <string name="canvas_tool_rect">Rectángulo</string>
+    <string name="canvas_tool_note">Nota</string>
+    <string name="canvas_undo">Deshacer</string>
+    <string name="canvas_redo">Rehacer</string>
+    <string name="canvas_clear">Borrar todo</string>
 </resources>
