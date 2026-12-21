@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -386,7 +386,7 @@ fun CanvasScreen(
                         modifier = Modifier.size(56.dp),
                     ) {
                         Icon(
-                            m3Icon(Icons.Default.Send),
+                            m3Icon(Icons.AutoMirrored.Filled.Send),
                             contentDescription = stringResource(R.string.canvas_send),
                             tint = if (lastHeard.isNotBlank()) Color.White else Color(0x66FFFFFF),
                         )
