@@ -3481,4 +3481,9 @@
     <string name="canvas_busy">Mengubah…</string>
     <string name="canvas_file_preview">Pratinjau</string>
     <string name="canvas_file_edit">Minta agen mengedit berkas ini</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">Riwayat</string>
+    <string name="canvas_history_empty">Belum ada perubahan</string>
+    <string name="canvas_export_zip">Ekspor ZIP</string>
 </resources>

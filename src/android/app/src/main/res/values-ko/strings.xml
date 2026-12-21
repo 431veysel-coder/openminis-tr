@@ -3475,4 +3475,9 @@
     <string name="canvas_busy">변경 중…</string>
     <string name="canvas_file_preview">미리보기</string>
     <string name="canvas_file_edit">에이전트에게 이 파일 편집 요청</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">기록</string>
+    <string name="canvas_history_empty">아직 변경 사항이 없습니다</string>
+    <string name="canvas_export_zip">ZIP 내보내기</string>
 </resources>

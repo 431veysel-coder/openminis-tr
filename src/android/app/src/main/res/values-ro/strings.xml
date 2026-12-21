@@ -3480,4 +3480,9 @@
     <string name="canvas_busy">Se modifică…</string>
     <string name="canvas_file_preview">Previzualizare</string>
     <string name="canvas_file_edit">Cere agentului să editeze acest fișier</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">Istoric</string>
+    <string name="canvas_history_empty">Încă nicio modificare</string>
+    <string name="canvas_export_zip">Exportă ZIP</string>
 </resources>

@@ -3476,4 +3476,9 @@
     <string name="canvas_busy">Modification…</string>
     <string name="canvas_file_preview">Aperçu</string>
     <string name="canvas_file_edit">Demander à l\'agent de modifier ce fichier</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">Historique</string>
+    <string name="canvas_history_empty">Aucune modification</string>
+    <string name="canvas_export_zip">Exporter ZIP</string>
 </resources>

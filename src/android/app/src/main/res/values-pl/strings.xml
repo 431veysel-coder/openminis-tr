@@ -3483,4 +3483,9 @@
     <string name="canvas_busy">Zmieniam…</string>
     <string name="canvas_file_preview">Podgląd</string>
     <string name="canvas_file_edit">Poproś agenta o edycję tego pliku</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">Historia</string>
+    <string name="canvas_history_empty">Brak zmian</string>
+    <string name="canvas_export_zip">Eksportuj ZIP</string>
 </resources>

@@ -3475,4 +3475,9 @@
     <string name="canvas_busy">変更中…</string>
     <string name="canvas_file_preview">プレビュー</string>
     <string name="canvas_file_edit">このファイルの編集をエージェントに依頼</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">履歴</string>
+    <string name="canvas_history_empty">変更はまだありません</string>
+    <string name="canvas_export_zip">ZIP を書き出す</string>
 </resources>

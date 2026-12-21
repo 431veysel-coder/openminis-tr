@@ -3476,4 +3476,9 @@
     <string name="canvas_busy">กำลังแก้ไข…</string>
     <string name="canvas_file_preview">ตัวอย่าง</string>
     <string name="canvas_file_edit">ขอให้เอเจนต์แก้ไขไฟล์นี้</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">ประวัติ</string>
+    <string name="canvas_history_empty">ยังไม่มีการเปลี่ยนแปลง</string>
+    <string name="canvas_export_zip">ส่งออก ZIP</string>
 </resources>
