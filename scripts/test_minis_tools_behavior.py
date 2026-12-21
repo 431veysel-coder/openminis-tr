@@ -68,6 +68,12 @@ def main() -> int:
               "automation_disabled" in r.stdout, r.stdout[-200:])
         run_tool("privilege", ["toggle", "on"], env)
 
+        # 3b. boot: otomasyon kapalıyken hiçbir şey yapmaz (skipped) ve çıkış 0
+        run_tool("privilege", ["toggle", "off"], env)
+        r = run_tool("privilege", ["--json", "boot"], env)
+        check("boot skipped when automation off", "automation_disabled" in r.stdout and r.returncode == 0, r.stdout[-160:])
+        run_tool("privilege", ["toggle", "on"], env)
+
         # 4. owner --confirm OLMADAN hiçbir şey çalıştırmaz ve uyarıyı yazar
         r = run_tool("privilege", ["owner"], env)
         check("owner without confirm is a no-op", r.returncode == 0 and "not confirmed" in r.stdout.lower(),

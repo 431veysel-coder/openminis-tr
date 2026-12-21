@@ -3480,4 +3480,11 @@
     <string name="canvas_history">기록</string>
     <string name="canvas_history_empty">아직 변경 사항이 없습니다</string>
     <string name="canvas_export_zip">ZIP 내보내기</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">앱 맵</string>
+    <string name="canvas_hands_free">핸즈프리</string>
+    <string name="canvas_preview">미리보기</string>
+    <string name="canvas_apply">적용(빌드 필요)</string>
+    <string name="canvas_preview_only">미리보기만 — 적용 안 됨</string>
 </resources>

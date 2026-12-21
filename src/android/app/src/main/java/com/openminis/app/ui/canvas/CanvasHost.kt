@@ -53,6 +53,7 @@ fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
     val active = req?.takeIf { it.sessionId == sessionId } ?: return
     // [T-live-canvas-v2] Ajan çalışırken tuvalde "değiştiriliyor…" şeridi.
     val busy by viewModel.isStreaming.collectAsStateWithLifecycle()
+    val chatMessages by viewModel.messages.collectAsStateWithLifecycle()
     Dialog(
         onDismissRequest = { CanvasLaunchBus.close() },
         properties = DialogProperties(
@@ -65,6 +66,10 @@ fun CanvasHost(viewModel: ChatViewModel, sessionId: String) {
             onSendPrompt = { prompt -> viewModel.sendMessage(prompt) },
             onClose = { CanvasLaunchBus.close() },
             busy = busy,
+            speak = { reply -> runCatching { com.openminis.app.speech.TextToSpeechManager.speak(reply) } },
+            lastAssistantText = {
+                chatMessages.lastOrNull { it.role == "assistant" && it.content.isNotBlank() }?.content.orEmpty()
+            },
         )
     }
 }

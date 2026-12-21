@@ -3481,4 +3481,11 @@
     <string name="canvas_history">Sejarah</string>
     <string name="canvas_history_empty">Belum ada perubahan</string>
     <string name="canvas_export_zip">Eksport ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">Peta aplikasi</string>
+    <string name="canvas_hands_free">Bebas tangan</string>
+    <string name="canvas_preview">Pratonton</string>
+    <string name="canvas_apply">Guna (perlu binaan)</string>
+    <string name="canvas_preview_only">Pratonton sahaja — tidak digunakan</string>
 </resources>

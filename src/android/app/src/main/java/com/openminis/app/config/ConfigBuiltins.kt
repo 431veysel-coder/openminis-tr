@@ -85,7 +85,7 @@ internal object ConfigBuiltins {
      * an empty topic. The mode itself is changed in Settings → Permissions.
      */
     private fun registerSecurity(r: ConfigRegistry, context: Context) {
-        registerClaudeCliMimicryField(r, context)
+        registerSecurityExtras(r, context)
         r.register(ReadOnlyField(
             path = "security.permissionMode",
                 displayName = "Permission mode",

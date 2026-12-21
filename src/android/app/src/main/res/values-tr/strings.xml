@@ -3481,4 +3481,11 @@
     <string name="canvas_history">Geçmiş</string>
     <string name="canvas_history_empty">Henüz değişiklik yok</string>
     <string name="canvas_export_zip">ZIP dışa aktar</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">Uygulama haritası</string>
+    <string name="canvas_hands_free">Eller serbest</string>
+    <string name="canvas_preview">Önizleme</string>
+    <string name="canvas_apply">Uygula (derleme ister)</string>
+    <string name="canvas_preview_only">Yalnız önizleme — uygulanmadı</string>
 </resources>

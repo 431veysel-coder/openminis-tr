@@ -3480,4 +3480,11 @@
     <string name="canvas_history">履歴</string>
     <string name="canvas_history_empty">変更はまだありません</string>
     <string name="canvas_export_zip">ZIP を書き出す</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">アプリマップ</string>
+    <string name="canvas_hands_free">ハンズフリー</string>
+    <string name="canvas_preview">プレビュー</string>
+    <string name="canvas_apply">適用（ビルドが必要）</string>
+    <string name="canvas_preview_only">プレビューのみ — 未適用</string>
 </resources>

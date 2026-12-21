@@ -1,0 +1,1446 @@
+[
+  {
+    "id": "about",
+    "route": "about",
+    "title": "About",
+    "sourceFile": "ui/settings/AboutScreen.kt",
+    "buttons": [],
+    "texts": [
+      "about_title",
+      "app_name",
+      "about_version_format",
+      "about_commit_copied",
+      "about_build_commit",
+      "about_build_dirty",
+      "about_minis_tagline",
+      "about_links"
+    ]
+  },
+  {
+    "id": "addcustommodel",
+    "route": "add_custom_model/{instanceId}",
+    "title": "Add Custom Model",
+    "sourceFile": "ui/settings/AddCustomModelScreen.kt",
+    "buttons": [
+      "Save"
+    ],
+    "texts": [
+      "provider_detail_add_custom_model",
+      "add_provider_identity",
+      "add_custom_model_id_footer",
+      "add_custom_model_model_id",
+      "add_custom_model_eg_id_placeholder",
+      "add_custom_model_display_name_optional",
+      "common_save"
+    ]
+  },
+  {
+    "id": "addmodelstogroup",
+    "route": "add_models_to_group/{groupId}",
+    "title": "Add Models",
+    "sourceFile": "ui/settings/AddModelsToGroupScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "model_group_detail_add_models",
+      "model_group_detail_back",
+      "common_cancel",
+      "add_models_to_group_add_count",
+      "voice_provider_system",
+      "add_models_to_group_all_in_group",
+      "add_models_to_group_no_match",
+      "add_models_to_group_search_models"
+    ]
+  },
+  {
+    "id": "addprovider",
+    "route": "add_provider",
+    "title": "Works with Codex, DeepSeek, Moonshot, Groq and other compatible vendors",
+    "sourceFile": "ui/settings/AddProviderScreen.kt",
+    "buttons": [
+      "Sign-in succeeded. The token is stored in encrypted storage. Tap Save to add the provider.",
+      "Token",
+      "Save Provider",
+      "Bearer Token"
+    ],
+    "texts": [
+      "provider_list_add_provider",
+      "add_provider_choose_provider",
+      "add_provider_you_can_add_multiple_instances_of_the_sa",
+      "add_provider_subtitle_openai",
+      "add_provider_subtitle_anthropic",
+      "add_provider_subtitle_gemini",
+      "add_provider_subtitle_openrouter",
+      "add_provider_subtitle_xai"
+    ]
+  },
+  {
+    "id": "appearance",
+    "route": "appearance",
+    "title": "Appearance",
+    "sourceFile": "ui/settings/AppearanceScreen.kt",
+    "buttons": [
+      "Show mic button",
+      "Voice input button in the composer. Voice mode itself is always reachable from the app icon."
+    ],
+    "texts": [
+      "appearance_title",
+      "appearance_section_theme",
+      "appearance_theme_footer",
+      "appearance_theme_system",
+      "appearance_theme_light",
+      "appearance_theme_dark",
+      "appearance_monet_title",
+      "appearance_monet_subtitle"
+    ]
+  },
+  {
+    "id": "backgroundsettings",
+    "route": "",
+    "title": "Battery optimisation",
+    "sourceFile": "ui/settings/BackgroundSettingsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "bg_section_header",
+      "settings_section_notifications",
+      "settings_task_notifications",
+      "settings_task_notifications_footer",
+      "settings_task_notifications_granted",
+      "settings_task_notifications_denied",
+      "settings_bg_overlay",
+      "settings_bg_overlay_permission_needed"
+    ]
+  },
+  {
+    "id": "backupandrestore",
+    "route": "",
+    "title": "Backup &amp; Restore",
+    "sourceFile": "ui/settings/backup/BackupAndRestoreScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "backup_title",
+      "backup_tab_backup",
+      "backup_tab_restore",
+      "backup_include_footer",
+      "backup_file_footer_no_files",
+      "backup_file_footer_limited",
+      "backup_file_footer_unlimited",
+      "backup_section_include"
+    ]
+  },
+  {
+    "id": "backupdestinationbrowse",
+    "route": "backup_destination_browse",
+    "title": "Delete this backup?",
+    "sourceFile": "ui/settings/backup/BackupDestinationBrowseScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "backup_dest_stored_here",
+      "backup_dest_browse_footer_empty",
+      "backup_dest_browse_footer",
+      "backup_dest_loading",
+      "backup_dest_no_packages",
+      "backup_dest_delete_title",
+      "backup_dest_delete_note",
+      "backup_dest_delete_confirm"
+    ]
+  },
+  {
+    "id": "backuphistorydetail",
+    "route": "backup_history_detail",
+    "title": "Delete this backup record?",
+    "sourceFile": "ui/settings/backup/BackupHistoryDetailScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "backup_history_remove",
+      "backup_history_summary",
+      "backup_history_included",
+      "backup_history_status",
+      "backup_history_started",
+      "backup_history_duration",
+      "backup_history_size",
+      "backup_history_encrypted"
+    ]
+  },
+  {
+    "id": "canvas",
+    "route": "",
+    "title": "Live canvas",
+    "sourceFile": "ui/canvas/CanvasScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "canvas_close",
+      "canvas_title",
+      "canvas_app_map",
+      "canvas_hands_free",
+      "canvas_history",
+      "canvas_export_zip",
+      "canvas_files",
+      "canvas_viewport"
+    ]
+  },
+  {
+    "id": "chat",
+    "route": "chat/{sessionId}",
+    "title": "Microphone permission needed",
+    "sourceFile": "ui/chat/ChatScreen.kt",
+    "buttons": [
+      "Cancel",
+      "Exit Edit Mode"
+    ],
+    "texts": [
+      "mic_permission_title",
+      "mic_permission_message",
+      "mic_permission_open_settings",
+      "mic_permission_cancel",
+      "image_budget_compressed",
+      "image_budget_total_exceeded",
+      "image_budget_request_elided",
+      "cd_back"
+    ]
+  },
+  {
+    "id": "choosecredential",
+    "route": "",
+    "title": "Works with Codex, DeepSeek, Moonshot, Groq and other compatible vendors",
+    "sourceFile": "ui/settings/AddProviderScreen.kt",
+    "buttons": [
+      "Sign-in succeeded. The token is stored in encrypted storage. Tap Save to add the provider.",
+      "Token",
+      "Save Provider",
+      "Bearer Token"
+    ],
+    "texts": [
+      "provider_list_add_provider",
+      "add_provider_choose_provider",
+      "add_provider_you_can_add_multiple_instances_of_the_sa",
+      "add_provider_subtitle_openai",
+      "add_provider_subtitle_anthropic",
+      "add_provider_subtitle_gemini",
+      "add_provider_subtitle_openrouter",
+      "add_provider_subtitle_xai"
+    ]
+  },
+  {
+    "id": "chooseprovider",
+    "route": "",
+    "title": "Works with Codex, DeepSeek, Moonshot, Groq and other compatible vendors",
+    "sourceFile": "ui/settings/AddProviderScreen.kt",
+    "buttons": [
+      "Sign-in succeeded. The token is stored in encrypted storage. Tap Save to add the provider.",
+      "Token",
+      "Save Provider",
+      "Bearer Token"
+    ],
+    "texts": [
+      "provider_list_add_provider",
+      "add_provider_choose_provider",
+      "add_provider_you_can_add_multiple_instances_of_the_sa",
+      "add_provider_subtitle_openai",
+      "add_provider_subtitle_anthropic",
+      "add_provider_subtitle_gemini",
+      "add_provider_subtitle_openrouter",
+      "add_provider_subtitle_xai"
+    ]
+  },
+  {
+    "id": "configaudit",
+    "route": "",
+    "title": "Revert this change?",
+    "sourceFile": "ui/settings/ConfigAuditScreen.kt",
+    "buttons": [
+      "Cancel",
+      "OK"
+    ],
+    "texts": [
+      "logs_config_used_count",
+      "logs_config_empty",
+      "logs_config_revert_dialog_title",
+      "logs_config_revert_success_title",
+      "logs_config_revert_success_body",
+      "logs_config_revert_failed_title",
+      "logs_config_revert_unknown_error",
+      "logs_config_revert"
+    ]
+  },
+  {
+    "id": "configureprovider",
+    "route": "",
+    "title": "Works with Codex, DeepSeek, Moonshot, Groq and other compatible vendors",
+    "sourceFile": "ui/settings/AddProviderScreen.kt",
+    "buttons": [
+      "Sign-in succeeded. The token is stored in encrypted storage. Tap Save to add the provider.",
+      "Token",
+      "Save Provider",
+      "Bearer Token"
+    ],
+    "texts": [
+      "provider_list_add_provider",
+      "add_provider_choose_provider",
+      "add_provider_you_can_add_multiple_instances_of_the_sa",
+      "add_provider_subtitle_openai",
+      "add_provider_subtitle_anthropic",
+      "add_provider_subtitle_gemini",
+      "add_provider_subtitle_openrouter",
+      "add_provider_subtitle_xai"
+    ]
+  },
+  {
+    "id": "environmentvariables",
+    "route": "",
+    "title": "Environment Variables",
+    "sourceFile": "ui/settings/EnvironmentVariablesScreen.kt",
+    "buttons": [
+      "Tap + to add one.",
+      "Cancel",
+      "Save"
+    ],
+    "texts": [
+      "env_var_section_header",
+      "env_var_title",
+      "env_var_add",
+      "env_var_privacy_header",
+      "env_var_privacy_footer",
+      "env_var_privacy_toggle",
+      "outbound_mask_toggle",
+      "outbound_mask_footer"
+    ]
+  },
+  {
+    "id": "evolutionsettings",
+    "route": "",
+    "title": "Evolution",
+    "sourceFile": "ui/settings/EvolutionSettingsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "evolution_title",
+      "evolution_section_master",
+      "evolution_enable_footer",
+      "evolution_enable_title",
+      "evolution_enable_subtitle",
+      "evolution_pending_header",
+      "evolution_unavailable",
+      "evolution_empty_pending"
+    ]
+  },
+  {
+    "id": "filebrowser",
+    "route": "file_browser",
+    "title": "Files",
+    "sourceFile": "ui/sandbox/FileBrowserScreen.kt",
+    "buttons": [
+      "Cancel",
+      "OK",
+      "More"
+    ],
+    "texts": [
+      "filebrowser_title",
+      "common_back",
+      "filebrowser_empty_folder",
+      "filebrowser_delete_title",
+      "filebrowser_delete_message",
+      "delete",
+      "cancel",
+      "filebrowser_error_title"
+    ]
+  },
+  {
+    "id": "filepreview",
+    "route": "file_preview?path={path}",
+    "title": "Office documents preview in an external viewer.",
+    "sourceFile": "ui/sandbox/FilePreviewScreen.kt",
+    "buttons": [
+      "Saved",
+      "Save failed",
+      "Print",
+      "Saved to album",
+      "Save failed",
+      "Save to gallery"
+    ],
+    "texts": [
+      "file_saved_toast",
+      "file_save_failed_toast",
+      "common_back",
+      "filepreview_share",
+      "action_print",
+      "image_saved_to_album_toast",
+      "image_save_failed_toast",
+      "filepreview_save_to_gallery"
+    ]
+  },
+  {
+    "id": "gitpanel",
+    "route": "git_panel/{sessionId}",
+    "title": "Git",
+    "sourceFile": "ui/git/GitPanelScreen.kt",
+    "buttons": [],
+    "texts": [
+      "git_panel_title",
+      "git_panel_back",
+      "git_panel_refresh",
+      "git_panel_changes",
+      "git_panel_history",
+      "git_panel_not_repo"
+    ]
+  },
+  {
+    "id": "lemonpanel",
+    "route": "lemon_panel?port={port}",
+    "title": "Tool catalog panel",
+    "sourceFile": "ui/lemon/LemonPanelScreen.kt",
+    "buttons": [],
+    "texts": [
+      "mcp_lemon_panel",
+      "common_back"
+    ]
+  },
+  {
+    "id": "lifecyclehooks",
+    "route": "lifecycle_hooks",
+    "title": "Lifecycle Hooks",
+    "sourceFile": "ui/settings/LifecycleHooksScreen.kt",
+    "buttons": [
+      "Lifecycle Hooks",
+      "Master switch",
+      "Off by default. While off, configured scripts are kept but never executed.",
+      "Enable lifecycle hooks",
+      "Execute the scripts below on their events",
+      "Boot hook"
+    ],
+    "texts": [
+      "lifecycle_hooks_title",
+      "lifecycle_hooks_section_master",
+      "lifecycle_hooks_master_footer",
+      "lifecycle_hooks_enable",
+      "lifecycle_hooks_enable_sub",
+      "boot_hook_section",
+      "boot_hook_footer",
+      "boot_hook_enable"
+    ]
+  },
+  {
+    "id": "logcatpanel",
+    "route": "logcat_panel",
+    "title": "Live Logs",
+    "sourceFile": "ui/settings/LogcatPanelScreen.kt",
+    "buttons": [],
+    "texts": [
+      "logcat_panel_title",
+      "common_back",
+      "logcat_panel_resume",
+      "logcat_panel_pause",
+      "logcat_panel_copy",
+      "logcat_panel_clear",
+      "logcat_panel_search_hint",
+      "common_close"
+    ]
+  },
+  {
+    "id": "logdetail",
+    "route": "log_detail/{fileName}",
+    "title": "Logs",
+    "sourceFile": "ui/settings/LogManagementScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "log_title",
+      "logs_tab_config_changes",
+      "log_delete_confirm_title",
+      "log_delete_confirm_text",
+      "log_delete_confirm",
+      "common_cancel",
+      "log_stream_trace_section",
+      "log_stream_trace_footer"
+    ]
+  },
+  {
+    "id": "logmanagement",
+    "route": "",
+    "title": "Logs",
+    "sourceFile": "ui/settings/LogManagementScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "log_title",
+      "logs_tab_config_changes",
+      "log_delete_confirm_title",
+      "log_delete_confirm_text",
+      "log_delete_confirm",
+      "common_cancel",
+      "log_stream_trace_section",
+      "log_stream_trace_footer"
+    ]
+  },
+  {
+    "id": "mcpintegrations",
+    "route": "",
+    "title": "MCP Integrations",
+    "sourceFile": "ui/settings/MCPIntegrationsScreen.kt",
+    "buttons": [
+      "Access token (Bearer)",
+      "Configured · %1$s",
+      "Not generated (clients cannot authenticate; generating one is recommended)",
+      "Cancel",
+      "Save",
+      "Access token"
+    ],
+    "texts": [
+      "mcp_title",
+      "mcp_add",
+      "mcp_builtin_section",
+      "mcp_builtin_enable",
+      "mcp_status_running_shifted",
+      "mcp_status_running",
+      "mcp_status_error",
+      "mcp_error_unknown"
+    ]
+  },
+  {
+    "id": "memoryfileedit",
+    "route": "memory_file/{fileName}/{isGlobal}",
+    "title": "Memory",
+    "sourceFile": "ui/settings/MemoryManagementScreen.kt",
+    "buttons": [
+      "Cancel",
+      "Saved",
+      "Save",
+      "Clear",
+      "Cancel"
+    ],
+    "texts": [
+      "memory_title",
+      "memory_center_overview",
+      "memory_center_stats_footer",
+      "memory_center_stat_memory",
+      "memory_center_stat_recalls",
+      "memory_center_stat_failures",
+      "memory_center_stat_sediments",
+      "settings_memory_global_header"
+    ]
+  },
+  {
+    "id": "memorymanagement",
+    "route": "",
+    "title": "Memory",
+    "sourceFile": "ui/settings/MemoryManagementScreen.kt",
+    "buttons": [
+      "Cancel",
+      "Saved",
+      "Save",
+      "Clear",
+      "Cancel"
+    ],
+    "texts": [
+      "memory_title",
+      "memory_center_overview",
+      "memory_center_stats_footer",
+      "memory_center_stat_memory",
+      "memory_center_stat_recalls",
+      "memory_center_stat_failures",
+      "memory_center_stat_sediments",
+      "settings_memory_global_header"
+    ]
+  },
+  {
+    "id": "minisskillsbrowser",
+    "route": "minis_skills_browser",
+    "title": "Minis X Ultra Skills",
+    "sourceFile": "ui/settings/MinisSkillsBrowserScreen.kt",
+    "buttons": [
+      "Import This"
+    ],
+    "texts": [
+      "skills_browser_title",
+      "common_back",
+      "skills_browser_import_button",
+      "skills_browser_hud_importing",
+      "skills_browser_error_not_folder",
+      "skills_browser_success_imported",
+      "skills_browser_error_no_skillmd",
+      "skills_browser_success_updated"
+    ]
+  },
+  {
+    "id": "mirrorcategorydetail",
+    "route": "mirror_category/{categoryKey}",
+    "title": "Official ports",
+    "sourceFile": "ui/sandbox/MirrorSettingsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "mirror_name_official_ports",
+      "mirror_name_official_pypi",
+      "mirror_name_official_npm",
+      "mirror_name_tuna",
+      "mirror_name_aliyun",
+      "mirror_name_ustc",
+      "mirror_name_huawei",
+      "mirror_name_tencent"
+    ]
+  },
+  {
+    "id": "modelconnection",
+    "route": "model_connection",
+    "title": "Model &amp; Connection",
+    "sourceFile": "ui/settings/ModelConnectionScreen.kt",
+    "buttons": [],
+    "texts": [
+      "model_connection_title",
+      "settings_manage_providers",
+      "settings_model_groups",
+      "model_groups_defaults"
+    ]
+  },
+  {
+    "id": "modelentrydetail",
+    "route": "model_entry/{instanceId}/{entryId}",
+    "title": "Model Detail",
+    "sourceFile": "ui/settings/ModelEntryDetailScreen.kt",
+    "buttons": [
+      "Cancel",
+      "Save",
+      "Could not save the context budget override. Try again — the model row was saved.",
+      "Max Output Tokens",
+      "Exceeds provider-reported limit (%1$d). The value is saved but may cause errors.",
+      "Quick Test"
+    ],
+    "texts": [
+      "model_entry_model_detail",
+      "common_cancel",
+      "common_save",
+      "add_provider_identity",
+      "modeldetail_identity_footer_custom",
+      "modeldetail_identity_footer_builtin",
+      "add_custom_model_model_id",
+      "model_entry_display_name"
+    ]
+  },
+  {
+    "id": "modelgroupdetail",
+    "route": "model_group/{groupId}",
+    "title": "Back",
+    "sourceFile": "ui/settings/ModelGroupDetailScreen.kt",
+    "buttons": [
+      "The label shown in the model picker. Saved automatically when you tap elsewhere.",
+      "First-Token Timeout",
+      "Seconds to wait for the first token before falling back. Leave empty for the default (45s chat / 90s reasoning).",
+      "Default (45s chat / 90s reasoning)",
+      "Cancel"
+    ],
+    "texts": [
+      "model_group_detail_back",
+      "model_group_detail_name",
+      "model_group_detail_the_label_shown_in_the_model_picker_save",
+      "model_group_detail_routing_strategy",
+      "model_group_detail_first_token_timeout",
+      "model_group_detail_first_token_timeout_footer",
+      "model_group_detail_first_token_timeout_placeholder",
+      "model_group_detail_member_weights"
+    ]
+  },
+  {
+    "id": "modelgroups",
+    "route": "model_groups",
+    "title": "Models Minis X Ultra Can Call at Runtime",
+    "sourceFile": "ui/settings/ModelGroupsScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "model_groups_new_group",
+      "model_groups_no_model_groups",
+      "model_groups_groups_let_you_combine_models_for_fallba",
+      "agent_loop_models_groups",
+      "common_edit",
+      "common_delete",
+      "model_groups_model_groups",
+      "model_groups_group_name"
+    ]
+  },
+  {
+    "id": "mountdetail",
+    "route": "",
+    "title": "Edit Mount",
+    "sourceFile": "ui/settings/MountDetailScreen.kt",
+    "buttons": [
+      "Save",
+      "Cancel"
+    ],
+    "texts": [
+      "mount_detail_title",
+      "save",
+      "mount_add_name_label",
+      "mount_detail_name_invalid",
+      "mount_add_name_hint",
+      "mount_add_allow_writes",
+      "mount_add_allow_writes_desc",
+      "mount_detail_browse_files"
+    ]
+  },
+  {
+    "id": "mountedfolders",
+    "route": "mounted_folders",
+    "title": "No mounted folders",
+    "sourceFile": "ui/settings/MountedFoldersScreen.kt",
+    "buttons": [
+      "OK",
+      "Cancel"
+    ],
+    "texts": [
+      "mount_only_on_device_supported",
+      "settings_mount_external_folders",
+      "mount_folders_empty_title",
+      "mount_folders_empty_subtitle",
+      "delete",
+      "mount_folders_limit_reached",
+      "mount_add_failed",
+      "ok"
+    ]
+  },
+  {
+    "id": "multiagentsettings",
+    "route": "",
+    "title": "Main session model coordinates; teammates run via spawn_agent",
+    "sourceFile": "ui/settings/MultiAgentSettingsScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "settings_multi_agent",
+      "settings_multi_agent_section_dispatch",
+      "settings_multi_agent_footer_dispatch",
+      "settings_multi_agent_enable",
+      "settings_multi_agent_enable_subtitle",
+      "settings_multi_agent_max",
+      "settings_multi_agent_max_subtitle",
+      "settings_multi_agent_decrease"
+    ]
+  },
+  {
+    "id": "networksettings",
+    "route": "containsKey",
+    "title": "LLM Providers",
+    "sourceFile": "ui/settings/NetworkSettingsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "settings_section_llm_providers"
+    ]
+  },
+  {
+    "id": "newerdatabaseguidance",
+    "route": "",
+    "title": "Your data is from a newer version",
+    "sourceFile": "ui/NewerDatabaseGuidanceScreen.kt",
+    "buttons": [],
+    "texts": [
+      "newer_db_title",
+      "newer_db_body",
+      "newer_db_versions",
+      "newer_db_exit"
+    ]
+  },
+  {
+    "id": "offloadpermission",
+    "route": "",
+    "title": "Permissions",
+    "sourceFile": "ui/settings/OffloadPermissionScreen.kt",
+    "buttons": [
+      "Cancel",
+      "Install Shizuku",
+      "Open Manager App",
+      "Authorize Minis X Ultra"
+    ],
+    "texts": [
+      "perm_title",
+      "perm_reset_all",
+      "perm_section_config_tool",
+      "perm_minis_config_desc",
+      "perm_allow_minis_config",
+      "perm_privacy_global_title",
+      "perm_privacy_global_desc",
+      "perm_privacy_global_level"
+    ]
+  },
+  {
+    "id": "onboardingmodelselection",
+    "route": "",
+    "title": "Select Models",
+    "sourceFile": "ui/onboarding/OnboardingModelSelectionScreen.kt",
+    "buttons": [],
+    "texts": [
+      "onboarding_select_models_title",
+      "common_back",
+      "common_skip",
+      "onboarding_select_models_subtitle",
+      "onboarding_filter_models",
+      "onboarding_loading_models",
+      "onboarding_done_count"
+    ]
+  },
+  {
+    "id": "pluginmarket",
+    "route": "plugin_market",
+    "title": "Plugin market",
+    "sourceFile": "ui/settings/PluginMarketScreen.kt",
+    "buttons": [
+      "Cancel",
+      "Cancel",
+      "Save"
+    ],
+    "texts": [
+      "plugin_market_live",
+      "plugin_market_cached",
+      "plugin_market_title",
+      "plugin_market_section_online",
+      "plugin_market_footer_online",
+      "plugin_market_config_trust_note",
+      "plugin_market_loading",
+      "plugin_market_empty"
+    ]
+  },
+  {
+    "id": "profiles",
+    "route": "profiles",
+    "title": "Profiles",
+    "sourceFile": "ui/settings/ProfilesScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "profiles_title",
+      "settings_profiles_subtitle",
+      "profiles_empty",
+      "profiles_active_locked",
+      "profiles_tap_to_switch",
+      "delete",
+      "profiles_active_badge",
+      "profiles_new"
+    ]
+  },
+  {
+    "id": "providerdetail",
+    "route": "provider/{instanceId}",
+    "title": "Export",
+    "sourceFile": "ui/settings/ProviderDetailScreen.kt",
+    "buttons": [
+      "Save",
+      "Manual Bearer Token",
+      "Use a static bearer token instead of the OAuth sign-in flow. ",
+      "Save URL Settings",
+      "No key",
+      "Cancel"
+    ],
+    "texts": [
+      "provider_detail_export",
+      "provider_detail_label",
+      "common_save",
+      "add_provider_credential",
+      "provider_list_api_key",
+      "provider_detail_manual_bearer_token",
+      "provider_detail_use_a_static_bearer_token_instead_of_the",
+      "provider_detail_custom_api_base"
+    ]
+  },
+  {
+    "id": "providerlist",
+    "route": "providers",
+    "title": "Exported %1$d providers",
+    "sourceFile": "ui/settings/ProviderListScreen.kt",
+    "buttons": [
+      "Imported %1$d providers"
+    ],
+    "texts": [
+      "provider_transfer_export_success",
+      "provider_transfer_export_failed",
+      "provider_list_sync_all_success",
+      "provider_list_sync_partial",
+      "import_zip_extract_failed",
+      "import_zip_no_supported",
+      "import_zip_summary",
+      "provider_import_invalid"
+    ]
+  },
+  {
+    "id": "rclonedestinations",
+    "route": "",
+    "title": "Backup Destinations",
+    "sourceFile": "ui/settings/backup/RcloneDestinationsScreen.kt",
+    "buttons": [
+      "Saved “%1$s”",
+      "Saved Destinations",
+      "Connect &amp; Save",
+      "Cancel"
+    ],
+    "texts": [
+      "backup_dest_title",
+      "backup_dest_saved_confirm",
+      "backup_dest_phone",
+      "backup_dest_phone_footer",
+      "backup_dest_phone_none",
+      "backup_dest_phone_subtitle",
+      "backup_dest_saved",
+      "backup_dest_footer"
+    ]
+  },
+  {
+    "id": "restorebrowse",
+    "route": "restore_browse",
+    "title": "Download this backup?",
+    "sourceFile": "ui/settings/backup/RestoreBrowseScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "restore_browse_header",
+      "restore_browse_footer_empty",
+      "restore_browse_footer",
+      "backup_dest_loading",
+      "restore_browse_empty",
+      "restore_download_title",
+      "restore_download_note",
+      "restore_download_confirm"
+    ]
+  },
+  {
+    "id": "restoreservers",
+    "route": "restore_servers",
+    "title": "Restore from Server",
+    "sourceFile": "ui/settings/backup/RestoreServersScreen.kt",
+    "buttons": [],
+    "texts": [
+      "backup_server_title",
+      "backup_restore_servers_footer",
+      "backup_server_row",
+      "backup_dest_add_server"
+    ]
+  },
+  {
+    "id": "rootfsmanagement",
+    "route": "rootfs_management",
+    "title": "Rootfs Management",
+    "sourceFile": "ui/sandbox/RootfsManagementScreen.kt",
+    "buttons": [
+      "Actions",
+      "Reset: Delete everything\\nBackup: Save /root directory\\nRestore: Recover saved data",
+      "Reset",
+      "Cancel",
+      "Reset &amp; Backup"
+    ],
+    "texts": [
+      "rootfs_management_title",
+      "common_back",
+      "rootfs_status_section",
+      "rootfs_installed_label",
+      "rootfs_size_label",
+      "rootfs_path_label",
+      "rootfs_browse_section",
+      "rootfs_browse_files_label"
+    ]
+  },
+  {
+    "id": "scheduledtaskedit",
+    "route": "scheduled_tasks/edit?taskId={taskId}",
+    "title": "New scheduled task",
+    "sourceFile": "ui/scheduled/ScheduledTaskEditScreen.kt",
+    "buttons": [
+      "OK",
+      "Save"
+    ],
+    "texts": [
+      "scheduled_task_new",
+      "scheduled_task_edit",
+      "back",
+      "scheduled_task_run_now_starting",
+      "scheduled_task_run_now_starting_body",
+      "scheduled_task_run_now_dismiss",
+      "scheduled_task_run_now_started",
+      "scheduled_task_run_now_started_body"
+    ]
+  },
+  {
+    "id": "scheduledtaskruns",
+    "route": "scheduled_tasks/runs/{taskId}",
+    "title": "Run records",
+    "sourceFile": "ui/scheduled/ScheduledTaskRunsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "scheduled_task_runs_title",
+      "back",
+      "scheduled_task_runs_empty",
+      "scheduled_task_runs_open_session"
+    ]
+  },
+  {
+    "id": "scheduledtasks",
+    "route": "scheduled_tasks",
+    "title": "Automation",
+    "sourceFile": "ui/scheduled/ScheduledTasksScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "automation_title",
+      "back",
+      "scheduled_task_new",
+      "automation_rule_new",
+      "automation_tab_timers",
+      "automation_tab_rules",
+      "scheduled_tasks_empty",
+      "scheduled_task_delete_title"
+    ]
+  },
+  {
+    "id": "sessionlist",
+    "route": "sessions",
+    "title": "Delete conversation?",
+    "sourceFile": "ui/sessions/SessionListScreen.kt",
+    "buttons": [
+      "Search",
+      "Save",
+      "Cancel",
+      "Save"
+    ],
+    "texts": [
+      "time_just_now",
+      "time_minutes_ago",
+      "time_hours_ago",
+      "time_yesterday",
+      "app_name",
+      "sessionlist_settings",
+      "sessionlist_search_action",
+      "sessionlist_scheduled_tasks"
+    ]
+  },
+  {
+    "id": "sessionstoragedetail",
+    "route": "session_storage/{sessionId}",
+    "title": "Storage",
+    "sourceFile": "ui/settings/StorageManagementScreen.kt",
+    "buttons": [
+      "Clear Session Files",
+      "Cancel"
+    ],
+    "texts": [
+      "storage_title",
+      "storage_section_overview",
+      "storage_overview_shell",
+      "storage_scanning",
+      "storage_overview_database",
+      "storage_overview_sessions",
+      "storage_section_sessions",
+      "storage_no_sessions"
+    ]
+  },
+  {
+    "id": "settings",
+    "route": "settings",
+    "title": "Settings",
+    "sourceFile": "ui/settings/SettingsScreen.kt",
+    "buttons": [
+      "Token Usage",
+      "Track API usage across providers",
+      "Lifecycle Hooks",
+      "Run sandbox scripts on session start / response / end"
+    ],
+    "texts": [
+      "settings_title",
+      "settings_section_llm_providers",
+      "settings_section_llm_providers_footer",
+      "model_connection_title",
+      "settings_token_usage",
+      "settings_token_usage_subtitle",
+      "settings_section_appearance",
+      "settings_appearance_subtitle"
+    ]
+  },
+  {
+    "id": "shadowvoicedetail",
+    "route": "voice_service/{instanceId}",
+    "title": "Source",
+    "sourceFile": "ui/settings/ShadowVoiceDetailScreen.kt",
+    "buttons": [],
+    "texts": [
+      "voice_service_source",
+      "voice_service_credential_from",
+      "voice_service_endpoint",
+      "voice_service_speech_to_text",
+      "voice_service_text_to_speech",
+      "voice_service_no_audio_models",
+      "voice_service_show_in_voice_services",
+      "voice_service_shared_credential_note"
+    ]
+  },
+  {
+    "id": "sharedfolderdetail",
+    "route": "",
+    "title": "Folder Details",
+    "sourceFile": "ui/settings/SharedFolderDetailScreen.kt",
+    "buttons": [],
+    "texts": [
+      "shared_folder_detail_title",
+      "shared_folder_browse_files",
+      "mount_badge_rw",
+      "mount_badge_readonly"
+    ]
+  },
+  {
+    "id": "sharedfolders",
+    "route": "shared_folders",
+    "title": "Shared Folders",
+    "sourceFile": "ui/settings/SharedFoldersScreen.kt",
+    "buttons": [],
+    "texts": [
+      "shared_folders_title",
+      "shared_folders_info_banner",
+      "mount_badge_rw",
+      "mount_badge_readonly",
+      "shared_folder_name_shared",
+      "shared_folder_name_skills"
+    ]
+  },
+  {
+    "id": "shizukupermission",
+    "route": "",
+    "title": "Shizuku",
+    "sourceFile": "ui/settings/ShizukuPermissionScreen.kt",
+    "buttons": [
+      "Next Step",
+      "Install Shizuku",
+      "RikkaApps · opens the GitHub releases page",
+      "Install AXManager",
+      "Axeron · opens the GitHub releases page",
+      "Install Sui"
+    ],
+    "texts": [
+      "shizuku_title",
+      "shizuku_status_header",
+      "shizuku_status_footer",
+      "shizuku_ready_subtitle_sui",
+      "shizuku_ready_subtitle",
+      "shizuku_actions_header",
+      "shizuku_install_footer",
+      "shizuku_install_btn"
+    ]
+  },
+  {
+    "id": "skilldetail",
+    "route": "skill/{skillId}",
+    "title": "Skills",
+    "sourceFile": "ui/settings/SkillsManagementScreen.kt",
+    "buttons": [
+      "Tap + to import a SKILL.md, .zip, or .skill file, or browse Minis X Ultra Skills.",
+      "Cancel",
+      "Choose File",
+      "Save"
+    ],
+    "texts": [
+      "skill_title",
+      "filebrowser_sort_by",
+      "filebrowser_sort_name",
+      "filebrowser_sort_modified",
+      "filebrowser_sort_ascending",
+      "filebrowser_sort_descending",
+      "skill_add",
+      "skills_search_placeholder"
+    ]
+  },
+  {
+    "id": "skillfileviewer",
+    "route": "",
+    "title": "Skills",
+    "sourceFile": "ui/settings/SkillsManagementScreen.kt",
+    "buttons": [
+      "Tap + to import a SKILL.md, .zip, or .skill file, or browse Minis X Ultra Skills.",
+      "Cancel",
+      "Choose File",
+      "Save"
+    ],
+    "texts": [
+      "skill_title",
+      "filebrowser_sort_by",
+      "filebrowser_sort_name",
+      "filebrowser_sort_modified",
+      "filebrowser_sort_ascending",
+      "filebrowser_sort_descending",
+      "skill_add",
+      "skills_search_placeholder"
+    ]
+  },
+  {
+    "id": "skillsmanagement",
+    "route": "",
+    "title": "Skills",
+    "sourceFile": "ui/settings/SkillsManagementScreen.kt",
+    "buttons": [
+      "Tap + to import a SKILL.md, .zip, or .skill file, or browse Minis X Ultra Skills.",
+      "Cancel",
+      "Choose File",
+      "Save"
+    ],
+    "texts": [
+      "skill_title",
+      "filebrowser_sort_by",
+      "filebrowser_sort_name",
+      "filebrowser_sort_modified",
+      "filebrowser_sort_ascending",
+      "filebrowser_sort_descending",
+      "skill_add",
+      "skills_search_placeholder"
+    ]
+  },
+  {
+    "id": "soulprompteditor",
+    "route": "",
+    "title": "Couldn\\'t save",
+    "sourceFile": "ui/settings/SoulPromptEditorScreen.kt",
+    "buttons": [
+      "Couldn\\'t save",
+      "Save",
+      "Cancel, Keep Editing",
+      "OK",
+      "Cancel"
+    ],
+    "texts": [
+      "soul_save_error_title",
+      "soul_save",
+      "soul_body_placeholder",
+      "soul_restore_default",
+      "soul_prompt_delete",
+      "soul_discard_confirm_title",
+      "soul_discard_confirm_body",
+      "soul_discard_confirm"
+    ]
+  },
+  {
+    "id": "soulsettings",
+    "route": "",
+    "title": "Soul",
+    "sourceFile": "ui/settings/SoulSettingsScreen.kt",
+    "buttons": [
+      "Imported %1$s",
+      "Cancel",
+      "OK",
+      "Couldn\\'t save"
+    ],
+    "texts": [
+      "soul_icon_error_unreadable",
+      "soul_icon_error_too_large",
+      "soul_prompt_import_bad_type",
+      "soul_prompt_import_empty",
+      "soul_prompt_import_too_large",
+      "soul_prompt_import_unreadable",
+      "soul_prompt_import_ok",
+      "soul_settings_title"
+    ]
+  },
+  {
+    "id": "startupfailure",
+    "route": "",
+    "title": "Minis couldn\\'t start",
+    "sourceFile": "ui/StartupFailureScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "startup_failure_title",
+      "startup_failure_body",
+      "startup_failure_reason_unknown",
+      "startup_failure_restart",
+      "startup_failure_copied",
+      "startup_failure_copy",
+      "startup_failure_clear_data",
+      "startup_failure_clear_title"
+    ]
+  },
+  {
+    "id": "storagemanagement",
+    "route": "",
+    "title": "Storage",
+    "sourceFile": "ui/settings/StorageManagementScreen.kt",
+    "buttons": [
+      "Clear Session Files",
+      "Cancel"
+    ],
+    "texts": [
+      "storage_title",
+      "storage_section_overview",
+      "storage_overview_shell",
+      "storage_scanning",
+      "storage_overview_database",
+      "storage_overview_sessions",
+      "storage_section_sessions",
+      "storage_no_sessions"
+    ]
+  },
+  {
+    "id": "subagentpresets",
+    "route": "subagent_presets",
+    "title": "Sub-agent presets",
+    "sourceFile": "ui/settings/SubAgentPresetsScreen.kt",
+    "buttons": [
+      "Save",
+      "Cancel"
+    ],
+    "texts": [
+      "subagent_presets_title",
+      "subagent_presets_header",
+      "subagent_presets_footer",
+      "subagent_presets_scope_write",
+      "subagent_presets_scope_readonly",
+      "subagent_presets_kind_label",
+      "subagent_presets_scope_label",
+      "ma_role_desc_label"
+    ]
+  },
+  {
+    "id": "supermission",
+    "route": "",
+    "title": "Host su",
+    "sourceFile": "ui/settings/SuPermissionScreen.kt",
+    "buttons": [
+      "Recheck binary",
+      "Test su -c id",
+      "uid 0"
+    ],
+    "texts": [
+      "host_su_title",
+      "host_su_status_header",
+      "host_su_status_footer",
+      "host_su_found",
+      "host_su_not_found",
+      "host_su_not_found_sub",
+      "host_su_badge_found",
+      "host_su_badge_missing"
+    ]
+  },
+  {
+    "id": "terminal",
+    "route": "terminal?initCommand={initCommand}&sessionId={sessionId}",
+    "title": "Minis X Ultra Shell",
+    "sourceFile": "ui/terminal/TerminalScreen.kt",
+    "buttons": [],
+    "texts": [
+      "common_close",
+      "terminal_title",
+      "terminal_clear"
+    ]
+  },
+  {
+    "id": "toollimitssettings",
+    "route": "",
+    "title": "Tool limits",
+    "sourceFile": "ui/settings/ToolLimitsSettingsScreen.kt",
+    "buttons": [
+      "Context Saver",
+      "Folds tool output older than the last few results into one-line placeholders once a request gets large. Nothing is deleted - a folded result keeps its spill file path or says to re-run the tool.",
+      "Off",
+      "Aggressive",
+      "Balanced"
+    ],
+    "texts": [
+      "tool_limits_title",
+      "execution_resources",
+      "execution_resources_help",
+      "execution_auto",
+      "execution_heavy",
+      "execution_queue",
+      "execution_idle_help",
+      "execution_idle_count"
+    ]
+  },
+  {
+    "id": "translate",
+    "route": "translate",
+    "title": "Translate text",
+    "sourceFile": "ui/settings/TranslateScreen.kt",
+    "buttons": [],
+    "texts": [
+      "translate_pad_title",
+      "translate_footer",
+      "translate_set_in_defaults",
+      "translate_using",
+      "translate_source",
+      "translate_target",
+      "translate_working",
+      "translate_run"
+    ]
+  },
+  {
+    "id": "translationsettings",
+    "route": "",
+    "title": "Translate",
+    "sourceFile": "ui/settings/TranslationSettingsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "settings_translate",
+      "translate_settings_section",
+      "translate_settings_enabled",
+      "translate_settings_enabled_sub",
+      "translate_target",
+      "translate_pick_model",
+      "translate_no_model",
+      "cd_selected"
+    ]
+  },
+  {
+    "id": "usagestats",
+    "route": "usage_stats",
+    "title": "Usage",
+    "sourceFile": "ui/settings/UsageStatsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "usage_title",
+      "usage_section_total",
+      "usage_chart_title",
+      "usage_section_models",
+      "usage_label_total_input",
+      "usage_label_output",
+      "usage_summary_cache_hit",
+      "usage_label_cache_read"
+    ]
+  },
+  {
+    "id": "webpreviewfullscreen",
+    "route": "",
+    "title": "More",
+    "sourceFile": "ui/preview/WebPreviewFullscreenScreen.kt",
+    "buttons": [
+      "Exit fullscreen"
+    ],
+    "texts": [
+      "webpreview_more",
+      "webapp_action_exit_fullscreen",
+      "webpreview_stop",
+      "webpreview_reload",
+      "webpreview_open_external",
+      "webpreview_close"
+    ]
+  },
+  {
+    "id": "websearchsettings",
+    "route": "",
+    "title": "Web search",
+    "sourceFile": "ui/settings/WebSearchSettingsScreen.kt",
+    "buttons": [],
+    "texts": [
+      "settings_web_search",
+      "web_search_tool_section",
+      "web_search_tool_section_footer",
+      "web_search_tool_enabled",
+      "web_search_tool_enabled_sub",
+      "web_search_engine_header",
+      "web_search_engine_footer",
+      "web_search_no_key_needed"
+    ]
+  }
+]

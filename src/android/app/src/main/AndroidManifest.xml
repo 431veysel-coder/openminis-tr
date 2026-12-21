@@ -737,6 +737,18 @@
         </provider>
 
 
+        <!-- [T-privilege-automation] Re-apply runtime permissions after boot via Shizuku
+             (security.privilegeAutomation, default ON; never deletes data). -->
+        <receiver
+            android:name=".admin.PrivilegeBootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- [T-privilege-automation] Device Owner target. Provisioned ONLY by an
              explicit user-confirmed minis-privilege owner command with its confirm flag
              (dpm set-device-owner). Never auto-assigned, never wipes data

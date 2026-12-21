@@ -3485,4 +3485,11 @@
     <string name="canvas_history">Istoric</string>
     <string name="canvas_history_empty">Încă nicio modificare</string>
     <string name="canvas_export_zip">Exportă ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">Hartă aplicație</string>
+    <string name="canvas_hands_free">Mâini libere</string>
+    <string name="canvas_preview">Previzualizare</string>
+    <string name="canvas_apply">Aplică (necesită build)</string>
+    <string name="canvas_preview_only">Doar previzualizare — neaplicat</string>
 </resources>
