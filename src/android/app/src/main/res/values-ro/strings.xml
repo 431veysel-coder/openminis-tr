@@ -3462,4 +3462,22 @@
     <string name="canvas_clear">Șterge tot</string>
     <string name="canvas_snapshot">Instantaneu</string>
     <string name="canvas_console_errors">%1$d erori de consolă</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Fișiere</string>
+    <string name="canvas_viewport">Vizualizare: %1$s</string>
+    <string name="canvas_viewport_fit">Potrivit</string>
+    <string name="canvas_viewport_phone">Telefon</string>
+    <string name="canvas_viewport_tablet">Tabletă</string>
+    <string name="canvas_viewport_desktop">Desktop</string>
+    <string name="canvas_template">Șablon</string>
+    <string name="canvas_tpl_blank">Gol</string>
+    <string name="canvas_tpl_landing">Pagină de start</string>
+    <string name="canvas_tpl_portfolio">Portofoliu</string>
+    <string name="canvas_tpl_app">Ecran aplicație</string>
+    <string name="canvas_network_blocked">Rețeaua externă blocată — atingeți pentru a permite</string>
+    <string name="canvas_restore_checkpoint">Restaurează punctul de control</string>
+    <string name="canvas_busy">Se modifică…</string>
+    <string name="canvas_file_preview">Previzualizare</string>
+    <string name="canvas_file_edit">Cere agentului să editeze acest fișier</string>
 </resources>

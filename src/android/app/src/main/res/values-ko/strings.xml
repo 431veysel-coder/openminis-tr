@@ -3457,4 +3457,22 @@
     <string name="canvas_clear">모두 지우기</string>
     <string name="canvas_snapshot">스냅샷</string>
     <string name="canvas_console_errors">콘솔 오류 %1$d개</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">파일</string>
+    <string name="canvas_viewport">보기: %1$s</string>
+    <string name="canvas_viewport_fit">화면 맞춤</string>
+    <string name="canvas_viewport_phone">휴대폰</string>
+    <string name="canvas_viewport_tablet">태블릿</string>
+    <string name="canvas_viewport_desktop">데스크톱</string>
+    <string name="canvas_template">템플릿</string>
+    <string name="canvas_tpl_blank">빈 화면</string>
+    <string name="canvas_tpl_landing">랜딩</string>
+    <string name="canvas_tpl_portfolio">포트폴리오</string>
+    <string name="canvas_tpl_app">앱 화면</string>
+    <string name="canvas_network_blocked">외부 네트워크 차단됨 — 탭하여 허용</string>
+    <string name="canvas_restore_checkpoint">체크포인트 복원</string>
+    <string name="canvas_busy">변경 중…</string>
+    <string name="canvas_file_preview">미리보기</string>
+    <string name="canvas_file_edit">에이전트에게 이 파일 편집 요청</string>
 </resources>

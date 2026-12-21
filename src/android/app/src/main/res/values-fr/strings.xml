@@ -3458,4 +3458,22 @@
     <string name="canvas_clear">Tout effacer</string>
     <string name="canvas_snapshot">Capture</string>
     <string name="canvas_console_errors">%1$d erreurs de console</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Fichiers</string>
+    <string name="canvas_viewport">Affichage : %1$s</string>
+    <string name="canvas_viewport_fit">Ajuster</string>
+    <string name="canvas_viewport_phone">Téléphone</string>
+    <string name="canvas_viewport_tablet">Tablette</string>
+    <string name="canvas_viewport_desktop">Bureau</string>
+    <string name="canvas_template">Modèle</string>
+    <string name="canvas_tpl_blank">Vierge</string>
+    <string name="canvas_tpl_landing">Page d\'accueil</string>
+    <string name="canvas_tpl_portfolio">Portfolio</string>
+    <string name="canvas_tpl_app">Écran d\'appli</string>
+    <string name="canvas_network_blocked">Réseau externe bloqué — touchez pour autoriser</string>
+    <string name="canvas_restore_checkpoint">Restaurer le point de contrôle</string>
+    <string name="canvas_busy">Modification…</string>
+    <string name="canvas_file_preview">Aperçu</string>
+    <string name="canvas_file_edit">Demander à l\'agent de modifier ce fichier</string>
 </resources>

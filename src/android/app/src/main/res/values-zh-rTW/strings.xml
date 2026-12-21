@@ -3455,4 +3455,22 @@
     <string name="canvas_clear">全部清除</string>
     <string name="canvas_snapshot">快照</string>
     <string name="canvas_console_errors">%1$d 個主控台錯誤</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">檔案</string>
+    <string name="canvas_viewport">檢視: %1$s</string>
+    <string name="canvas_viewport_fit">符合螢幕</string>
+    <string name="canvas_viewport_phone">手機</string>
+    <string name="canvas_viewport_tablet">平板</string>
+    <string name="canvas_viewport_desktop">桌面</string>
+    <string name="canvas_template">範本</string>
+    <string name="canvas_tpl_blank">空白</string>
+    <string name="canvas_tpl_landing">著陸頁</string>
+    <string name="canvas_tpl_portfolio">作品集</string>
+    <string name="canvas_tpl_app">應用程式畫面</string>
+    <string name="canvas_network_blocked">外部網路已封鎖 — 點一下即可允許</string>
+    <string name="canvas_restore_checkpoint">還原檢查點</string>
+    <string name="canvas_busy">正在變更…</string>
+    <string name="canvas_file_preview">預覽</string>
+    <string name="canvas_file_edit">請代理編輯此檔案</string>
 </resources>

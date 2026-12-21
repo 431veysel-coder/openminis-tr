@@ -3463,4 +3463,22 @@
     <string name="canvas_clear">Hapus semua</string>
     <string name="canvas_snapshot">Tangkapan</string>
     <string name="canvas_console_errors">%1$d kesalahan konsol</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Berkas</string>
+    <string name="canvas_viewport">Tampilan: %1$s</string>
+    <string name="canvas_viewport_fit">Sesuai</string>
+    <string name="canvas_viewport_phone">Ponsel</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Desktop</string>
+    <string name="canvas_template">Templat</string>
+    <string name="canvas_tpl_blank">Kosong</string>
+    <string name="canvas_tpl_landing">Halaman awal</string>
+    <string name="canvas_tpl_portfolio">Portofolio</string>
+    <string name="canvas_tpl_app">Layar aplikasi</string>
+    <string name="canvas_network_blocked">Jaringan eksternal diblokir — ketuk untuk izinkan</string>
+    <string name="canvas_restore_checkpoint">Pulihkan checkpoint</string>
+    <string name="canvas_busy">Mengubah…</string>
+    <string name="canvas_file_preview">Pratinjau</string>
+    <string name="canvas_file_edit">Minta agen mengedit berkas ini</string>
 </resources>

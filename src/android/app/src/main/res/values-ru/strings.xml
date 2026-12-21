@@ -3466,4 +3466,22 @@
     <string name="canvas_clear">Очистить всё</string>
     <string name="canvas_snapshot">Снимок</string>
     <string name="canvas_console_errors">%1$d ошибок консоли</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Файлы</string>
+    <string name="canvas_viewport">Вид: %1$s</string>
+    <string name="canvas_viewport_fit">По экрану</string>
+    <string name="canvas_viewport_phone">Телефон</string>
+    <string name="canvas_viewport_tablet">Планшет</string>
+    <string name="canvas_viewport_desktop">Компьютер</string>
+    <string name="canvas_template">Шаблон</string>
+    <string name="canvas_tpl_blank">Пусто</string>
+    <string name="canvas_tpl_landing">Лендинг</string>
+    <string name="canvas_tpl_portfolio">Портфолио</string>
+    <string name="canvas_tpl_app">Экран приложения</string>
+    <string name="canvas_network_blocked">Внешняя сеть заблокирована — нажмите, чтобы разрешить</string>
+    <string name="canvas_restore_checkpoint">Восстановить контрольную точку</string>
+    <string name="canvas_busy">Изменение…</string>
+    <string name="canvas_file_preview">Предпросмотр</string>
+    <string name="canvas_file_edit">Попросить агента отредактировать файл</string>
 </resources>

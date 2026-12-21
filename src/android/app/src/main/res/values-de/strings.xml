@@ -3304,4 +3304,22 @@
     <string name="canvas_clear">Alles löschen</string>
     <string name="canvas_snapshot">Schnappschuss</string>
     <string name="canvas_console_errors">%1$d Konsolenfehler</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">Dateien</string>
+    <string name="canvas_viewport">Ansicht: %1$s</string>
+    <string name="canvas_viewport_fit">Passt</string>
+    <string name="canvas_viewport_phone">Telefon</string>
+    <string name="canvas_viewport_tablet">Tablet</string>
+    <string name="canvas_viewport_desktop">Desktop</string>
+    <string name="canvas_template">Vorlage</string>
+    <string name="canvas_tpl_blank">Leer</string>
+    <string name="canvas_tpl_landing">Startseite</string>
+    <string name="canvas_tpl_portfolio">Portfolio</string>
+    <string name="canvas_tpl_app">App-Bildschirm</string>
+    <string name="canvas_network_blocked">Externe Netzwerkverbindung blockiert – zum Zulassen tippen</string>
+    <string name="canvas_restore_checkpoint">Checkpoint wiederherstellen</string>
+    <string name="canvas_busy">Ändert…</string>
+    <string name="canvas_file_preview">Vorschau</string>
+    <string name="canvas_file_edit">Agent bitten, diese Datei zu bearbeiten</string>
 </resources>

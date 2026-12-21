@@ -3087,4 +3087,22 @@
     <string name="canvas_clear">全部清除</string>
     <string name="canvas_snapshot">快照</string>
     <string name="canvas_console_errors">%1$d 个控制台错误</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">文件</string>
+    <string name="canvas_viewport">视口: %1$s</string>
+    <string name="canvas_viewport_fit">适应</string>
+    <string name="canvas_viewport_phone">手机</string>
+    <string name="canvas_viewport_tablet">平板</string>
+    <string name="canvas_viewport_desktop">桌面</string>
+    <string name="canvas_template">模板</string>
+    <string name="canvas_tpl_blank">空白</string>
+    <string name="canvas_tpl_landing">落地页</string>
+    <string name="canvas_tpl_portfolio">作品集</string>
+    <string name="canvas_tpl_app">应用界面</string>
+    <string name="canvas_network_blocked">外部网络已阻止 — 点按以允许</string>
+    <string name="canvas_restore_checkpoint">恢复检查点</string>
+    <string name="canvas_busy">正在更改…</string>
+    <string name="canvas_file_preview">预览</string>
+    <string name="canvas_file_edit">请智能体编辑此文件</string>
 </resources>

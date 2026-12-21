@@ -7,6 +7,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -90,6 +93,7 @@ fun CanvasScreen(
     sessionId: String,
     onSendPrompt: (String) -> Unit,
     onClose: () -> Unit,
+    busy: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -114,6 +118,7 @@ fun CanvasScreen(
             }
             entryFile = f
         }
+        hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir)
     }
 
     val gate = remember { CanvasRefreshGate() }
@@ -137,6 +142,12 @@ fun CanvasScreen(
     var lastHeard by remember { mutableStateOf("") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var consoleErrors by remember { mutableIntStateOf(0) }
+    var viewport by remember { mutableStateOf(CanvasViewport.FIT) }
+    var allowNetwork by remember { mutableStateOf(false) }
+    var templateKind by remember { mutableStateOf(CanvasTemplates.Kind.BLANK) }
+    var showFiles by remember { mutableStateOf(false) }
+    var showTemplates by remember { mutableStateOf(false) }
+    var hasCheckpoint by remember { mutableStateOf(false) }
 
     /** [T-live-canvas] Gönderim öncesi geri dönüş noktası: anotasyon listesi + giriş dosyası. */
     fun writeCheckpoint() {
@@ -167,6 +178,31 @@ fun CanvasScreen(
         }
     }
 
+    fun projectDir(): File {
+        val root = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
+        return File(workspaceDir, root)
+    }
+
+    fun applyTemplate(kind: CanvasTemplates.Kind) {
+        templateKind = kind
+        val f = entryFile
+        if (f != null) {
+            runCatching {
+                f.parentFile?.mkdirs()
+                f.writeText(CanvasTemplates.html(kind))
+            }
+            reloadKey++
+        }
+    }
+
+    fun restoreCheckpoint() {
+        val json = CanvasCheckpoint.loadAnnotations(workspaceDir)
+        if (json != null) controller.restore(json)
+        entryFile?.let { CanvasCheckpoint.restoreEntry(workspaceDir, it) }
+        reloadKey++
+        bump()
+    }
+
     fun sendToAgent(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
@@ -179,6 +215,7 @@ fun CanvasScreen(
             mode = controller.mode,
         )
         writeCheckpoint()
+        hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir)
         onSendPrompt(prompt)
         controller.clearAll()
         bump()
@@ -201,10 +238,16 @@ fun CanvasScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
 
+        val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+        val previewModifier =
+            if (viewport.widthDp <= 0 || viewport.widthDp >= screenWidthDp) Modifier.fillMaxSize()
+            else Modifier.fillMaxHeight().width(viewport.widthDp.dp)
+
         // 1) Live preview: local file in the session workspace.
         entryFile?.let { file ->
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = previewModifier,
                 factory = { ctx ->
                     WebView(ctx).apply {
                         settings.javaScriptEnabled = true
@@ -213,6 +256,21 @@ fun CanvasScreen(
                         settings.setSupportZoom(false)
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) = Unit
+
+                            // [T-live-canvas-v2] Dış ağ yalnız kullanıcı izniyle.
+                            override fun shouldInterceptRequest(
+                                view: WebView?,
+                                request: android.webkit.WebResourceRequest?,
+                            ): android.webkit.WebResourceResponse? {
+                                val u = request?.url?.toString().orEmpty()
+                                if (CanvasNetworkPolicy.shouldBlock(u, allowNetwork)) {
+                                    return android.webkit.WebResourceResponse(
+                                        "text/plain", "utf-8", 403, "Blocked",
+                                        emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)),
+                                    )
+                                }
+                                return null
+                            }
                         }
                         webChromeClient = object : android.webkit.WebChromeClient() {
                             override fun onConsoleMessage(msg: android.webkit.ConsoleMessage?): Boolean {
@@ -233,13 +291,14 @@ fun CanvasScreen(
                     }
                 },
             )
+            }
         }
 
         // 2) Drawing layer — only intercepts touches while a tool is active.
         if (drawing) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = previewModifier
                     .onSizeChanged { canvasSize = it }
                     .then(
                         if (controller.tool == CanvasTool.NOTE) {
@@ -297,6 +356,7 @@ fun CanvasScreen(
                 val all = controller.annotations + listOfNotNull(liveStroke)
                 drawAnnotations(all, size)
             }
+            }
         }
 
         // 3) Top strip: close, mode label, refresh.
@@ -322,6 +382,33 @@ fun CanvasScreen(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = { showFiles = true }) {
+                Text(stringResource(R.string.canvas_files), color = Color.White)
+            }
+            TextButton(onClick = { viewport = viewport.next() }) {
+                Text(
+                    text = stringResource(
+                        R.string.canvas_viewport,
+                        stringResource(
+                            when (viewport) {
+                                CanvasViewport.FIT -> R.string.canvas_viewport_fit
+                                CanvasViewport.PHONE -> R.string.canvas_viewport_phone
+                                CanvasViewport.TABLET -> R.string.canvas_viewport_tablet
+                                CanvasViewport.DESKTOP -> R.string.canvas_viewport_desktop
+                            }
+                        )
+                    ),
+                    color = Color.White,
+                )
+            }
+            TextButton(onClick = { showTemplates = true }) {
+                Text(stringResource(R.string.canvas_template), color = Color.White)
+            }
+            if (hasCheckpoint) {
+                TextButton(onClick = { restoreCheckpoint() }) {
+                    Text(stringResource(R.string.canvas_restore_checkpoint), color = Color(0xFF80CBC4))
+                }
+            }
             if (consoleErrors > 0) {
                 Text(
                     text = stringResource(R.string.canvas_console_errors, consoleErrors),
@@ -343,6 +430,34 @@ fun CanvasScreen(
                     tint = Color.White,
                 )
             }
+        }
+
+        // [T-live-canvas-v2] Dış ağ kapalıyken küçük uyarı şeridi (dokun → izin ver).
+        if (CanvasNetworkPolicy.shouldBlock("https://example.com", allowNetwork)) {
+            Text(
+                text = stringResource(R.string.canvas_network_blocked),
+                color = Color(0xFFFFD54F),
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 56.dp, start = 12.dp)
+                    .background(Color(0x88000000), RoundedCornerShape(8.dp))
+                    .clickable { allowNetwork = true; reloadKey++ }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+        // [T-live-canvas-v2] Ajan çalışırken üstte "değiştiriyor…" şeridi.
+        if (busy) {
+            Text(
+                text = stringResource(R.string.canvas_busy),
+                color = Color(0xFF90CAF9),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 56.dp)
+                    .background(Color(0xAA000000), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
         }
 
         // 4) Bottom cluster: mic + pen FAB (+ tool palette when open).
@@ -450,6 +565,52 @@ fun CanvasScreen(
                 }
             }
         }
+    }
+
+    // [T-live-canvas-v2] Dosya ağacı çekmecesi.
+    if (showFiles) {
+        CanvasFilesDialog(
+            projectDir = projectDir(),
+            projectRelative = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer",
+            onDismiss = { showFiles = false },
+            onEditRequest = { rel ->
+                val guest = CanvasPathGuard.guestPath(
+                    (CanvasPathGuard.projectRootOf(controller.entryRelative)?.let { "$it/$rel" }) ?: rel
+                ) ?: rel
+                sendToAgent("Edit $guest")
+            },
+        )
+    }
+
+    // [T-live-canvas-v2] Hazır şablon seçimi (giriş dosyasının üzerine yazar).
+    if (showTemplates) {
+        AlertDialog(
+            onDismissRequest = { showTemplates = false },
+            title = { Text(stringResource(R.string.canvas_template)) },
+            text = {
+                Column {
+                    for (k in CanvasTemplates.Kind.entries) {
+                        Text(
+                            text = stringResource(
+                                when (k) {
+                                    CanvasTemplates.Kind.BLANK -> R.string.canvas_tpl_blank
+                                    CanvasTemplates.Kind.LANDING -> R.string.canvas_tpl_landing
+                                    CanvasTemplates.Kind.PORTFOLIO -> R.string.canvas_tpl_portfolio
+                                    CanvasTemplates.Kind.APP_SCREEN -> R.string.canvas_tpl_app
+                                }
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showTemplates = false; applyTemplate(k) }
+                                .padding(vertical = 10.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTemplates = false }) { Text(stringResource(R.string.canvas_cancel)) }
+            },
+        )
     }
 
     // Note dialog (NOTE tool tap).

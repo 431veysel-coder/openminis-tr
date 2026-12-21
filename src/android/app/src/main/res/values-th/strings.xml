@@ -3458,4 +3458,22 @@
     <string name="canvas_clear">ล้างทั้งหมด</string>
     <string name="canvas_snapshot">ภาพหน้าจอ</string>
     <string name="canvas_console_errors">ข้อผิดพลาดคอนโซล %1$d รายการ</string>
+
+    <!-- [T-live-canvas-v2] Live canvas v2 -->
+    <string name="canvas_files">ไฟล์</string>
+    <string name="canvas_viewport">มุมมอง: %1$s</string>
+    <string name="canvas_viewport_fit">พอดี</string>
+    <string name="canvas_viewport_phone">โทรศัพท์</string>
+    <string name="canvas_viewport_tablet">แท็บเล็ต</string>
+    <string name="canvas_viewport_desktop">เดสก์ท็อป</string>
+    <string name="canvas_template">เทมเพลต</string>
+    <string name="canvas_tpl_blank">ว่าง</string>
+    <string name="canvas_tpl_landing">หน้าแลนดิ้ง</string>
+    <string name="canvas_tpl_portfolio">แฟ้มผลงาน</string>
+    <string name="canvas_tpl_app">หน้าจอแอป</string>
+    <string name="canvas_network_blocked">บล็อกเครือข่ายภายนอก — แตะเพื่ออนุญาต</string>
+    <string name="canvas_restore_checkpoint">คืนค่าเช็กพอยต์</string>
+    <string name="canvas_busy">กำลังแก้ไข…</string>
+    <string name="canvas_file_preview">ตัวอย่าง</string>
+    <string name="canvas_file_edit">ขอให้เอเจนต์แก้ไขไฟล์นี้</string>
 </resources>
