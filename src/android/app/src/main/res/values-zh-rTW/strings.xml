@@ -3473,4 +3473,9 @@
     <string name="canvas_busy">正在變更…</string>
     <string name="canvas_file_preview">預覽</string>
     <string name="canvas_file_edit">請代理編輯此檔案</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">歷史</string>
+    <string name="canvas_history_empty">尚無變更</string>
+    <string name="canvas_export_zip">匯出 ZIP</string>
 </resources>

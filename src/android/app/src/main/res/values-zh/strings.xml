@@ -3105,4 +3105,9 @@
     <string name="canvas_busy">正在更改…</string>
     <string name="canvas_file_preview">预览</string>
     <string name="canvas_file_edit">请智能体编辑此文件</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">历史</string>
+    <string name="canvas_history_empty">尚无更改</string>
+    <string name="canvas_export_zip">导出 ZIP</string>
 </resources>

@@ -3476,4 +3476,9 @@
     <string name="canvas_busy">Menukar…</string>
     <string name="canvas_file_preview">Pratonton</string>
     <string name="canvas_file_edit">Minta ejen menyunting fail ini</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">Sejarah</string>
+    <string name="canvas_history_empty">Belum ada perubahan</string>
+    <string name="canvas_export_zip">Eksport ZIP</string>
 </resources>

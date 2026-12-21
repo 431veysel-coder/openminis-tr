@@ -3476,4 +3476,9 @@
     <string name="canvas_busy">Değiştiriliyor…</string>
     <string name="canvas_file_preview">Önizleme</string>
     <string name="canvas_file_edit">Ajanın bu dosyayı düzenlemesini iste</string>
+
+    <!-- [T-live-canvas-v2] history + export -->
+    <string name="canvas_history">Geçmiş</string>
+    <string name="canvas_history_empty">Henüz değişiklik yok</string>
+    <string name="canvas_export_zip">ZIP dışa aktar</string>
 </resources>

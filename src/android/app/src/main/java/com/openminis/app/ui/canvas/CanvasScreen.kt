@@ -8,6 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -99,6 +101,8 @@ fun CanvasScreen(
     val scope = rememberCoroutineScope()
     val workspaceDir = remember(sessionId) { SessionWorkspace.hostDir(context.filesDir, sessionId, "workspace") }
     val controller = remember(sessionId) { CanvasController() }
+    // [T-live-canvas-v2] Oturum tercihleri (.canvas/prefs.json): viewport + kalem katmanı varsayılanı.
+    val prefs0 = remember(sessionId) { CanvasPrefs.load(workspaceDir) }
 
     // Recompose driver: controller is plain Kotlin (JVM-testable), this tick is
     // bumped after every mutation.
@@ -134,7 +138,7 @@ fun CanvasScreen(
         }
     }
 
-    var drawing by remember { mutableStateOf(false) }
+    var drawing by remember { mutableStateOf(prefs0.penLayerDefault) }
     var liveStroke by remember { mutableStateOf<CanvasAnnotation?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var noteAt by remember { mutableStateOf<CanvasPoint?>(null) }
@@ -143,11 +147,13 @@ fun CanvasScreen(
     var lastHeard by remember { mutableStateOf("") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var consoleErrors by remember { mutableIntStateOf(0) }
-    var viewport by remember { mutableStateOf(CanvasViewport.FIT) }
+    var viewport by remember { mutableStateOf(prefs0.viewport) }
     var allowNetwork by remember { mutableStateOf(false) }
     var templateKind by remember { mutableStateOf(CanvasTemplates.Kind.BLANK) }
     var showFiles by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+    var devPort by remember { mutableStateOf<Int?>(null) }
 
     /** [T-live-canvas] Gönderim öncesi geri dönüş noktası: anotasyon listesi + giriş dosyası. */
     fun writeCheckpoint() {
@@ -216,8 +222,10 @@ fun CanvasScreen(
         )
         writeCheckpoint()
         hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir)
+        // [T-live-canvas-v2] Değişiklik geçmişi satırı: dosya + zaman + istem.
+        CanvasChangeHistory.append(workspaceDir, CanvasChange(controller.entryRelative, System.currentTimeMillis(), trimmed))
         onSendPrompt(prompt)
-        controller.clearAll()
+        if (prefs0.clearDrawingsOnSend) controller.clearAll()
         bump()
     }
 
@@ -230,6 +238,12 @@ fun CanvasScreen(
             CanvasLocalCommand.SAVE -> reloadKey = reloadKey // files are already on disk; nothing to flush
             CanvasLocalCommand.NONE -> sendToAgent(text)
         }
+    }
+
+    // [T-live-canvas-v2] Yerel dev-server varsa file:// yerine onu göster.
+    LaunchedEffect(reloadKey, controller.entryRelative) {
+        val root = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
+        devPort = CanvasDevServer.detect(File(workspaceDir, root))
     }
 
     BackHandler(enabled = true) {
@@ -285,9 +299,10 @@ fun CanvasScreen(
                     }
                 },
                 update = { wv ->
-                    if (wv.tag != reloadKey || wv.url != "file://${file.absolutePath}") {
+                    val target = devPort?.let { CanvasDevServer.url(it) } ?: "file://${file.absolutePath}"
+                    if (wv.tag != reloadKey || wv.url != target) {
                         wv.tag = reloadKey
-                        wv.loadUrl("file://${file.absolutePath}")
+                        wv.loadUrl(target)
                     }
                 },
             )
@@ -382,6 +397,16 @@ fun CanvasScreen(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = { showHistory = true }) {
+                Text(stringResource(R.string.canvas_history), color = Color.White)
+            }
+            TextButton(onClick = {
+                val root = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
+                CanvasZipExport.export(workspaceDir, root)
+                lastHeard = ""
+            }) {
+                Text(stringResource(R.string.canvas_export_zip), color = Color.White)
+            }
             TextButton(onClick = { showFiles = true }) {
                 Text(stringResource(R.string.canvas_files), color = Color.White)
             }
@@ -565,6 +590,32 @@ fun CanvasScreen(
                 }
             }
         }
+    }
+
+    // [T-live-canvas-v2] Değişiklik geçmişi (dosya + zaman + istem).
+    if (showHistory) {
+        val rows = remember(showHistory) { CanvasChangeHistory.read(workspaceDir, 50) }
+        AlertDialog(
+            onDismissRequest = { showHistory = false },
+            title = { Text(stringResource(R.string.canvas_history)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (rows.isEmpty()) {
+                        Text(stringResource(R.string.canvas_history_empty))
+                    }
+                    for (r in rows) {
+                        Text(
+                            text = r.file + " · " + r.prompt.replace("\n", " ").take(120),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHistory = false }) { Text(stringResource(R.string.canvas_close)) }
+            },
+        )
     }
 
     // [T-live-canvas-v2] Dosya ağacı çekmecesi.
