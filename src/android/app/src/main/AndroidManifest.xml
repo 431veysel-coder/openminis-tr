@@ -738,9 +738,9 @@
 
 
         <!-- [T-privilege-automation] Device Owner target. Provisioned ONLY by an
-             explicit user-confirmed `minis-privilege owner --confirm`
+             explicit user-confirmed minis-privilege owner command with its confirm flag
              (dpm set-device-owner). Never auto-assigned, never wipes data
-             (see res/xml/device_admin.xml — watch-login + force-lock only). -->
+             (see res/xml/device_admin.xml: watch-login + force-lock only). -->
         <receiver
             android:name=".admin.MinisDeviceAdminReceiver"
             android:description="@string/app_name"
