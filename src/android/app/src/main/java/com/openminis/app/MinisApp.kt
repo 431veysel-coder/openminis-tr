@@ -476,6 +476,8 @@ class MinisApp : Application(), ImageLoaderFactory {
         com.openminis.app.config.ConfigRegistry.init(
             this, providerRepository, envVarRepository, chatRepository,
         )
+        // [T-claude-cli-mimicry-opt-in] Default-OFF gate for the Claude CLI fingerprint.
+        com.openminis.app.auth.ClaudeCliMimicryGate.init(this)
 
         // Initialize models.dev registry (loads from bundled asset, refreshes in background)
         ModelsDevApi.init(this)

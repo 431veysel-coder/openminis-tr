@@ -1,28 +1,34 @@
-# Minis X Ultra（openminis-tr 分支）
+# Minis X Ultra (openminis-tr dalı)
 
-**Minis X Ultra** 是本仓库的 Android 应用：Agent 加 Ubuntu 24.04 PRoot 沙箱，带 Linux 工具链、主机 `su` 直通和 POSIX 共享存储挂载。包名独立，可以和官方 OpenMinis **并排安装**。
+**Minis X Ultra** bu depodaki Android uygulamasıdır: Ajan + Ubuntu 24.04 PRoot sandbox,
+Linux araç zinciri, host `su` köprüsü ve POSIX paylaşımlı depolama bağları.
+Paket adı bağımsızdır; resmi OpenMinis ile **yan yana kurulabilir**.
 
-启动器名称是 **Minis X Ultra**，`applicationId` 为 `com.openminis.xultra`（与原始 `com.openminis.linux` 可并排安装）。当前版本见 `app/build.gradle.kts` 的 `minisBaseVersionName` / `versionCode`。
+Başlatıcı adı **Minis X Ultra**, `applicationId` **`com.openminis.xultra`**
+(orijinal `com.openminis.linux` ile aynı cihazda yan yana kurulabilir). Güncel sürüm
+`app/build.gradle.kts` içindeki `minisBaseVersionName` / `versionCode` değerindedir.
 
-滚动 APK：GitHub Releases 标签 `android-latest`，文件名 `minis-x-ultra-com.openminis.xultra.apk`。关于页 / 检查更新走 fork `431veysel-coder/openminis-tr`；滚动包用 release body 里的 `versionCode` / `versionName`（以及 APK `updated_at`）判断是否比本机新。
+Rolling APK: GitHub Releases etiketi `android-latest`, dosya adı
+`minis-x-ultra-com.openminis.xultra.apk`. Hakkında / güncelleme kontrolü
+`431veysel-coder/openminis-tr` fork'unu kullanır.
 
-正式发行包：[Releases `1.36.24-linux`](https://github.com/tall-1997/OpenMinis-Linux/releases/tag/1.36.24-linux)。1.36.24：手机时区变化时同步客户机 `/etc/localtime`，不再只改正在运行的 shell 的 `TZ`。完整变更记录见 [Releases](https://github.com/tall-1997/OpenMinis-Linux/releases)。
+Kararlı sürüm paketi: [Releases `1.36.24-linux`](https://github.com/tall-1997/OpenMinis-Linux/releases/tag/1.36.24-linux).
 
-## 沙箱当服务器
+## Sandbox'ı sunucu olarak kullanmak
 
-客户机里可以直接驱动主机：
+Guest içinden host doğrudan sürülebilir:
 
 ```
-minis-toast 备份完成
+minis-toast  yedekleme tamam
 minis-clipboard get
-minis-clipboard set --text 'hello'
-minis-open https://example.com            # 无 TTY 也走应用内预览
-minis-open --system https://example.com   # 系统浏览器
+minis-clipboard set --text 'merhaba'
+minis-open https://example.com            # TTY yoksa da uygulama içi önizleme
+minis-open --system https://example.com   # sistem tarayıcısı
 minis-firewall status
-minis-firewall set wifi-only              # 可选 --strict（整进程绑 Wi-Fi，含 LLM）
-minis-firewall log                        # 沙箱 http_proxy 记 CONNECT，无 VpnService
-minis-firewall cut                        # 一键切断沙箱出站
-minis-notify post --title 完成 --body ok --action-label 重试 --action-command /var/minis/hooks/retry.sh
+minis-firewall set wifi-only              # isteğe bağlı --strict (tüm süreç Wi-Fi'ye bağlanır, LLM dahil)
+minis-firewall log                        # sandbox http_proxy CONNECT kaydı; VpnService yok
+minis-firewall cut                        # sandbox çıkışını tek komutla kes
+minis-notify post --title Tamam --body ok --action-label Yeniden --action-command /var/minis/hooks/retry.sh
 minis-on-event register battery_low /var/minis/hooks/pause.sh
 minis-doze status
 minis-doze request
@@ -33,94 +39,108 @@ cat /run/minis-netlog.jsonl
 cat /run/minis-proc.json
 ```
 
-任务完成通知上的「重试 / 备份 / 清理」会在对应会话沙箱执行预设命令（上次 shell、打包 workspace、清 `/tmp`）。
+Görev tamamlandı bildirimindeki "Yeniden dene / Yedekle / Temizle" düğmeleri ilgili
+oturumun sandbox'ında hazır komutu çalıştırır (son shell, workspace paketleme, `/tmp` temizliği).
 
-## 客户机系统
+## Guest işletim sistemi
 
-Android 客户机是 Canonical **Ubuntu 24.04 (noble) arm64** 的 `ubuntu-base`，跑在 **PRoot** 里（不是 KVM，也不依赖内核 user namespace 的 chroot）。
+Android guest, Canonical **Ubuntu 24.04 (noble) arm64** `ubuntu-base` imajıdır ve
+**PRoot** içinde çalışır (KVM değil, çekirdek user namespace ya da chroot da değil).
 
 | | |
 |---|---|
-| libc | glibc（`aarch64-linux-gnu`） |
-| shell | GNU bash（`/bin/bash`；`/bin/sh` 是 dash） |
-| 软件包 | `apt-get` / `apt`。`yum`/`dnf` 只是 apt 的兼容包装，不是 RPM |
-| 架构 | arm64。软件源走 **ports.ubuntu.com**，不是 archive.ubuntu.com |
-| init | 无。ubuntu-base 在 PRoot 下没有 systemd |
+| libc | glibc (`aarch64-linux-gnu`) |
+| shell | GNU bash (`/bin/bash`; `/bin/sh` dash'tır) |
+| paketler | `apt-get` / `apt`. `yum`/`dnf` yalnızca apt sarmalayıcısıdır, RPM değil |
+| mimari | arm64. Depo **ports.ubuntu.com**, archive.ubuntu.com değil |
+| init | yok. ubuntu-base PRoot altında systemd'siz çalışır |
 
-PRoot 会在客户机里**假装** uid 0。那不是主机 root。主机 root 只来自 `su` / `android-su` 卸载通道（Magisk / KernelSU）。
+PRoot guest içinde **sahte** uid 0 gösterir; bu host root değildir. Host root yalnızca
+`su` / `android-su` köprüsünden (Magisk / KernelSU, yoksa Shizuku) gelir.
 
-本仓库没有 iOS 工程。Ubuntu 客户机只用于 Android。
+Bu depoda iOS projesi yoktur. Ubuntu guest yalnızca Android içindir.
 
-## 工具链
+## Araç zinciri
 
 ```
 apt-get update && apt-get install -y python3
 minis-dev-setup              # bash, gcc, python3, git, ffmpeg, openjdk-21, gradle, golang-go
-minis-android-sdk-setup      # aarch64 aapt2 + platforms 36/35 + CMake 3.31.6 (fallback 3.22.1) + NDK r29 (29.0.14206865)
+minis-android-sdk-setup      # aarch64 aapt2 + platforms 36/35 + CMake 3.31.6 (yedek 3.22.1) + NDK r29 (29.0.14206865)
 yum install python3          # → apt-get install -y python3
 ```
 
-`aapt2` / `zipalign` / `adb` 以 **aarch64** 静态二进制打进 APK（AOSP，来自 lzhiyong/android-sdk-tools 35.0.2），解压到 `/opt/android-sdk`。
-`sdkmanager`（Google cmdline-tools 12.0，Java）也捆绑了——精简到 sdkmanager 的 classpath（约 20MB，丢掉 lint/R8/kotlin-compiler）。它跑在 aarch64 OpenJDK 上，**只用来拉** `platforms;android-36` 和 `platforms;android-35`。CMake 默认 3.31.6（失败则 3.22.1）。NDK 只装 r29（`29.0.14206865`，lzhiyong/termux-ndk 的 `android-ndk-r29-aarch64.tar.xz`）。已有 r28 会留下，但不算安装成功，失败也不回退 r28。不要用 sdkmanager 装 Google 的 linux x86_64 宿主包。
+`aapt2` / `zipalign` / `adb` APK'ya **aarch64** statik ikili olarak konur (AOSP,
+lzhiyong/android-sdk-tools 35.0.2) ve `/opt/android-sdk` altına açılır. `sdkmanager`
+(Google cmdline-tools 12.0, Java) da paketlenir — sdkmanager classpath'ine indirgenmiştir (~20 MB; lint/R8/kotlin-compiler yok).
 
-**严禁**在客户机里安装 Google 的 linux build-tools / cmake / ndk：那是 x86_64，会把 aapt2 覆盖成无法执行的 ELF，或留下不能跑的 clang。完整镜像清单见内置技能 `android-sdk-mirrors`。
+**Yasak:** guest içine Google'ın linux build-tools / cmake / ndk paketlerini kurmak.
+Onlar x86_64'dir; aapt2'yi çalışmayan bir ELF ile ezer ya da eksik ikili bırakır.
 
-客户机继承 Android 的 `TMPDIR`（应用 cache 目录）时，dpkg/apt 会解包失败。PRoot 启动时把 `TMPDIR`/`TMP`/`TEMP` 钉成 `/tmp`；`minis-dev-setup` 会先修破损依赖并安装 `ca-certificates`。
+Guest Android'in `TMPDIR`'ini (uygulama cache dizini) devralırsa dpkg/apt açılımı bozulur.
+PRoot başlarken `TMPDIR`/`TMP`/`TEMP` değerlerini `/tmp` olarak sabitler.
 
-可选：把完整 SDK bind-mount 到 `/var/minis/mounts/android-sdk`。
+İsteğe bağlı: tam SDK'yı `/var/minis/mounts/android-sdk` altına bind-mount edin.
 
-## 多智能体
+## Çok ajanlı sistem
 
-设置 → Agent Runtime → **多智能体**（深链 `minis://settings/multi-agent`）：
+Ayarlar → Agent Runtime → **Çok ajanlı** (derin bağlantı `minis://settings/multi-agent`):
 
-- 主会话模型是**任务协调者**：拆解、分派、验收、汇总，而不是独自做完所有活。
-- 工具是 `run_subagent`。同一回合里多条独立调用会并行，上限 1–8（默认 3），并与「团队模型」池的勾选数量联动。
-- 有依赖的阶段必须验收通过后再进入下一阶段。
-- 子代理看不到主会话，prompt 必须自包含；子代理禁止再开子代理。
-- 团队模型留空则沿用主会话模型；否则在池中轮询，也可在调用里指定。
-- 会话菜单 **计划讨论**：打开后每条用户消息先走「主会话提案 → 团队模型独立立场、共享全文、最多 3 轮同意/反驳（可用工具）→ 主会话合成」；用户自行判断方案。关掉开关后才自动实现。
+- Ana oturum modeli **görev koordinatörü**dür: böler, dağıtır, kabul eder, özetler — tüm işi tek başına yapmaz.
+- Araç `run_subagent`'tır. Aynı turda birden çok bağımsız çağrı paralel çalışır; üst sınır 1–8 (varsayılan 3) ve "ekip modeli" havuzundan seçilen sayıyla bağlantılıdır.
+- Bağımlı aşamalar önceki aşama kabul edilmeden başlamaz.
+- Alt ajanlar ana oturumu göremez; prompt kendi kendine yeterli olmalıdır; alt ajanlar yeni alt ajan açamaz.
+- Ekip modeli boşsa ana oturum modeli kullanılır; doluysa havuzda sırayla döner, çağrıda tekil model de seçilebilir.
+- Oturum menüsü **Plan tartışması**: açıkken her kullanıcı mesajı önce "ana oturum önerisi → ekip modeli bağımsız duruş, tam metin paylaşımı, en fazla 3 tur uzlaşma" akışından geçer.
 
-## 与官方 OpenMinis 共存
+## Resmi OpenMinis ile birlikte yaşama
 
-| | 官方 | 本分支 |
+| | Resmi | Bu dal |
 |---|---|---|
 | `applicationId` | `com.openminis.app` | `com.openminis.linux` |
-| 启动器名称 | Minis | Minis Ultra |
-| 抽象套接字 | `native-offload` | `native-offload-linux-<pid>`（每进程独立，分身/多用户不再抢名） |
+| Başlatıcı adı | Minis | Minis Ultra |
+| Soyut soket | `native-offload` | `native-offload-linux-<pid>` (süreç başına ayrı ad) |
 | Debug JSON-RPC | `127.0.0.1:5321` | `127.0.0.1:5322` |
-| 客户机 | Alpine musl | Ubuntu 24.04 glibc |
-| Rootfs 目录 | `files/alpine-rootfs` | `files/ubuntu-rootfs` |
+| Guest | Alpine musl | Ubuntu 24.04 glibc |
+| Rootfs dizini | `files/alpine-rootfs` | `files/ubuntu-rootfs` |
 
-首次启动会解压 Ubuntu 并删除残留的 `alpine-rootfs`。重建资源：
+İlk açılışta Ubuntu açılır ve artık kalan `alpine-rootfs` silinir. Varlıkları yeniden üretmek için:
 
 ```
 ./scripts/prepare_android_sandbox.sh
 ```
 
-## 主机 `su`（可与 Shizuku 共存）
+## Host `su` (Shizuku ile birlikte çalışır)
 
-优先 Magisk / KernelSU。若没有 `su` 或 Magisk 拒绝提权，同一条命令会在 binder 就绪时经 Shizuku 重试。设置 → 权限里，**Host su** 卡片就在 Shizuku 旁边。
+Önce Magisk / KernelSU denenir. `su` yoksa ya da Magisk reddederse aynı komut binder
+hazır olduğunda Shizuku üzerinden yeniden denenir. Ayarlar → İzinler → Shizuku'yu yetkilendirin.
 
 ```
 su -c id
 android-su status
 ```
 
-深链：`minis://settings/host-su`。
+Derin bağlantı: `minis://settings/host-su`.
 
-## 共享存储
+## Paylaşımlı depolama
 
-SAF 目录绑定在 `/var/minis/mounts/<name>/`。若有「所有文件访问」：`/sdcard`、`/storage/emulated/0`、`/var/minis/mounts/sdcard`。
+SAF dizinleri `/var/minis/mounts/<ad>/` altına bağlanır. "Tüm dosyalara erişim" varsa:
+`/sdcard`, `/storage/emulated/0`, `/var/minis/mounts/sdcard`.
 
-系统「文件」App 里还能看到一个 **Minis Ultra** 存储根：`memory/`（全局记忆：SOUL.md、LEARNED.md、人格卡）和 `skills/` 只读，`shared/` 可读写（`skills/`、`shared/`、`mcp-servers/` 会绑定进沙箱共享给所有会话）。存储根根目录本身不可新建子目录。
+Sistem "Dosyalar" uygulamasında ayrıca bir **Minis Ultra** depolama kökü görünür:
+`memory/` (genel bellek: SOUL.md, LEARNED.md, kişilik kartları) ve `skills/`.
 
-## 为何首次编译可能缺 Go / rclone.aar
+## İlk derlemede Go / rclone.aar neden eksik olabilir
 
-`src/android/app/libs/rclone.aar` 是 gomobile 产物（约 15MB），已 gitignore，**不是**编译 APK 的硬依赖。
+`src/android/app/libs/rclone.aar` gomobile çıktısıdır (~15 MB), `.gitignore` içindedir ve
+APK derlemesinin **zorunlu** bağımlılığı değildir.
 
-- 没有 AAR 时，Gradle 会编译 `src/rcloneStub`，APK 能打出来；SMB/WebDAV/SFTP/S3/FTP 备份会在 RPC 时返回 501 说明。
-- 只有要完整远程备份时，才需要主机 Go 1.26+（云端钉 1.26.8）与 gomobile，然后运行 `./deps/build_rclone_android.sh`，把 AAR 放到 `src/android/app/libs/rclone.aar`。
-- 客户机里 `minis-dev-setup` 会装 `golang-go`，方便在沙箱里重建绑定，但首次从 Windows/macOS 编译 APK 不必装 Go。
+- AAR yoksa Gradle `src/rcloneStub` kaynağını derler, APK üretilir; SMB/WebDAV/SFTP/S3/FTP
+  uzak yedeklemeleri RPC çağrısında **HTTP 501** ve açıklayıcı bir mesaj döner. Yani bu
+  durumda "yedek alındı" **sanılmamalıdır**; Ayarlar → Yedekleme ekranı bunu açıkça yazmalıdır.
+- Tam uzak yedekleme için host'ta Go 1.26+ (bulutta sabit 1.26.8) ve gomobile gerekir;
+  ardından `./deps/build_rclone_android.sh` çalıştırılıp AAR üretilir.
+- Guest içinde `minis-dev-setup` `golang-go` kurar; sandbox'ta bağlamayı yeniden üretmek mümkündür,
+  ancak Windows/macOS'tan ilk APK derlemesi için Go şart değildir.
 
 ## `minis` CLI
 
@@ -130,20 +150,40 @@ Sandbox'a gömülü akıllı CLI (`/usr/local/bin/minis`, paket `/usr/local/lib/
 - Akıllı: `history`, `alias`, `palette`, `completion`, `lang`, `voice`
 - Otomasyon/AI: `script`, `recipe`, `record`/`replay`, `cron` (+ `cron sync` AlarmManager), `watch`, `ask`, `do`, `explain`, `suggest`, `learn`
 - IaC: `init`/`plan`/`apply`/`drift`/`synthesize` (`minis.yaml` + `.env` + `--set`)
-- Gözlem/TUI: `logs` (+ `--tui`), `metrics` (+ OTLP export), `profile`, `debug`, `top`, `files`, `agents --watch`, `status`
+- Gözlem/TUI: `logs` (+ `--tui`), `metrics` (+ OTLP dışa aktarma), `profile`, `debug`, `top`, `files`, `agents --watch`, `status`
 - Uzak/ekosistem: `mcp`, `pkg`, `sessions`, `ssh`, `tunnel`, `fleet`, `run-q`, `ci`, `release`, `sync`, `raw`
 
-Her çalıştırma politika + denetim + metrik katmanından geçer; `minis help <komut> --examples` örnek ve sık hataları gösterir.
-Test: `bash scripts/minis_cli_selftest.sh`.
+Her çalıştırma politika + denetim + metrik katmanlarından geçer; `minis help <komut> --examples`
+örnek ve sık yapılan hataları gösterir. Test: `bash scripts/minis_cli_selftest.sh`.
 
 ## `minis-*` araç seti
 
-`/usr/local/lib/minis_tools` (36 araç, `minis-tools --list`):
+`/usr/local/lib/minis_tools` (**37 araç**, `minis-tools --list`):
 
 - Ortam: `minis-snapshot`, `minis-lock`, `minis-fs-policy`, `minis-netprofile`, `minis-enclave`, `minis-apt-cache`, `minis-health`, `minis-ws`
-- Canlı ekran: `minis-live-screen` (+ uygulama tarafı `LiveScreenConfig`/`LiveScreenMetrics`, `live_screen action=config`, `/run/minis-host-status.json` içinde `stream`/`live_screen` blokları)
+- Canlı ekran: `minis-live-screen` (+ uygulama tarafı `LiveScreenConfig`/`LiveScreenMetrics`, `live_screen action=config`, `/run/minis-host-status.json`)
 - Roller: `minis-role-market`, `minis-team`, `minis-role`, `minis-role-league`, `minis-collab`, `minis-chain`
-- Güvenlik: `minis-root`, `minis-audit`, `minis-permissions`, `minis-security`, `minis-cve`, `minis-privacy`, `minis-parental`, `minis-org-policy`
+- Güvenlik: `minis-root`, `minis-audit`, `minis-permissions`, `minis-security`, `minis-cve`, `minis-privacy`, `minis-parental`, `minis-org-policy`, `minis-privilege`
 - Uygulama: `minis-skillify`, `minis-screen-rec`, `minis-screens`, `minis-vpn`, `minis-netmon`, `minis-profile-auto`, `minis-macro`, `minis-flow`, `minis-template`, `minis-sensors`, `minis-browser-bridge`, `minis-backup`, `minis-a11y-audit`
 
-Test: `bash scripts/minis_tools_selftest.sh` (97 kontrol).
+Test: `bash scripts/minis_tools_selftest.sh`.
+
+> Not: `assets/default_mount/usr/local/bin/minis-*` altındaki ~600 baytlık dosyalar stub değildir;
+> hepsi `minis_tools.cli <araç>` dispatcher'ına yönelen ince sarmalayıcılardır (python3 gerekir).
+
+## Yetki otomasyonu — `minis-privilege`
+
+`minis-privilege` device-wide yetkileri tek çatı altında toplar:
+
+```
+minis-privilege status                    # backend'ler: device_owner / shizuku / termux_api / accessibility / su
+minis-privilege toggle on|off             # otomasyonu aç/kapat
+minis-privilege prefer device_owner|termux_api
+minis-privilege grant [--dry-run]         # runtime izinlerini aktif backend ile ver
+minis-privilege owner [--confirm]         # Device Owner ataması (dpm set-device-owner) — veri SİLMEZ
+minis-privilege wireless read|show        # kablosuz hata ayıklama eşleştirme kodu
+minis-privilege boot                      # yeniden başlatma sonrası kayıtlı izinleri yeniden uygula
+```
+
+Varsayılan backend Device Owner'dır; erişilemezse Termux:API'ye (veya Shizuku'ya) düşer.
+`owner` komutu `--confirm` olmadan hiçbir şey çalıştırmaz ve `wipeData()` çağırmaz.

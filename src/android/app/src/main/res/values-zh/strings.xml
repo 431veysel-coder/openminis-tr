@@ -3065,4 +3065,26 @@
     <string name="export_md_model">模型</string>
     <string name="export_md_exported_at">导出时间</string>
     <string name="export_body_truncated">…（正文过长，已截断；完整内容保留在设备上的会话里）</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">画布</string>
+    <string name="canvas_title">实时画布</string>
+    <string name="canvas_close">关闭</string>
+    <string name="canvas_refresh">刷新</string>
+    <string name="canvas_pen">画笔</string>
+    <string name="canvas_mic">语音指令</string>
+    <string name="canvas_send">发送</string>
+    <string name="canvas_note_title">备注</string>
+    <string name="canvas_add">添加</string>
+    <string name="canvas_cancel">取消</string>
+    <string name="canvas_tool_pen">画笔</string>
+    <string name="canvas_tool_highlighter">高亮笔</string>
+    <string name="canvas_tool_arrow">箭头</string>
+    <string name="canvas_tool_rect">矩形</string>
+    <string name="canvas_tool_note">备注</string>
+    <string name="canvas_undo">撤销</string>
+    <string name="canvas_redo">重做</string>
+    <string name="canvas_clear">全部清除</string>
+    <string name="canvas_snapshot">快照</string>
+    <string name="canvas_console_errors">%1$d 个控制台错误</string>
 </resources>

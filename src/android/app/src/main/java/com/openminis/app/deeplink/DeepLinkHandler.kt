@@ -107,10 +107,17 @@ sealed class DeepLinkAction {
         val title: String,
     ) : DeepLinkAction()
 
+    /** [T-live-canvas] `minis://canvas[?session=<id>]` — Canlı Tuval'i aç. */
+    data class OpenCanvas(val sessionId: String?) : DeepLinkAction()
+
     data object Unknown : DeepLinkAction()
 }
 
 object DeepLinkHandler {
+    /** [T-live-canvas] `minis://canvas[?session=<id>]` — oturum yoksa açık oturumda açılır. */
+    fun parseCanvasLink(session: String?): DeepLinkAction =
+        DeepLinkAction.OpenCanvas(session?.trim()?.takeIf { it.isNotEmpty() })
+
     fun parse(uri: Uri?): DeepLinkAction {
         if (uri == null || uri.scheme != "minis") return DeepLinkAction.Unknown
         val host = uri.host ?: return DeepLinkAction.Unknown
@@ -137,6 +144,8 @@ object DeepLinkHandler {
                 "camera_chat" -> DeepLinkAction.NewCameraChat
                 else -> DeepLinkAction.Unknown
             }
+            // [T-live-canvas] minis://canvas  ·  minis://canvas?session=<id>
+            "canvas" -> parseCanvasLink(uri.getQueryParameter("session"))
             "settings" -> parseSettingsPath(uri)
             "session" -> {
                 // minis://session/<sessionId>                → OpenSession

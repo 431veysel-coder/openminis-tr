@@ -3443,4 +3443,26 @@
     <string name="export_md_model">Model</string>
     <string name="export_md_exported_at">Wyeksportowano</string>
     <string name="export_body_truncated">…(treść zbyt długa, skrócona; pełna treść pozostaje w sesji na urządzeniu)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">Płótno</string>
+    <string name="canvas_title">Płótno na żywo</string>
+    <string name="canvas_close">Zamknij</string>
+    <string name="canvas_refresh">Odśwież</string>
+    <string name="canvas_pen">Pióro</string>
+    <string name="canvas_mic">Polecenie głosowe</string>
+    <string name="canvas_send">Wyślij</string>
+    <string name="canvas_note_title">Notatka</string>
+    <string name="canvas_add">Dodaj</string>
+    <string name="canvas_cancel">Anuluj</string>
+    <string name="canvas_tool_pen">Pióro</string>
+    <string name="canvas_tool_highlighter">Zakreślacz</string>
+    <string name="canvas_tool_arrow">Strzałka</string>
+    <string name="canvas_tool_rect">Prostokąt</string>
+    <string name="canvas_tool_note">Notatka</string>
+    <string name="canvas_undo">Cofnij</string>
+    <string name="canvas_redo">Ponów</string>
+    <string name="canvas_clear">Wyczyść wszystko</string>
+    <string name="canvas_snapshot">Zrzut</string>
+    <string name="canvas_console_errors">%1$d błędów konsoli</string>
 </resources>

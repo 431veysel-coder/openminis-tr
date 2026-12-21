@@ -19,6 +19,7 @@ import com.openminis.app.data.repository.MemoryRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.data.repository.SkillRepository
 import com.openminis.app.ui.browser.BrowserSheet
+import com.openminis.app.ui.canvas.CanvasHost
 import com.openminis.app.ui.components.MinisAlertDialog
 
 /**
@@ -446,4 +447,7 @@ internal fun ChatSheetsHost(
             )
         }
     }
+    // [T-live-canvas] Full-screen Live Canvas host (no-op unless requested).
+    CanvasHost(viewModel = viewModel, sessionId = sessionId)
+
 }

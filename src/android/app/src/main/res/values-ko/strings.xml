@@ -3435,4 +3435,26 @@
     <string name="export_md_model">모델</string>
     <string name="export_md_exported_at">내보낸 시각</string>
     <string name="export_body_truncated">…(본문이 너무 길어 잘렸습니다. 전체 내용은 기기의 세션에 남아 있습니다)</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">캔버스</string>
+    <string name="canvas_title">라이브 캔버스</string>
+    <string name="canvas_close">닫기</string>
+    <string name="canvas_refresh">새로고침</string>
+    <string name="canvas_pen">펜</string>
+    <string name="canvas_mic">음성 명령</string>
+    <string name="canvas_send">보내기</string>
+    <string name="canvas_note_title">메모</string>
+    <string name="canvas_add">추가</string>
+    <string name="canvas_cancel">취소</string>
+    <string name="canvas_tool_pen">펜</string>
+    <string name="canvas_tool_highlighter">형광펜</string>
+    <string name="canvas_tool_arrow">화살표</string>
+    <string name="canvas_tool_rect">사각형</string>
+    <string name="canvas_tool_note">메모</string>
+    <string name="canvas_undo">실행 취소</string>
+    <string name="canvas_redo">다시 실행</string>
+    <string name="canvas_clear">모두 지우기</string>
+    <string name="canvas_snapshot">스냅샷</string>
+    <string name="canvas_console_errors">콘솔 오류 %1$d개</string>
 </resources>

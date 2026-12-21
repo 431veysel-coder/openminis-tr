@@ -48,6 +48,20 @@ object DeepLinkCoordinator {
      */
     data class HtmlPreview(val sessionId: String, val resourcePath: String, val title: String)
 
+    // [T-live-canvas] minis://canvas — boş string "açık olan oturum" demek.
+    private val _pendingCanvasSession = MutableStateFlow<String?>(null)
+    val pendingCanvasSession: StateFlow<String?> = _pendingCanvasSession.asStateFlow()
+
+    fun setPendingCanvasSession(sessionId: String) {
+        _pendingCanvasSession.value = sessionId
+    }
+
+    fun consumePendingCanvasSession(): String? {
+        val current = _pendingCanvasSession.value ?: return null
+        _pendingCanvasSession.value = null
+        return current
+    }
+
     private val _pendingHtmlPreview = MutableStateFlow<HtmlPreview?>(null)
     val pendingHtmlPreview: StateFlow<HtmlPreview?> = _pendingHtmlPreview.asStateFlow()
 

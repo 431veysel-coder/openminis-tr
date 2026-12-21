@@ -1,0 +1,60 @@
+package com.openminis.app.ui.canvas
+
+/**
+ * [T-live-canvas] Tuvaldeki sesli komut + çizimleri, sohbetin normal kullanıcı
+ * mesajına dönüştürür. YENİ bir LLM çağrı yolu açmaz: metin `ChatViewModel`
+ * gönderim yoluna gider.
+ *
+ * İstem, ajanın dosyayı bulması için proje kökünü, giriş dosyasını ve
+ * işaretlerin yüzde koordinatlarını tek bir blokta taşır.
+ */
+object CanvasPromptBuilder {
+
+    /** Yerel komutlara dönüşmeyen talepler için ajan istemi. */
+    fun build(
+        transcript: String,
+        annotations: List<CanvasAnnotation>,
+        projectRelative: String,
+        entryRelative: String,
+        mode: CanvasMode,
+    ): String {
+        val sb = StringBuilder()
+        val text = transcript.trim()
+        if (text.isNotEmpty()) sb.append(text)
+        sb.append("\n\n")
+        sb.append("[live canvas] mode=").append(mode.name.lowercase())
+        sb.append(" project=/var/minis/workspace/").append(projectRelative)
+        sb.append(" entry=/var/minis/workspace/").append(entryRelative)
+        if (annotations.isEmpty()) {
+            sb.append("\n(no annotations)")
+        } else {
+            sb.append("\nannotations (").append(annotations.size).append(", % of the visible canvas):\n")
+            for (line in CanvasAnnotationCodec.toAgentLines(annotations)) {
+                sb.append("  ").append(line).append('\n')
+            }
+            sb.append("Edit the project files for what the marks point at. Leave unrelated parts untouched.")
+        }
+        return sb.toString().trim()
+    }
+
+    /**
+     * Yeni proje için boş tasarım şablonu. `designer/` yoksa yazılır; var olan
+     * dosyanın üzerine `CanvasScreen` yazmaz (exists() kontrolü oradadır).
+     */
+    fun templateHtml(title: String): String {
+        val safe = title.replace("<", "&lt;").replace(">", "&gt;")
+        val sb = StringBuilder()
+        sb.append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
+        sb.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+        sb.append("<title>").append(safe).append("</title>\n")
+        sb.append("<style>\n:root { color-scheme: dark; }\n")
+        sb.append("html, body { margin: 0; height: 100%; background: #0b0f14; color: #e6edf3; ")
+        sb.append("font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }\n")
+        sb.append("main { height: 100%; display: grid; place-items: center; gap: 8px; text-align: center; }\n")
+        sb.append("h1 { font-size: 22px; font-weight: 600; margin: 0; }\n")
+        sb.append("p { margin: 0; opacity: .7; font-size: 14px; }\n</style>\n</head>\n<body>\n")
+        sb.append("<main>\n<h1>Live canvas</h1>\n<p>Draw on the screen or speak to change this page.</p>\n")
+        sb.append("</main>\n</body>\n</html>\n")
+        return sb.toString()
+    }
+}

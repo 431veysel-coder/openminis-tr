@@ -196,6 +196,12 @@ jobs:
       # into the guest default mount (what a client actually spawns). Drift
       # between them means a bridge nobody tested is the one clients run, so
       # the gate runs the suite and then diffs the generated copies.
+      - name: minis-tools behaviour tests (privilege / policy)
+        run: python3 scripts/test_minis_tools_behavior.py
+
+      - name: Risk policy parity (single source)
+        run: python3 scripts/ci/check_risk_policy_parity.py
+
       - name: MCP stdio bridge (tests + asset sync)
         run: |
           python3 scripts/mcp/test_minis_mcp_stdio.py

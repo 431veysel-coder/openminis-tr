@@ -9,23 +9,25 @@ from . import core as C
 
 ROLES = ("admin", "operator", "viewer")
 
-DEFAULT_POLICY = {
-    "version": 1,
-    "default": "allow",
-    "deny": [
-        {"match": r"(^|\s)rm\s+-[a-zA-Z]*[rf][a-zA-Z]*\s+/(\s|$)", "reason": "root filesystem delete"},
-        {"match": r"mkfs\.|dd\s+if=.*of=/dev/", "reason": "raw disk write"},
-        {"match": r":\(\)\s*\{\s*:\|:&\s*\};:", "reason": "fork bomb"},
-        {"match": r">\s*/dev/(sd|mmcblk|block)/", "reason": "block device write"},
-    ],
-    "require_approval": [
-        {"match": r"(^|\s)(rm|rmdir|shred)\s", "reason": "file deletion"},
-        {"match": r"android-(shizuku-cli|su)|(^|\s)su(\s|$)|su_exec", "reason": "privileged host command"},
-        {"match": r"(^|\s)(apt-get|apt|pip|npm)\s+(install|remove|purge|upgrade)", "reason": "package change"},
-        {"match": r"(^|\s)(kill|pkill|killall)\s", "reason": "process termination"},
-        {"match": r"minis\s+(fleet\s+exec|raw\s+deploy|apply\s+--force)", "reason": "fleet/cloud mutation"},
-    ],
-    "rbac": {
+import json as _json
+
+_RULES_FILE = Path(__file__).with_name("risk_rules.json")
+
+
+def _load_default_policy() -> dict:
+    """Tek veri kaynağı: risk_rules.json (T-risk-rules-single-source).
+
+    Eski sürümlerde bu tablo policy.py içine gömülüydü; artık kurallar
+    JSON'da yaşar ve Kotlin SecurityGateImpl ile ayrışma CI'da
+    scripts/ci/check_risk_policy_parity.py + RiskRulesParityTest ile denetlenir.
+    """
+    try:
+        data = _json.loads(_RULES_FILE.read_text(encoding="utf-8"))
+        base = {"version": data.get("version", 1), "default": "allow",
+                "deny": data.get("deny", []), "require_approval": data.get("require_approval", [])}
+    except Exception:
+        base = {"version": 1, "default": "allow", "deny": [], "require_approval": []}
+    base["rbac"] = {
         "admin": {"allow": [".*"], "deny": []},
         "operator": {
             "allow": [".*"],
@@ -37,9 +39,11 @@ DEFAULT_POLICY = {
                       r"(ls|cat|echo|pwd|whoami|date|uname|df|free|uptime)\b"],
             "deny": [r".*"],
         },
-    },
-}
+    }
+    return base
 
+
+DEFAULT_POLICY = _load_default_policy()
 
 def policy_path() -> Path:
     return C.subdir("policy") / "policy.json"

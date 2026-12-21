@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-privilege-automation] Deliberately minimal device-admin policy set.
+     No wipe-data, no reset-password, no force-factory-reset. Device Owner
+     assignment happens only after the user confirms the owner command's confirm flag. -->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+        <watch-login />
+        <force-lock />
+    </uses-policies>
+</device-admin>

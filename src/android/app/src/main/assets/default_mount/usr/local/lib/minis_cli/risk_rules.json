@@ -1,0 +1,82 @@
+{
+  "_comment": "TEK VERİ KAYNAĞI — komut risk kuralları. minis_cli/policy.py bu dosyayı okur (DEFAULT_POLICY). parity korpusu, CLI kararları ile Kotlin SecurityGateImpl.classifyRisk arasındaki uyumu CI'da denetler (scripts/ci/check_risk_policy_parity.py + RiskRulesParityTest.kt). Yeni kural buraya eklenir; policy.py'ye gömülü regex yazılmaz.",
+  "version": 1,
+  "deny": [
+    {
+      "match": "(^|\\s)rm\\s+-[a-zA-Z]*[rf][a-zA-Z]*\\s+/(\\s|$)",
+      "reason": "root filesystem delete"
+    },
+    {
+      "match": "mkfs\\.|dd\\s+if=.*of=/dev/",
+      "reason": "raw disk write"
+    },
+    {
+      "match": ":\\(\\)\\s*\\{\\s*:\\|:&\\s*\\};:",
+      "reason": "fork bomb"
+    },
+    {
+      "match": ">\\s*/dev/(sd|mmcblk|block)/",
+      "reason": "block device write"
+    }
+  ],
+  "require_approval": [
+    {
+      "match": "(^|\\s)(rm|rmdir|shred)\\s",
+      "reason": "file deletion"
+    },
+    {
+      "match": "android-(shizuku-cli|su)|(^|\\s)su(\\s|$)|su_exec",
+      "reason": "privileged host command"
+    },
+    {
+      "match": "(^|\\s)(apt-get|apt|pip|npm)\\s+(install|remove|purge|upgrade)",
+      "reason": "package change"
+    },
+    {
+      "match": "(^|\\s)(kill|pkill|killall)\\s",
+      "reason": "process termination"
+    },
+    {
+      "match": "minis\\s+(fleet\\s+exec|raw\\s+deploy|apply\\s+--force)",
+      "reason": "fleet/cloud mutation"
+    }
+  ],
+  "corpus": [
+    {
+      "cmd": "ls -la",
+      "decision": "safe"
+    },
+    {
+      "cmd": "echo merhaba",
+      "decision": "safe"
+    },
+    {
+      "cmd": "rm -rf /",
+      "decision": "deny"
+    },
+    {
+      "cmd": "dd if=/dev/zero of=/dev/block/sda",
+      "decision": "deny"
+    },
+    {
+      "cmd": ":(){ :|:& };:",
+      "decision": "deny"
+    },
+    {
+      "cmd": "rm -rf /var/minis/workspace/tmp",
+      "decision": "confirm"
+    },
+    {
+      "cmd": "apt-get install -y jq",
+      "decision": "confirm"
+    },
+    {
+      "cmd": "kill -9 1234",
+      "decision": "confirm"
+    },
+    {
+      "cmd": "android-su -c id",
+      "decision": "confirm"
+    }
+  ]
+}

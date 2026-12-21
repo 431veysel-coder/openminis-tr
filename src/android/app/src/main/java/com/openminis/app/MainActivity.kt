@@ -173,12 +173,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         com.openminis.app.ui.HighRefreshRate.apply(this)
 
-        // Register the crash-share "Save to..." launcher BEFORE the
-        // safe-mode early-return below — ActivityResultLauncher must be
-        // registered before STARTED, and the safe-mode path needs it.
-        // The launcher pairs with `pendingCrashZip` to copy the zip into
-        // whatever URI the user picked in the system file picker, then
-        // opens that URI with ACTION_VIEW so they see it land.
+        // Register the crash-share "Save to..." launcher BEFORE the safe-mode
+        // early-return (launchers must register before STARTED; pairs with pendingCrashZip).
         val crashSaveLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
@@ -331,10 +327,8 @@ class MainActivity : ComponentActivity() {
             ActivityResultContracts.StartActivityForResult()
         ) { /* polled by OffloadPermissionManager.requestSettingsGate */ }
 
-        // Bridge: system permission dialog (first ask / can-ask-again).
-        // If the permission has already been permanently denied (dialog
-        // would no-op), report DENIED so the handler can fall back to the
-        // in-app settings gate.
+        // Bridge: system permission dialog. A permanently denied permission reports
+        // DENIED so the handler can fall back to the in-app settings gate.
         lifecycleScope.launch {
             OffloadPermissionManager.pendingAndroidPermission
                 .filterNotNull()
@@ -797,6 +791,11 @@ class MainActivity : ComponentActivity() {
                     action.title,
                 )
                 nav.navigate(Routes.chat(action.sessionId))
+            }
+            // [T-live-canvas] minis://canvas[?session=<id>] — open the Live Canvas.
+            is DeepLinkAction.OpenCanvas -> {
+                DeepLinkCoordinator.setPendingCanvasSession(action.sessionId.orEmpty())
+                nav.navigate(action.sessionId?.let { Routes.chat(it) } ?: Routes.SESSION_LIST)
             }
             // App-icon quick actions (mirrors iOS QuickActionRouter). All
             // three open a fresh draft chat; voice/camera additionally seed

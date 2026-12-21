@@ -471,16 +471,16 @@ def cmd_suggest(args: list[str]) -> int:
         return 0
     print(C.c(C.L("next step", "sonraki adım"), "bold"))
     for n in payload["next"]:
-        print(f"  → {n['cmd']}  {C.c(f'({n['count']}x)', 'dim')}")
+        print(f"  → {n['cmd']}  {C.c('(' + str(n['count']) + 'x)', 'dim')}")
     if not payload["next"]:
         print(C.L("  (not enough history yet)", "  (henüz yeterli geçmiş yok)"))
     print(C.c(C.L("frequent commands", "sık komutlar"), "bold"))
     for f in payload["frequent"]:
-        print(f"  {C.c(f'{f['count']}x', 'dim'):>6}  {C.truncate(f['cmd'], 80)}")
+        print(f"  {C.c(str(f['count']) + 'x', 'dim'):>6}  {C.truncate(f['cmd'], 80)}")
     if payload["sequences"]:
         print(C.c(C.L("frequent sequences", "sık diziler"), "bold"))
         for s in payload["sequences"]:
-            print("  " + " → ".join(C.truncate(x, 34) for x in s["steps"]) + f"  {C.c(f'({s['count']}x)', 'dim')}")
+            print("  " + " → ".join(C.truncate(x, 34) for x in s["steps"]) + f"  {C.c('(' + str(s['count']) + 'x)', 'dim')}")
     return 0
 
 

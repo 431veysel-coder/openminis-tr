@@ -3435,4 +3435,26 @@
     <string name="export_md_model">モデル</string>
     <string name="export_md_exported_at">エクスポート日時</string>
     <string name="export_body_truncated">…（本文が長すぎるため省略しました。完全な内容は端末上のセッションに残っています）</string>
+
+    <!-- [T-live-canvas] Live canvas screen -->
+    <string name="canvas_open">キャンバス</string>
+    <string name="canvas_title">ライブキャンバス</string>
+    <string name="canvas_close">閉じる</string>
+    <string name="canvas_refresh">更新</string>
+    <string name="canvas_pen">ペン</string>
+    <string name="canvas_mic">音声コマンド</string>
+    <string name="canvas_send">送信</string>
+    <string name="canvas_note_title">メモ</string>
+    <string name="canvas_add">追加</string>
+    <string name="canvas_cancel">キャンセル</string>
+    <string name="canvas_tool_pen">ペン</string>
+    <string name="canvas_tool_highlighter">マーカー</string>
+    <string name="canvas_tool_arrow">矢印</string>
+    <string name="canvas_tool_rect">長方形</string>
+    <string name="canvas_tool_note">メモ</string>
+    <string name="canvas_undo">元に戻す</string>
+    <string name="canvas_redo">やり直す</string>
+    <string name="canvas_clear">すべて消去</string>
+    <string name="canvas_snapshot">スナップショット</string>
+    <string name="canvas_console_errors">%1$d 件のコンソールエラー</string>
 </resources>

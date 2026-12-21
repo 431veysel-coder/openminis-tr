@@ -38,7 +38,7 @@ internal object ConfigBuiltins {
         chatRepo: ChatRepository,
     ) {
         registerSelfMeta(r)
-        registerSecurity(r)
+        registerSecurity(r, context)
         registerSession(r, providerRepo, chatRepo)
         registerAppearance(r, context)
         registerChat(r, context)
@@ -84,10 +84,10 @@ internal object ConfigBuiltins {
      * Read-only view of the gate so `minis-config topic-help security` is not
      * an empty topic. The mode itself is changed in Settings → Permissions.
      */
-    private fun registerSecurity(r: ConfigRegistry) {
-        r.register(
-            ReadOnlyField(
-                path = "security.permissionMode",
+    private fun registerSecurity(r: ConfigRegistry, context: Context) {
+        registerClaudeCliMimicryField(r, context)
+        r.register(ReadOnlyField(
+            path = "security.permissionMode",
                 displayName = "Permission mode",
                 description = "Effective tool gate tier for the current chat: OFF, ASK (ask every call), " +
                     "SAFE_AUTO (read-only tools run, the rest ask) or YOLO (allow all; destructive commands still confirm).",
