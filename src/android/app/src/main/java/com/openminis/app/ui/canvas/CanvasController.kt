@@ -14,6 +14,7 @@ class CanvasController(
     private val maxHistory: Int = 30,
 ) {
     var mode: CanvasMode = initialMode
+        private set
     var entryRelative: String = initialEntry
         private set
 
@@ -43,7 +44,7 @@ class CanvasController(
         return true
     }
 
-    fun setMode(m: CanvasMode) {
+    fun switchMode(m: CanvasMode) {
         if (mode == m) return
         mode = m
         entryRelative = if (m == CanvasMode.DESIGN) CanvasPathGuard.designerEntry() else entryRelative
