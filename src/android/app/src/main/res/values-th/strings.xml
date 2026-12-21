@@ -3481,4 +3481,11 @@
     <string name="canvas_history">ประวัติ</string>
     <string name="canvas_history_empty">ยังไม่มีการเปลี่ยนแปลง</string>
     <string name="canvas_export_zip">ส่งออก ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">แผนที่แอป</string>
+    <string name="canvas_hands_free">แฮนด์ฟรี</string>
+    <string name="canvas_preview">ตัวอย่าง</string>
+    <string name="canvas_apply">นำไปใช้ (ต้องสร้างใหม่)</string>
+    <string name="canvas_preview_only">ตัวอย่างเท่านั้น — ยังไม่ได้ใช้</string>
 </resources>

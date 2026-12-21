@@ -3110,4 +3110,11 @@
     <string name="canvas_history">历史</string>
     <string name="canvas_history_empty">尚无更改</string>
     <string name="canvas_export_zip">导出 ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">应用地图</string>
+    <string name="canvas_hands_free">免提</string>
+    <string name="canvas_preview">预览</string>
+    <string name="canvas_apply">应用（需重新构建）</string>
+    <string name="canvas_preview_only">仅为预览 — 未应用</string>
 </resources>

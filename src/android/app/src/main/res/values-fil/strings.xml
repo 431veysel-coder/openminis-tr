@@ -3481,4 +3481,11 @@
     <string name="canvas_history">Kasaysayan</string>
     <string name="canvas_history_empty">Wala pang pagbabago</string>
     <string name="canvas_export_zip">I-export ang ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">Mapa ng app</string>
+    <string name="canvas_hands_free">Hands-free</string>
+    <string name="canvas_preview">Preview</string>
+    <string name="canvas_apply">Ilapat (kailangan ng build)</string>
+    <string name="canvas_preview_only">Preview lang — hindi inilapat</string>
 </resources>

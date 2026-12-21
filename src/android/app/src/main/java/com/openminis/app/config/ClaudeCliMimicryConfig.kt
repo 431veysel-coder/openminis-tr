@@ -16,7 +16,12 @@ import android.content.Context
  * [com.openminis.app.auth.ClaudeCliMimicryGate] so the CLI, the Settings
  * switch and the request paths read one value.
  */
-internal fun registerClaudeCliMimicryField(r: ConfigRegistry, context: Context) {
+internal fun registerSecurityExtras(r: ConfigRegistry, context: Context) {
+    registerClaudeCliMimicryField(r, context)
+    registerPrivilegeAutomation(r, context)
+}
+
+private fun registerClaudeCliMimicryField(r: ConfigRegistry, context: Context) {
     val prefs = context.getSharedPreferences("minis_settings", Context.MODE_PRIVATE)
     r.register(
         com.openminis.app.config.fields.PrefsBoolField(
@@ -35,3 +40,26 @@ internal fun registerClaudeCliMimicryField(r: ConfigRegistry, context: Context) 
     )
 }
 
+
+/**
+ * [T-privilege-automation] Reboot-time permission re-grant switch. When ON the
+ * PrivilegeBootReceiver re-applies the runtime permissions (pm grant via
+ * Shizuku) after BOOT_COMPLETED — see admin/PrivilegeBootReceiver.kt. Default ON
+ * (harmless: it only re-grants permissions the manifest declares).
+ */
+private fun registerPrivilegeAutomation(r: ConfigRegistry, context: Context) {
+    val prefs = context.getSharedPreferences("minis_settings", Context.MODE_PRIVATE)
+    r.register(
+        com.openminis.app.config.fields.PrefsBoolField(
+            path = "security.privilegeAutomation",
+            displayName = "Re-apply privileges after reboot",
+            description = "When ON, the app re-grants its runtime permissions (via Shizuku) after the " +
+                "device reboots and re-applies the saved minis-privilege grants. Data is never touched. " +
+                "Default ON.",
+            prefs = prefs,
+            key = com.openminis.app.admin.PrivilegeBootReceiver.KEY_AUTOMATION,
+            defaultValue = true,
+            risk = com.openminis.app.config.ConfigRisk.SENSITIVE,
+        )
+    )
+}

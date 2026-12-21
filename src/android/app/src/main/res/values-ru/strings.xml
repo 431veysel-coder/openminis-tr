@@ -3489,4 +3489,11 @@
     <string name="canvas_history">История</string>
     <string name="canvas_history_empty">Изменений пока нет</string>
     <string name="canvas_export_zip">Экспорт ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">Карта приложения</string>
+    <string name="canvas_hands_free">Без рук</string>
+    <string name="canvas_preview">Предпросмотр</string>
+    <string name="canvas_apply">Применить (нужна сборка)</string>
+    <string name="canvas_preview_only">Только предпросмотр — не применено</string>
 </resources>

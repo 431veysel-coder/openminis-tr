@@ -205,6 +205,9 @@ jobs:
       - name: No tracked keystore + signing pin
         run: python3 scripts/ci/check_no_tracked_keystore.py
 
+      - name: App-map catalog is fresh
+        run: python3 scripts/gen_app_map_catalog.py --check
+
       - name: MCP stdio bridge (tests + asset sync)
         run: |
           python3 scripts/mcp/test_minis_mcp_stdio.py

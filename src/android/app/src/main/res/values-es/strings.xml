@@ -3327,4 +3327,11 @@
     <string name="canvas_history">Historial</string>
     <string name="canvas_history_empty">Aún no hay cambios</string>
     <string name="canvas_export_zip">Exportar ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">Mapa de la app</string>
+    <string name="canvas_hands_free">Manos libres</string>
+    <string name="canvas_preview">Vista previa</string>
+    <string name="canvas_apply">Aplicar (requiere compilación)</string>
+    <string name="canvas_preview_only">Solo vista previa — no aplicado</string>
 </resources>

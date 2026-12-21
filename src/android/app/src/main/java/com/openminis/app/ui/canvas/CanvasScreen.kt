@@ -96,6 +96,8 @@ fun CanvasScreen(
     onSendPrompt: (String) -> Unit,
     onClose: () -> Unit,
     busy: Boolean = false,
+    speak: (String) -> Unit = {},
+    lastAssistantText: () -> String = { "" },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -153,6 +155,17 @@ fun CanvasScreen(
     var showFiles by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showAppMap by remember { mutableStateOf(false) }
+    // [T-live-canvas-v2] 3. mod kataloğu: önce workspace kopyası, yoksa asset.
+    val appMapScreens = remember(sessionId) {
+        val ws = File(workspaceDir, CanvasAppMap.WORKSPACE_CATALOG)
+        val text = if (ws.isFile) runCatching { ws.readText() }.getOrDefault("")
+        else runCatching { context.assets.open(CanvasAppMap.ASSET).bufferedReader().use { it.readText() } }.getOrDefault("")
+        CanvasAppMap.parse(text)
+    }
+    val handsFree = remember { CanvasHandsFreeCycle() }
+    var handsFreeOn by remember { mutableStateOf(false) }
+    var lastSpokenText by remember { mutableStateOf("") }
     var devPort by remember { mutableStateOf<Int?>(null) }
 
     /** [T-live-canvas] Gönderim öncesi geri dönüş noktası: anotasyon listesi + giriş dosyası. */
@@ -224,6 +237,7 @@ fun CanvasScreen(
         hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir)
         // [T-live-canvas-v2] Değişiklik geçmişi satırı: dosya + zaman + istem.
         CanvasChangeHistory.append(workspaceDir, CanvasChange(controller.entryRelative, System.currentTimeMillis(), trimmed))
+        handsFree.onSent()
         onSendPrompt(prompt)
         if (prefs0.clearDrawingsOnSend) controller.clearAll()
         bump()
@@ -237,6 +251,34 @@ fun CanvasScreen(
             CanvasLocalCommand.REFRESH -> reloadKey++
             CanvasLocalCommand.SAVE -> reloadKey = reloadKey // files are already on disk; nothing to flush
             CanvasLocalCommand.NONE -> sendToAgent(text)
+        }
+    }
+
+    // [T-live-canvas-v2] Ajan turu bitince: TTS (prefs.tts) + eller serbest yeniden dinleme.
+    LaunchedEffect(busy) {
+        if (!busy) {
+            if (prefs0.tts) {
+                val reply = lastAssistantText().trim()
+                if (reply.isNotEmpty() && reply != lastSpokenText) {
+                    lastSpokenText = reply
+                    speak(reply.take(300))
+                }
+            }
+            if (handsFree.onBusyChanged(false)) {
+                listening = true
+                runCatching {
+                    SpeechRecognitionManager.startRecording(
+                        onPartialOrFinal = { text, isFinal ->
+                            lastHeard = text
+                            if (isFinal) {
+                                listening = false
+                                handleTranscript(text)
+                            }
+                        },
+                        onError = { _, _ -> listening = false },
+                    )
+                }
+            }
         }
     }
 
@@ -397,6 +439,15 @@ fun CanvasScreen(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = { showAppMap = true }) {
+                Text(stringResource(R.string.canvas_app_map), color = Color.White)
+            }
+            TextButton(onClick = { handsFreeOn = handsFree.toggle() }) {
+                Text(
+                    stringResource(R.string.canvas_hands_free),
+                    color = if (handsFreeOn) Color(0xFF80CBC4) else Color.White,
+                )
+            }
             TextButton(onClick = { showHistory = true }) {
                 Text(stringResource(R.string.canvas_history), color = Color.White)
             }
@@ -590,6 +641,23 @@ fun CanvasScreen(
                 }
             }
         }
+    }
+
+    // [T-live-canvas-v2] Uygulama Haritası (3. mod): ekran kataloğu + change-request.
+    if (showAppMap) {
+        CanvasAppMapDialog(
+            screens = appMapScreens,
+            workspaceDir = workspaceDir,
+            onDismiss = { showAppMap = false },
+            onPreview = { scr ->
+                // "Şimdi" iskeletini geçici dosyaya yazıp WebView'e yükle.
+                val f = File(workspaceDir, "designer/.canvas/appmap-preview.html")
+                runCatching { f.parentFile?.mkdirs(); f.writeText(CanvasAppMap.renderPreviewHtml(scr)) }
+                showAppMap = false
+                entryFile = f
+                reloadKey++
+            },
+        )
     }
 
     // [T-live-canvas-v2] Değişiklik geçmişi (dosya + zaman + istem).

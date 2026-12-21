@@ -3478,4 +3478,11 @@
     <string name="canvas_history">歷史</string>
     <string name="canvas_history_empty">尚無變更</string>
     <string name="canvas_export_zip">匯出 ZIP</string>
+
+    <!-- [T-live-canvas-v2] app map + hands-free -->
+    <string name="canvas_app_map">應用程式地圖</string>
+    <string name="canvas_hands_free">免持</string>
+    <string name="canvas_preview">預覽</string>
+    <string name="canvas_apply">套用（需重新建置）</string>
+    <string name="canvas_preview_only">僅為預覽 — 未套用</string>
 </resources>
