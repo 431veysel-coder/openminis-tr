@@ -39,29 +39,22 @@ object CanvasPromptBuilder {
 
     /**
      * Yeni proje için boş tasarım şablonu. `designer/` yoksa yazılır; var olan
-     * dosyanın üzerine YAZILMAZ (dosya varsa [existing] true döner).
+     * dosyanın üzerine `CanvasScreen` yazmaz (exists() kontrolü oradadır).
      */
-    fun templateHtml(title: String): String = """
-        <!doctype html>
-        <html lang="en">
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>${title.replace("<", "&lt;").replace(">", "&gt;")}</title>
-          <style>
-            :root { color-scheme: dark; }
-            html, body { margin: 0; height: 100%; background: #0b0f14; color: #e6edf3;
-              font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-            main { height: 100%; display: grid; place-items: center; gap: 8px; text-align: center; }
-            h1 { font-size: 22px; font-weight: 600; margin: 0; }
-            p { margin: 0; opacity: .7; font-size: 14px; }
-          </style>
-        </head>
-        <body>
-          <main>
-            <h1>Live canvas</h1>
-            <p>Draw on the screen or speak to change this page.</p>
-          </main>
-        </body>
-        </html>
-    """.trimIndent()
+    fun templateHtml(title: String): String {
+        val safe = title.replace("<", "&lt;").replace(">", "&gt;")
+        val sb = StringBuilder()
+        sb.append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
+        sb.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+        sb.append("<title>").append(safe).append("</title>\n")
+        sb.append("<style>\n:root { color-scheme: dark; }\n")
+        sb.append("html, body { margin: 0; height: 100%; background: #0b0f14; color: #e6edf3; ")
+        sb.append("font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }\n")
+        sb.append("main { height: 100%; display: grid; place-items: center; gap: 8px; text-align: center; }\n")
+        sb.append("h1 { font-size: 22px; font-weight: 600; margin: 0; }\n")
+        sb.append("p { margin: 0; opacity: .7; font-size: 14px; }\n</style>\n</head>\n<body>\n")
+        sb.append("<main>\n<h1>Live canvas</h1>\n<p>Draw on the screen or speak to change this page.</p>\n")
+        sb.append("</main>\n</body>\n</html>\n")
+        return sb.toString()
+    }
+}
