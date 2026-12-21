@@ -45,8 +45,8 @@ class CanvasV2Test {
             assertTrue("${k.name} has title", html.contains("<title>"))
             assertTrue("${k.name} is not blank", html.length > 200)
         }
-        assertEquals(CanvasTemplates.Kind.LANDING, CanvasTemplates.Kind.BLANK.next())
-        assertEquals(CanvasTemplates.Kind.BLANK, CanvasTemplates.Kind.APP_SCREEN.next())
+        assertEquals(CanvasTemplates.Kind.LANDING, CanvasTemplates.next(CanvasTemplates.Kind.BLANK))
+        assertEquals(CanvasTemplates.Kind.BLANK, CanvasTemplates.next(CanvasTemplates.Kind.APP_SCREEN))
     }
 
     @Test
