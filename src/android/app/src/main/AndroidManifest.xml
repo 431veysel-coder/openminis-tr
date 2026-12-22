@@ -418,7 +418,7 @@
             android:excludeFromRecents="false"
             android:theme="@style/Theme.Minis">
             <intent-filter>
-                <action android:name="com.openminis.xultra.action.OPEN_WEBAPP" />
+                <action android:name="com.minispro.app.action.OPEN_WEBAPP" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -727,7 +727,7 @@
              SAF grantUriPermissions covers the picker flow. -->
         <provider
             android:name=".documentsprovider.MinisDocumentsProvider"
-            android:authorities="com.openminis.xultra.documents"
+            android:authorities="com.minispro.app.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

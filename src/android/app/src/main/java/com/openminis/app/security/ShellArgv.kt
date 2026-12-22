@@ -38,8 +38,8 @@ fun tokenizeCommand(raw: String): List<String> {
 
 val APP_DATA_ROOTS = listOf(
     // [T-xultra-variant] yeni varyant + orijinal paket (yan yana kurulum)
-    "/data/data/com.openminis.xultra",
-    "/data/user/0/com.openminis.xultra",
+    "/data/data/com.minispro.app",
+    "/data/user/0/com.minispro.app",
     "/data/data/com.openminis.linux",
     "/data/user/0/com.openminis.linux",
 )

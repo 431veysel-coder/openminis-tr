@@ -12,7 +12,7 @@ import java.util.UUID
  * targeted the exported=false receiver.
  */
 object SandboxNotifyActions {
-    const val ACTION = "com.openminis.xultra.action.SANDBOX_NOTIFY"
+    const val ACTION = "com.minispro.app.action.SANDBOX_NOTIFY"
     const val EXTRA_SESSION_ID = "session_id"
     const val EXTRA_ACTION = "action"
 

@@ -9,7 +9,7 @@
   <img alt="Guest" src="https://img.shields.io/badge/Guest-Ubuntu%2024.04-E95420">
 </p>
 
-> **Bu depo bir çataldır (fork):** [tall-1997/OpenMinis-Linux](https://github.com/tall-1997/OpenMinis-Linux) tabanlı **Minis X Ultra** (`com.openminis.xultra`). Orijinal **Minis Ultra** (`com.openminis.linux`) ile aynı cihazda yan yana kurulabilir.
+> **Bu depo bir çataldır (fork):** [tall-1997/OpenMinis-Linux](https://github.com/tall-1997/OpenMinis-Linux) tabanlı **Minis X Ultra** (`com.minispro.app`). Orijinal **Minis Ultra** (`com.openminis.linux`) ile aynı cihazda yan yana kurulabilir.
 
 **One phone, one AI that can actually do things.**
 
@@ -61,7 +61,7 @@ The model moves freely between three ways of "doing things" inside a single sess
 
 ## Fork additions (Türkçe katmanı)
 
-- **Minis X Ultra varyantı** — ayrı `applicationId` (`com.openminis.xultra`), launcher adı **Minis X Ultra**, kendi DocumentsProvider yetkisi ve varsayılan Türkçe kimlik/SOUL.
+- **Minis X Ultra varyantı** — ayrı `applicationId` (`com.minispro.app`), launcher adı **Minis X Ultra**, kendi DocumentsProvider yetkisi ve varsayılan Türkçe kimlik/SOUL.
 - **Türkçe rol kataloğu** — 121 rol / 25 ekip (Ürün, Tersine Mühendislik, Veri ve Yapay Zekâ, DevOps, Mobil, Güvenlik, Piyasa ekipleri, Konsey, Tartışma), özel rol düzenleme, rol-model ataması, sağlayıcı başına eşzamanlılık sınırı ve Ekip Çalışma Alanı paneli.
 - **Ekran kullanımı** — `live_screen` aracı (canlı gör/oku), "Ekranı kullanıyorum / Bitti" rozeti, kalemle çizim, duraklat/devam/durdur ve "Daima Hazır" modu.
 - **Canlı Tuval** (`ui/canvas`) — sohbetten açılan tam ekran HTML/WebView önizlemesi; üzerine çizim (kalem/ok/dikdörtgen/not), sesli komut (`geri al`, `yinele`… ya da ajana istem), dosya değişince otomatik yenileme, responsive ön ayar, dosya ağacı, şablonlar, dış ağ varsayılan blok, checkpoint geri yükleme (`minis://canvas`).
@@ -73,14 +73,14 @@ The model moves freely between three ways of "doing things" inside a single sess
 
 ## Download
 
-[Releases](https://github.com/431veysel-coder/openminis-tr/releases) publish `minis-x-ultra-com.openminis.xultra.apk`:
+[Releases](https://github.com/431veysel-coder/openminis-tr/releases) publish `minis-x-ultra-com.minispro.app.apk`:
 
 - **versioned tags** (for example `2.0.99-linux`);
 - a rolling build, [android-latest](https://github.com/431veysel-coder/openminis-tr/releases/tag/android-latest), replaced on each successful `main` build.
 
 Allow unknown-app installs before sideloading. A debug-signed build cannot replace an installation signed with a different certificate; signing notes are in [BUILDING.md](BUILDING.md).
 
-Package id `com.openminis.xultra`, launcher name **Minis X Ultra**. It installs alongside upstream [OpenMinis](https://github.com/OpenMinis/OpenMinis) (GPL-3.0) and the original `com.openminis.linux`; update checks point only at this repository.
+Package id `com.minispro.app`, launcher name **Minis X Ultra**. It installs alongside upstream [OpenMinis](https://github.com/OpenMinis/OpenMinis) (GPL-3.0) and the original `com.openminis.linux`; update checks point only at this repository.
 
 ## Build from source
 
