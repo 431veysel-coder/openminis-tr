@@ -7,7 +7,7 @@ import android.app.admin.DeviceAdminReceiver
  *
  * Provisioning is **explicit and user-confirmed only** — `minis-privilege owner`
  * prints exactly what `dpm set-device-owner
- * com.openminis.xultra/.admin.MinisDeviceAdminReceiver` does and refuses to run
+ * com.minispro.app/.admin.MinisDeviceAdminReceiver` does and refuses to run
  * without `--confirm`. It never calls `wipeData()` and never removes accounts.
  * The policy set declared in `res/xml/device_admin.xml` is deliberately minimal
  * (watch-login + force-lock): no wipe, no password-free factory reset.

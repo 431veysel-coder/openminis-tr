@@ -141,7 +141,7 @@ android {
         // [T-xultra-variant] "Minis X Ultra" ayrı bir varyanttır: orijinal
         // "Minis Ultra" (com.openminis.linux) ile aynı cihazda yan yana
         // kurulabilmesi için farklı bir applicationId kullanır.
-        applicationId = "com.openminis.xultra"
+        applicationId = "com.minispro.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 300

@@ -349,7 +349,7 @@ jobs:
           SRC=src/android/app/build/outputs/apk/release/app-release.apk
           test -s "$SRC"
           mkdir -p dist
-          cp "$SRC" dist/minis-x-ultra-com.openminis.xultra.apk
+          cp "$SRC" dist/minispro-com.minispro.app.apk
           unzip -l "$SRC" | grep -E "libproot|proot-aarch64|ubuntu-base" || true
           NDK="/usr/local/lib/android/sdk/ndk/${ANDROID_NDK}"
           UNWIND_SO=$(find "$NDK" -path '*aarch64-linux-android*' -name libunwind.so 2>/dev/null | head -n 1 || true)
@@ -375,7 +375,7 @@ jobs:
       # installed certificate) would refuse it. Fail the build instead.
       - name: Verify signing certificate pin
         run: |
-          APK=dist/minis-x-ultra-com.openminis.xultra.apk
+          APK=dist/minispro-com.minispro.app.apk
           PIN_FILE=src/android/signing-cert.sha256
           WANT=$(grep -v '^#' "$PIN_FILE" | tr -d '[:space:]:' | tr 'A-F' 'a-f' | head -c 64)
           test -n "$WANT" || { echo "::error::$PIN_FILE has no pinned fingerprint"; exit 1; }
@@ -412,7 +412,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: minis-ultra-apk
-          path: dist/minis-x-ultra-com.openminis.xultra.apk
+          path: dist/minispro-com.minispro.app.apk
           if-no-files-found: error
 
       - name: Upload mapping and native symbols
@@ -449,7 +449,7 @@ jobs:
           body: |
             `${{ github.sha }}` commit'inden üretilen güncel (rolling) Android derlemesi. Sürümlü yayınlar için numaralı Release'lere bakın.
 
-            - Paket adı: `com.openminis.xultra`
+            - Paket adı: `com.minispro.app`
             - Başlatıcı adı: **Minis X Ultra**
             - Mimari: arm64-v8a
             - NDK: r29 `29.0.14206865`
@@ -524,4 +524,4 @@ jobs:
           fi
           gh release view "$TAG" --json isDraft,assets --jq '{draft:.isDraft,assets:[.assets[].name]}'
           gh release view "$TAG" --json isDraft,assets --jq 'select(.isDraft==false) | .assets[].name' \
-            | grep -qx 'minis-x-ultra-com.openminis.xultra.apk'
+            | grep -qx 'minispro-com.minispro.app.apk'

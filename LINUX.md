@@ -4,12 +4,12 @@
 Linux araç zinciri, host `su` köprüsü ve POSIX paylaşımlı depolama bağları.
 Paket adı bağımsızdır; resmi OpenMinis ile **yan yana kurulabilir**.
 
-Başlatıcı adı **Minis X Ultra**, `applicationId` **`com.openminis.xultra`**
+Başlatıcı adı **Minis X Ultra**, `applicationId` **`com.minispro.app`**
 (orijinal `com.openminis.linux` ile aynı cihazda yan yana kurulabilir). Güncel sürüm
 `app/build.gradle.kts` içindeki `minisBaseVersionName` / `versionCode` değerindedir.
 
 Rolling APK: GitHub Releases etiketi `android-latest`, dosya adı
-`minis-x-ultra-com.openminis.xultra.apk`. Hakkında / güncelleme kontrolü
+`minis-x-ultra-com.minispro.app.apk`. Hakkında / güncelleme kontrolü
 `431veysel-coder/openminis-tr` fork'unu kullanır.
 
 Kararlı sürüm paketi: [Releases `1.36.24-linux`](https://github.com/tall-1997/OpenMinis-Linux/releases/tag/1.36.24-linux).

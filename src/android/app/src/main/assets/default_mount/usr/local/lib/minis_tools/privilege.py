@@ -42,7 +42,7 @@ DEFAULT_PERMISSIONS = [
     "android.permission.RECORD_AUDIO",
 ]
 
-PKG = "com.openminis.xultra"
+PKG = "com.minispro.app"
 OWNER_COMPONENT = f"{PKG}/.admin.MinisDeviceAdminReceiver"
 
 
