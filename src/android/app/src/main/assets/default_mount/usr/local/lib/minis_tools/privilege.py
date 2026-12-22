@@ -43,7 +43,7 @@ DEFAULT_PERMISSIONS = [
 ]
 
 PKG = "com.minispro.app"
-OWNER_COMPONENT = f"{PKG}/.admin.MinisDeviceAdminReceiver"
+OWNER_COMPONENT = f"{PKG}/com.openminis.app.admin.MinisDeviceAdminReceiver"
 
 
 def state_file() -> Path:
