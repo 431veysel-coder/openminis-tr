@@ -405,6 +405,9 @@ class MinisApp : Application(), ImageLoaderFactory {
             return
         }
 
+        // [T-turn-resilience] Geçen süreçte tur bitmeden ölen oturumlar için yarım kalan görev bildirimi.
+        com.openminis.app.service.TurnResilienceHooks.notifyLeftovers(this)
+
         // [Wave3 #12] SoulStore chain + GLOBAL.md seeding moved off the critical path (readers collect reactively or read files on demand).
         // [T-startup-degraded-extended] Everything after the DB/repository backstop is also degraded-mode
         // isolated: a broken pref, bind plan or service init must not turn the whole process into a crash loop.
@@ -764,6 +767,9 @@ class MinisApp : Application(), ImageLoaderFactory {
             .onFailure { Log.w("MinisApp", "KatexWebViewPool.evictAll failed: ${it.message}") }
         runCatching { com.openminis.app.ui.markdown.KaTeXRendererCache.evictAll() }
             .onFailure { Log.w("MinisApp", "KaTeXRendererCache.evictAll failed: ${it.message}") }
+
+        // [T-turn-resilience] Arka plana çıkışta (UI_HIDDEN) aktif tur varsa FGS'i yeniden doğrula.
+        if (level == TRIM_MEMORY_UI_HIDDEN) com.openminis.app.service.TurnResilienceHooks.onBackground(this)
 
         if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_COMPLETE) {
             com.openminis.app.sandbox.SandboxWorkload.stopUnprotected("trim-memory level=$level")

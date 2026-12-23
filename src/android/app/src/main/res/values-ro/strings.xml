@@ -3537,4 +3537,6 @@
     <string name="fleet_entry_subtitle">Agenți independenți de chat, cu model propriu, coadă de sarcini și reîncercări ale gardianului.</string>
     <string name="chat_quick_more">Mai mult</string>
     <string name="chat_quick_more_title">Mai multe secțiuni</string>
+    <string name="turn_interrupted_title">Rulare întreruptă</string>
+    <string name="turn_interrupted_body">O rulare anterioară a fost întreruptă la mijloc — atinge pentru a deschide chatul și a continua.</string>
 </resources>

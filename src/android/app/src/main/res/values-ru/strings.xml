@@ -3541,4 +3541,6 @@
     <string name="fleet_entry_subtitle">Агенты, независимые от чата, со своей моделью, очередью задач и повторами стража.</string>
     <string name="chat_quick_more">Ещё</string>
     <string name="chat_quick_more_title">Другие разделы</string>
+    <string name="turn_interrupted_title">Выполнение прервано</string>
+    <string name="turn_interrupted_body">Предыдущий запуск прервался на полпути — нажмите, чтобы открыть чат и продолжить.</string>
 </resources>

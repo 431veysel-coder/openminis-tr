@@ -3162,4 +3162,6 @@
     <string name="fleet_entry_subtitle">独立于聊天的智能体，拥有自己的模型、任务队列与守护重试。</string>
     <string name="chat_quick_more">更多</string>
     <string name="chat_quick_more_title">更多板块</string>
+    <string name="turn_interrupted_title">执行被中断</string>
+    <string name="turn_interrupted_body">上一次运行中途被中断——点按打开对话并继续。</string>
 </resources>

@@ -3533,4 +3533,6 @@
     <string name="fleet_entry_subtitle">Ejen bebas daripada sembang dengan model, baris gilir tugasan dan cubaan semula penjaga sendiri.</string>
     <string name="chat_quick_more">Lagi</string>
     <string name="chat_quick_more_title">Bahagian lain</string>
+    <string name="turn_interrupted_title">Sesi tergendala</string>
+    <string name="turn_interrupted_body">Proses sebelumnya terputus di tengah jalan — ketik untuk membuka sembang dan teruskan.</string>
 </resources>

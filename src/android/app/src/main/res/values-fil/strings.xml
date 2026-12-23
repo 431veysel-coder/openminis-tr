@@ -3533,4 +3533,6 @@
     <string name="fleet_entry_subtitle">Mga agent na hiwalay sa chat na may sariling modelo, queue ng gawain at guardian retry.</string>
     <string name="chat_quick_more">Higit pa</string>
     <string name="chat_quick_more_title">Higit pang seksyon</string>
+    <string name="turn_interrupted_title">Naputol ang pagtakbo</string>
+    <string name="turn_interrupted_body">Naantala sa gitna ang naunang pagtakbo — i-tap para buksan ang chat at ituloy.</string>
 </resources>

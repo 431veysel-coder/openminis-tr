@@ -3532,4 +3532,6 @@
     <string name="fleet_entry_subtitle">チャットから独立したエージェント。独自のモデル、タスクキュー、ガーディアンによる再試行を持ちます。</string>
     <string name="chat_quick_more">その他</string>
     <string name="chat_quick_more_title">その他のセクション</string>
+    <string name="turn_interrupted_title">実行が途中で中断</string>
+    <string name="turn_interrupted_body">前回の実行が途中で止まりました — タップしてチャットを開き、続行してください。</string>
 </resources>

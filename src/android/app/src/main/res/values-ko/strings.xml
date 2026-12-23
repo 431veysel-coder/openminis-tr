@@ -3532,4 +3532,6 @@
     <string name="fleet_entry_subtitle">채팅과 독립된 에이전트. 자체 모델, 작업 대기열, 보호자 재시도를 갖습니다.</string>
     <string name="chat_quick_more">더보기</string>
     <string name="chat_quick_more_title">더 많은 섹션</string>
+    <string name="turn_interrupted_title">실행이 중단됨</string>
+    <string name="turn_interrupted_body">이전 실행이 도중에 끊겼습니다 — 탭하여 채팅을 열고 계속하세요.</string>
 </resources>

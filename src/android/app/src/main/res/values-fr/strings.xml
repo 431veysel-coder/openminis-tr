@@ -3533,4 +3533,6 @@
     <string name="fleet_entry_subtitle">Agents indépendants du chat avec leur propre modèle, file de tâches et nouvelles tentatives du gardien.</string>
     <string name="chat_quick_more">Plus</string>
     <string name="chat_quick_more_title">Plus de sections</string>
+    <string name="turn_interrupted_title">Tour interrompu</string>
+    <string name="turn_interrupted_body">Une exécution précédente s\'est coupée en cours de route — touchez pour ouvrir la discussion et continuer.</string>
 </resources>

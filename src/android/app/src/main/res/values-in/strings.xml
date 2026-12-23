@@ -3538,4 +3538,6 @@
     <string name="fleet_entry_subtitle">Agen independen dari obrolan dengan model, antrean tugas, dan percobaan ulang penjaga sendiri.</string>
     <string name="chat_quick_more">Lainnya</string>
     <string name="chat_quick_more_title">Bagian lain</string>
+    <string name="turn_interrupted_title">Sesi terputus</string>
+    <string name="turn_interrupted_body">Proses sebelumnya terhenti di tengah jalan — ketuk untuk membuka obrolan dan melanjutkan.</string>
 </resources>
