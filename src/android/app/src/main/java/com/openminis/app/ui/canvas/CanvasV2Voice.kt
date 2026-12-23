@@ -45,7 +45,10 @@ class CanvasHandsFreeCycle(private val maxRestarts: Int = 20) {
 object CanvasSpeech {
     fun pickReadable(messages: List<Pair<String, String>>, maxChars: Int = 220): String? {
         val last = messages.lastOrNull { it.first == "assistant" && it.second.isNotBlank() }?.second ?: return null
-        val clean = last.replace(Regex("```[\\s\\S]*?```"), " ").replace(Regex("[#*_`>]"), " ")
+        val clean = last
+            .replace(Regex("```[\\s\\S]*?```"), " ")           // code blocks
+            .replace(Regex("`[^`\n]+`"), " ")                  // inline code `...`
+            .replace(Regex("[#*_>]"), " ")                     // markdown chars
             .replace(Regex("\\s+"), " ").trim()
         if (clean.isEmpty()) return null
         return if (clean.length <= maxChars) clean else clean.take(maxChars).trimEnd() + "…"

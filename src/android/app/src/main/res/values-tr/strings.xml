@@ -3472,10 +3472,12 @@
     <string name="canvas_tpl_portfolio">Portfolyo</string>
     <string name="canvas_tpl_app">Uygulama ekranı</string>
     <string name="canvas_network_blocked">Dış ağ engellendi — izin vermek için dokun</string>
+    <string name="canvas_network_external">Dış ağ</string>
     <string name="canvas_restore_checkpoint">Kontrol noktasını geri yükle</string>
     <string name="canvas_busy">Değiştiriliyor…</string>
     <string name="canvas_file_preview">Önizleme</string>
     <string name="canvas_file_edit">Ajanın bu dosyayı düzenlemesini iste</string>
+    <string name="canvas_new_web_project">+ Yeni web projesi (sites/)</string>
 
     <!-- [T-live-canvas-v2] history + export -->
     <string name="canvas_history">Geçmiş</string>

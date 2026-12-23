@@ -132,6 +132,20 @@ object CanvasFileTree {
 
     fun isTextual(relative: String): Boolean = relative.substringAfterLast('.', "").lowercase() in TEXT_EXT
 
+    /**
+     * İçerik tabanlı binary detection: extension metin olsa bile,
+     * dosyanın ilk 512 byte'ında null byte (0x00) varsa binary kabul eder.
+     * Bu, UTF-16/UTF-32 BOM'suz dosyaları da yakalar.
+     */
+    fun isTextualContent(file: File): Boolean = runCatching {
+        file.inputStream().use { input ->
+            val buffer = ByteArray(512)
+            val read = input.read(buffer)
+            if (read <= 0) return@use true // boş dosya = metin
+            buffer.take(read).none { it == 0 } // null byte yoksa metin
+        }
+    }.getOrDefault(false)
+
     /** Önizleme için kısa metin (en fazla [maxChars] karakter). */
     fun previewText(projectDir: File, relative: String, maxChars: Int = 1500): String? {
         val rel = CanvasPathGuard.normalizeRelative(relative) ?: return null
@@ -140,6 +154,8 @@ object CanvasFileTree {
         val root = runCatching { projectDir.canonicalFile }.getOrNull() ?: return null
         if (!canon.path.startsWith(root.path + File.separator) || !canon.isFile) return null
         if (!isTextual(rel)) return null
+        // İçerik kontrolü: extension metin ama binary ise null dön
+        if (!isTextualContent(canon)) return null
         return runCatching { canon.readText().take(maxChars) }.getOrNull()
     }
 }

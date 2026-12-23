@@ -2,6 +2,9 @@ package com.openminis.app.sandbox
 
 import com.openminis.app.util.Digest
 import java.io.File
+import java.nio.charset.Charsets
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
 import java.util.Base64
 
 /**
@@ -58,6 +61,39 @@ object CaBundle {
         return out
     }
 
+    /** Load PEM blocks from a host CA directory (non-recursive, just files in dir). */
+    fun loadPemsFromHostDir(dir: File): String? {
+        if (!dir.isDirectory) return null
+        val sb = StringBuilder()
+        dir.listFiles()?.forEach { f ->
+            if (f.isFile) {
+                try {
+                    sb.append(f.readText()).append("\n")
+                } catch (_: Exception) { }
+            }
+        }
+        return if (sb.isNotEmpty()) sb.toString() else null
+    }
+
+    /** Copy OpenSSL hash symlinks (.0, .1, etc.) from host CA dir to guest certs dir. */
+    fun copyHashFiles(hostDir: File, guestDir: File): Int {
+        if (!hostDir.isDirectory) return 0
+        guestDir.mkdirs()
+        var copied = 0
+        hostDir.listFiles()?.forEach { f ->
+            if (f.isFile && f.name.matches(Regex("^[0-9a-f]{8}\\.\\d+$"))) {
+                val dest = File(guestDir, f.name)
+                if (!dest.exists()) {
+                    try {
+                        f.copyTo(dest, overwrite = false)
+                        copied++
+                    } catch (_: Exception) { }
+                }
+            }
+        }
+        return copied
+    }
+
     /** First occurrence of each fingerprint wins. */
     fun uniquePems(pems: List<String>): List<String> {
         val seen = LinkedHashSet<String>()
@@ -67,6 +103,17 @@ object CaBundle {
             if (seen.add(fp)) out.add(pem)
         }
         return out
+    }
+
+    /** Append PEM representation of X509Certificate to StringBuilder. */
+    fun appendPem(sb: StringBuilder, cert: X509Certificate) {
+        val encoded = Base64.getEncoder().encodeToString(cert.encoded)
+        sb.append("-----BEGIN CERTIFICATE-----\n")
+        // Chunk at 64 chars per RFC 7468
+        for (i in 0 until encoded.length step 64) {
+            sb.append(encoded.substring(i, (i + 64).coerceAtMost(encoded.length))).append("\n")
+        }
+        sb.append("-----END CERTIFICATE-----\n")
     }
 
     const val HOST_CA_CONF_BEGIN = "# minis-host-ca begin"
