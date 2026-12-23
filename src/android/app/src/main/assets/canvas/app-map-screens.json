@@ -378,6 +378,25 @@
     ]
   },
   {
+    "id": "fleet",
+    "route": "fleet",
+    "title": "Team Workspace",
+    "sourceFile": "ui/fleet/FleetScreen.kt",
+    "buttons": [
+      "Cancel"
+    ],
+    "texts": [
+      "fleet_title",
+      "fleet_add_agent",
+      "fleet_summary",
+      "fleet_tick",
+      "fleet_no_agents",
+      "fleet_default_model",
+      "fleet_task",
+      "fleet_run"
+    ]
+  },
+  {
     "id": "gitpanel",
     "route": "git_panel/{sessionId}",
     "title": "Git",
@@ -710,7 +729,7 @@
   {
     "id": "multiagentsettings",
     "route": "",
-    "title": "Main session model coordinates; teammates run via spawn_agent",
+    "title": "Team Workspace",
     "sourceFile": "ui/settings/MultiAgentSettingsScreen.kt",
     "buttons": [
       "Cancel"
@@ -719,11 +738,11 @@
       "settings_multi_agent",
       "settings_multi_agent_section_dispatch",
       "settings_multi_agent_footer_dispatch",
+      "fleet_title",
+      "fleet_entry_subtitle",
       "settings_multi_agent_enable",
       "settings_multi_agent_enable_subtitle",
-      "settings_multi_agent_max",
-      "settings_multi_agent_max_subtitle",
-      "settings_multi_agent_decrease"
+      "settings_multi_agent_max"
     ]
   },
   {
