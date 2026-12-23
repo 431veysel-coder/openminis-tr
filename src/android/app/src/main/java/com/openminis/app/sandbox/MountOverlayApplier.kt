@@ -2,12 +2,13 @@ package com.openminis.app.sandbox
 
 import android.content.Context
 import android.content.res.AssetManager
+import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.nio.charset.Charsets
+import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import javax.security.auth.x500.X500Principal
 import java.security.cert.X509Certificate
@@ -31,17 +32,17 @@ class MountOverlayApplier(
     companion object {
         const val DEFAULT_MOUNT_ASSET = "default_mount"
         const val STAMP_FILE = "var/minis/.default-mount-overlay-stamp"
-        private const val OVERLAY_SKIP_IF_BAK = setOf(
+        private val OVERLAY_SKIP_IF_BAK = setOf(
             "etc/apt/sources.list",
             "etc/apt/sources.list.d/ubuntu.sources",
             "etc/pip.conf",
             "etc/npmrc",
         )
-        private const val HOST_CA_DIRS = arrayOf(
+        private val HOST_CA_DIRS = arrayOf(
             "/apex/com.android.conscrypt/cacerts",
             "/system/etc/security/cacerts",
         )
-        private const val BIN_DIRS = setOf(
+        private val BIN_DIRS = setOf(
             "bin/", "sbin/", "usr/bin/", "usr/sbin/", "usr/local/bin/", "usr/local/sbin/"
         )
     }
