@@ -203,10 +203,10 @@ class AgentFleetStoreTest {
         assertEquals("process restarted while running", st.tasks.single().lastError)
         assertEquals(AgentStatus.QUEUED, st.agents.single().status)
 
-        val next = reloaded.claimNext(a.id, nowMs = 1600L)!!
+        // İkinci çağrı (claim'den önce): artık RUNNING yok, kuyruğa alacak bir şey yok.
+        assertEquals(0, reloaded.recoverInterrupted(nowMs = 1600L))
+        val next = reloaded.claimNext(a.id, nowMs = 1700L)!!
         assertEquals(2, next.attempts)
-        // İkinci çağrı: artık RUNNING yok, yeniden kuyruğa alacak bir şey yok.
-        assertEquals(0, reloaded.recoverInterrupted(nowMs = 1700L))
     }
 
 }
