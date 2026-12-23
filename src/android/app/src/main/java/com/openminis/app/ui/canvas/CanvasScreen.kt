@@ -103,8 +103,10 @@ fun CanvasScreen(
     val scope = rememberCoroutineScope()
     val workspaceDir = remember(sessionId) { SessionWorkspace.hostDir(context.filesDir, sessionId, "workspace") }
     val controller = remember(sessionId) { CanvasController() }
-    // [T-live-canvas-v2] Oturum tercihleri (.canvas/prefs.json): viewport + kalem katmanı varsayılanı.
-    val prefs0 = remember(sessionId) { CanvasPrefs.load(workspaceDir) }
+    // [T-live-canvas-v2] Oturum tercihleri (.canvas/prefs.json): viewport + kalem katmanı varsayılanı + harici ağ + max hands-free.
+    var prefs by remember(sessionId) { mutableStateOf(CanvasPrefs.load(workspaceDir)) }
+    // [T-live-canvas-v2] Her tercih değişimi `.canvas/prefs.json`'a yazılır.
+    LaunchedEffect(prefs) { CanvasPrefs.save(workspaceDir, prefs) }
 
     // Recompose driver: controller is plain Kotlin (JVM-testable), this tick is
     // bumped after every mutation.
@@ -140,7 +142,7 @@ fun CanvasScreen(
         }
     }
 
-    var drawing by remember { mutableStateOf(prefs0.penLayerDefault) }
+    var drawing by remember { mutableStateOf(prefs.penLayerDefault) }
     var liveStroke by remember { mutableStateOf<CanvasAnnotation?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var noteAt by remember { mutableStateOf<CanvasPoint?>(null) }
@@ -148,14 +150,14 @@ fun CanvasScreen(
     var listening by remember { mutableStateOf(false) }
     var lastHeard by remember { mutableStateOf("") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var consoleErrors by remember { mutableIntStateOf(0) }
-    var viewport by remember { mutableStateOf(prefs0.viewport) }
-    var allowNetwork by remember { mutableStateOf(false) }
+    var consoleErrors by remember { mutableStateOf<List<String>>(emptyList()) }
+    var viewport by remember { mutableStateOf(prefs.viewport) }
     var templateKind by remember { mutableStateOf(CanvasTemplates.Kind.BLANK) }
     var showFiles by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showAppMap by remember { mutableStateOf(false) }
+    var showConsoleDialog by remember { mutableStateOf(false) }
     // [T-live-canvas-v2] 3. mod kataloğu: önce workspace kopyası, yoksa asset.
     val appMapScreens = remember(sessionId) {
         val ws = File(workspaceDir, CanvasAppMap.WORKSPACE_CATALOG)
@@ -163,7 +165,7 @@ fun CanvasScreen(
         else runCatching { context.assets.open(CanvasAppMap.ASSET).bufferedReader().use { it.readText() } }.getOrDefault("")
         CanvasAppMap.parse(text)
     }
-    val handsFree = remember { CanvasHandsFreeCycle() }
+    val handsFree = remember { CanvasHandsFreeCycle(maxRestarts = prefs.maxHandsFreeRestarts) }
     var handsFreeOn by remember { mutableStateOf(false) }
     var lastSpokenText by remember { mutableStateOf("") }
     var devPort by remember { mutableStateOf<Int?>(null) }
@@ -239,7 +241,7 @@ fun CanvasScreen(
         CanvasChangeHistory.append(workspaceDir, CanvasChange(controller.entryRelative, System.currentTimeMillis(), trimmed))
         handsFree.onSent()
         onSendPrompt(prompt)
-        if (prefs0.clearDrawingsOnSend) controller.clearAll()
+        if (prefs.clearDrawingsOnSend) controller.clearAll()
         bump()
     }
 
@@ -254,14 +256,17 @@ fun CanvasScreen(
         }
     }
 
-    // [T-live-canvas-v2] Ajan turu bitince: TTS (prefs.tts) + eller serbest yeniden dinleme.
+    // [T-live-canvas-v2] Ajan turu bitince: TTS (prefs.tts, CanvasSpeech.pickReadable) + eller serbest yeniden dinleme.
     LaunchedEffect(busy) {
         if (!busy) {
-            if (prefs0.tts) {
-                val reply = lastAssistantText().trim()
+            if (prefs.tts) {
+                val reply = CanvasSpeech.pickReadable(
+                    listOf("assistant" to lastAssistantText()),
+                    maxChars = 220
+                ) ?: ""
                 if (reply.isNotEmpty() && reply != lastSpokenText) {
                     lastSpokenText = reply
-                    speak(reply.take(300))
+                    speak(reply)
                 }
             }
             if (handsFree.onBusyChanged(false)) {
@@ -310,16 +315,19 @@ fun CanvasScreen(
                         settings.domStorageEnabled = true
                         settings.allowFileAccess = true
                         settings.setSupportZoom(false)
+                        // Desktop viewport: enable wide viewport for proper scaling
+                        settings.useWideViewPort = viewport == CanvasViewport.DESKTOP
+                        settings.loadWithOverviewMode = viewport == CanvasViewport.DESKTOP
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) = Unit
 
-                            // [T-live-canvas-v2] Dış ağ yalnız kullanıcı izniyle.
+                            // [T-live-canvas-v2] Dış ağ yalnız kullanıcı izniyle (prefs.allowExternal).
                             override fun shouldInterceptRequest(
                                 view: WebView?,
                                 request: android.webkit.WebResourceRequest?,
                             ): android.webkit.WebResourceResponse? {
                                 val u = request?.url?.toString().orEmpty()
-                                if (CanvasNetworkPolicy.shouldBlock(u, allowNetwork)) {
+                                if (CanvasNetworkPolicy.shouldBlock(u, prefs.allowExternal)) {
                                     return android.webkit.WebResourceResponse(
                                         "text/plain", "utf-8", 403, "Blocked",
                                         emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)),
@@ -331,7 +339,9 @@ fun CanvasScreen(
                         webChromeClient = object : android.webkit.WebChromeClient() {
                             override fun onConsoleMessage(msg: android.webkit.ConsoleMessage?): Boolean {
                                 if (msg != null && msg.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
-                                    consoleErrors++
+                                    consoleErrors = consoleErrors + listOf(
+                                        "[${msg.messageLevel()}] ${msg.message()} (${msg.sourceId()}:${msg.lineNumber()})"
+                                    )
                                 }
                                 return true
                             }
@@ -480,16 +490,29 @@ fun CanvasScreen(
             TextButton(onClick = { showTemplates = true }) {
                 Text(stringResource(R.string.canvas_template), color = Color.White)
             }
+            TextButton(
+                onClick = { prefs = prefs.copy(allowExternal = !prefs.allowExternal); reloadKey++ },
+                modifier = Modifier.background(if (prefs.allowExternal) Color(0xFF80CBC4) else Color.Transparent)
+            ) {
+                Text(
+                    stringResource(R.string.canvas_network_external),
+                    color = if (prefs.allowExternal) Color(0xFF80CBC4) else Color.White,
+                )
+            }
             if (hasCheckpoint) {
                 TextButton(onClick = { restoreCheckpoint() }) {
                     Text(stringResource(R.string.canvas_restore_checkpoint), color = Color(0xFF80CBC4))
                 }
             }
-            if (consoleErrors > 0) {
+            if (consoleErrors.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.canvas_console_errors, consoleErrors),
+                    text = stringResource(R.string.canvas_console_errors, consoleErrors.size),
                     color = Color(0xFFFFB74D),
                     style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showConsoleDialog = true }
+                        .padding(horizontal = 8.dp),
                 )
             }
             IconButton(onClick = { captureSnapshot() }) {
@@ -499,7 +522,7 @@ fun CanvasScreen(
                     tint = Color.White,
                 )
             }
-            IconButton(onClick = { reloadKey++; consoleErrors = 0 }) {
+            IconButton(onClick = { reloadKey++; consoleErrors = emptyList() }) {
                 Icon(
                     m3Icon(Icons.Default.Refresh),
                     contentDescription = stringResource(R.string.canvas_refresh),
@@ -509,7 +532,8 @@ fun CanvasScreen(
         }
 
         // [T-live-canvas-v2] Dış ağ kapalıyken küçük uyarı şeridi (dokun → izin ver).
-        if (CanvasNetworkPolicy.shouldBlock("https://example.com", allowNetwork)) {
+        val allowExternal = prefs.allowExternal
+        if (CanvasNetworkPolicy.shouldBlock("https://example.com", allowExternal)) {
             Text(
                 text = stringResource(R.string.canvas_network_blocked),
                 color = Color(0xFFFFD54F),
@@ -518,7 +542,7 @@ fun CanvasScreen(
                     .align(Alignment.TopStart)
                     .padding(top = 56.dp, start = 12.dp)
                     .background(Color(0x88000000), RoundedCornerShape(8.dp))
-                    .clickable { allowNetwork = true; reloadKey++ }
+                    .clickable { prefs = prefs.copy(allowExternal = true); reloadKey++ }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
@@ -660,35 +684,13 @@ fun CanvasScreen(
         )
     }
 
-    // [T-live-canvas-v2] Değişiklik geçmişi (dosya + zaman + istem).
-    if (showHistory) {
-        val rows = remember(showHistory) { CanvasChangeHistory.read(workspaceDir, 50) }
-        AlertDialog(
-            onDismissRequest = { showHistory = false },
-            title = { Text(stringResource(R.string.canvas_history)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    if (rows.isEmpty()) {
-                        Text(stringResource(R.string.canvas_history_empty))
-                    }
-                    for (r in rows) {
-                        Text(
-                            text = r.file + " · " + r.prompt.replace("\n", " ").take(120),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showHistory = false }) { Text(stringResource(R.string.canvas_close)) }
-            },
-        )
-    }
+    if (showHistory) CanvasHistoryDialog(workspaceDir) { showHistory = false }
 
     // [T-live-canvas-v2] Dosya ağacı çekmecesi.
     if (showFiles) {
         CanvasFilesDialog(
+            sessionId = sessionId,
+            workspaceDir = workspaceDir,
             projectDir = projectDir(),
             projectRelative = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer",
             onDismiss = { showFiles = false },
@@ -761,6 +763,10 @@ fun CanvasScreen(
                 TextButton(onClick = { noteAt = null }) { Text(stringResource(R.string.canvas_cancel)) }
             },
         )
+    }
+
+    if (showConsoleDialog) {
+        CanvasConsoleDialog(consoleErrors, onDismiss = { showConsoleDialog = false }, onClear = { consoleErrors = emptyList() })
     }
 
     // Stop listening if the engine finishes without a final callback.

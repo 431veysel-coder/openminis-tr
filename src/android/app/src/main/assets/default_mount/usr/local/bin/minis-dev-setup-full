@@ -20,8 +20,8 @@ fi
 if [ -f /usr/local/lib/minis/apt-lock.sh ]; then
   . /usr/local/lib/minis/apt-lock.sh
   if ! minis_acquire_apt_lock 1800; then
-    echo "ERROR: apt locked for 30min, aborting" >&2
-    exit 1
+    echo "WARNING: apt busy, skipping full toolchain (retryable)" >&2
+    exit 69
   fi
   trap 'minis_release_apt_lock' EXIT
 fi

@@ -1,5 +1,9 @@
 package com.openminis.app.ui.canvas
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -9,8 +13,10 @@ import java.util.zip.ZipOutputStream
 /**
  * [T-live-canvas-v2] Değişiklik geçmişi: her "Gönder" bir satır
  * (dosya, zaman, kullanıcı istemi) olarak `.canvas/history.jsonl` dosyasına
- * eklenir. JSON el ile kurulur (org.json bağımlılığı yok) — alan adları sabit.
+ * eklenir. kotlinx.serialization ile JSON Lines formatında.
+ * Yazma atomik: temp dosyaya yaz → rename. Okumada query filtresi desteklenir.
  */
+@Serializable
 data class CanvasChange(val file: String, val atMs: Long, val prompt: String)
 
 object CanvasChangeHistory {
@@ -18,49 +24,36 @@ object CanvasChangeHistory {
     const val FILE = "history.jsonl"
     const val MAX = 200
 
+    private val json = Json { ignoreUnknownKeys = true }
+
     fun file(workspaceDir: File): File = File(workspaceDir, "$DIR/$FILE")
 
     fun append(workspaceDir: File, entry: CanvasChange) {
         runCatching {
             val f = file(workspaceDir)
             f.parentFile?.mkdirs()
-            val line = "{\"file\":${q(entry.file)},\"atMs\":${entry.atMs},\"prompt\":${q(entry.prompt)}}\n"
-            f.appendText(line)
-            trim(workspaceDir)
+            val line = json.encodeToString(entry) + "\n"
+            // Atomic write: read all, append, trim, write to temp, rename
+            val allLines = if (f.isFile) f.readLines() else emptyList<String>()
+            val updated = (allLines + line).filter { it.isNotBlank() }.takeLast(MAX)
+            val temp = File(f.parentFile, "${f.name}.tmp")
+            temp.writeText(updated.joinToString("\n") + "\n")
+            temp.renameTo(f)
         }
     }
 
-    fun read(workspaceDir: File, limit: Int = 50): List<CanvasChange> {
+    fun read(workspaceDir: File, limit: Int = 50, query: String? = null): List<CanvasChange> {
         val f = file(workspaceDir)
         if (!f.isFile) return emptyList()
         val lines = runCatching { f.readLines() }.getOrDefault(emptyList())
             .filter { it.isNotBlank() }
+            .filter { query == null || it.contains(query, ignoreCase = true) }
             .takeLast(limit.coerceAtLeast(1))
-        return lines.mapNotNull { parse(it) }.reversed()
+        return lines.mapNotNull { json.decodeFromString<CanvasChange>(it) }.reversed()
     }
 
     fun clear(workspaceDir: File) {
         runCatching { file(workspaceDir).delete() }
-    }
-
-    private fun trim(workspaceDir: File) {
-        val f = file(workspaceDir)
-        val lines = f.readLines()
-        if (lines.size > MAX) f.writeText(lines.takeLast(MAX).joinToString("\n") + "\n")
-    }
-
-    private fun q(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "") + "\""
-
-    private fun parse(line: String): CanvasChange? = runCatching {
-        val file = field(line, "file")
-        val at = Regex("\"atMs\":(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-        val prompt = field(line, "prompt")
-        if (file == null || prompt == null) null else CanvasChange(file, at, prompt)
-    }.getOrNull()
-
-    private fun field(line: String, name: String): String? {
-        val m = Regex("\"$name\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(line) ?: return null
-        return m.groupValues[1].replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\")
     }
 }
 
@@ -136,47 +129,38 @@ object CanvasDevServer {
 /**
  * Tuval tercihleri (oturum workspace'i içinde `.canvas/prefs.json`).
  * Varsayılanlar: sesli giriş açık, TTS kapalı, kalem katmanı varsayılan kapalı,
- * viewport = FIT, gönderince çizimleri temizle = açık.
+ * viewport = FIT, gönderince çizimleri temizle = açık, harici ağ kapalı,
+ * eller serbest max yeniden başlatma = 20.
  */
 object CanvasPrefs {
     const val FILE = ".canvas/prefs.json"
 
+    @Serializable
     data class Prefs(
         val voiceInput: Boolean = true,
         val tts: Boolean = false,
         val penLayerDefault: Boolean = false,
         val viewport: CanvasViewport = CanvasViewport.FIT,
         val clearDrawingsOnSend: Boolean = true,
+        val allowExternal: Boolean = false,
+        val maxHandsFreeRestarts: Int = 20,
     )
+
+    private val json = Json { ignoreUnknownKeys = true }
 
     fun file(workspaceDir: File): File = File(workspaceDir, FILE)
 
     fun load(workspaceDir: File): Prefs {
         val f = file(workspaceDir)
         if (!f.isFile) return Prefs()
-        val t = runCatching { f.readText() }.getOrDefault("")
-        fun b(key: String, def: Boolean): Boolean =
-            Regex("\"$key\"\\s*:\\s*(true|false)").find(t)?.groupValues?.get(1)?.toBoolean() ?: def
-        val vp = Regex("\"viewport\"\\s*:\\s*\"(\\w+)\"").find(t)?.groupValues?.get(1)
-            ?.let { n -> CanvasViewport.entries.firstOrNull { it.name.equals(n, true) } }
-            ?: CanvasViewport.FIT
-        return Prefs(
-            voiceInput = b("voiceInput", true),
-            tts = b("tts", false),
-            penLayerDefault = b("penLayerDefault", false),
-            viewport = vp,
-            clearDrawingsOnSend = b("clearDrawingsOnSend", true),
-        )
+        return try { json.decodeFromString<Prefs>(f.readText()) } catch (_: Exception) { Prefs() }
     }
 
     fun save(workspaceDir: File, p: Prefs) {
         runCatching {
             val f = file(workspaceDir)
             f.parentFile?.mkdirs()
-            f.writeText(
-                "{\"voiceInput\":${p.voiceInput},\"tts\":${p.tts},\"penLayerDefault\":${p.penLayerDefault}," +
-                    "\"viewport\":\"${p.viewport.name}\",\"clearDrawingsOnSend\":${p.clearDrawingsOnSend}}\n"
-            )
+            f.writeText(json.encodeToString(p) + "\n")
         }
     }
 }

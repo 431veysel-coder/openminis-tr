@@ -3226,10 +3226,12 @@
     <string name="canvas_tpl_portfolio">Portfolio</string>
     <string name="canvas_tpl_app">App screen</string>
     <string name="canvas_network_blocked">External network blocked — tap to allow</string>
+    <string name="canvas_network_external">External network</string>
     <string name="canvas_restore_checkpoint">Restore checkpoint</string>
     <string name="canvas_busy">Changing…</string>
     <string name="canvas_file_preview">Preview</string>
     <string name="canvas_file_edit">Ask the agent to edit this file</string>
+    <string name="canvas_new_web_project">+ New web project (sites/)</string>
 
     <!-- [T-live-canvas-v2] history + export -->
     <string name="canvas_history">History</string>
@@ -3242,4 +3244,15 @@
     <string name="canvas_preview">Preview</string>
     <string name="canvas_apply">Apply (needs build)</string>
     <string name="canvas_preview_only">Preview only — not applied</string>
+
+    <string name="canvas_new_project_name">Project name (e.g. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Git status</string>
+    <string name="canvas_git_diff">Git diff</string>
+    <string name="canvas_git_log">Git log</string>
+    <string name="canvas_git_commit">Commit all</string>
+    <string name="canvas_git_loading">Loading…</string>
+    <string name="canvas_history_search">Search…</string>
+    <string name="canvas_console_title">Console errors</string>
+    <string name="canvas_console_empty">No console errors</string>
+    <string name="canvas_console_clear_close">Clear &amp; close</string>
 </resources>

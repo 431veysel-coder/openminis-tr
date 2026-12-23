@@ -3488,4 +3488,17 @@
     <string name="canvas_preview">Pratonton</string>
     <string name="canvas_apply">Guna (perlu binaan)</string>
     <string name="canvas_preview_only">Pratonton sahaja — tidak digunakan</string>
+
+    <string name="canvas_network_external">Rangkaian luaran</string>
+    <string name="canvas_new_web_project">+ Projek web baharu (sites/)</string>
+    <string name="canvas_new_project_name">Nama projek (cth. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Status Git</string>
+    <string name="canvas_git_diff">Diff Git</string>
+    <string name="canvas_git_log">Log Git</string>
+    <string name="canvas_git_commit">Commit semua</string>
+    <string name="canvas_git_loading">Memuatkan…</string>
+    <string name="canvas_history_search">Cari…</string>
+    <string name="canvas_console_title">Ralat konsol</string>
+    <string name="canvas_console_empty">Tiada ralat konsol</string>
+    <string name="canvas_console_clear_close">Kosongkan dan tutup</string>
 </resources>

@@ -3472,10 +3472,12 @@
     <string name="canvas_tpl_portfolio">Portfolyo</string>
     <string name="canvas_tpl_app">Uygulama ekranı</string>
     <string name="canvas_network_blocked">Dış ağ engellendi — izin vermek için dokun</string>
+    <string name="canvas_network_external">Dış ağ</string>
     <string name="canvas_restore_checkpoint">Kontrol noktasını geri yükle</string>
     <string name="canvas_busy">Değiştiriliyor…</string>
     <string name="canvas_file_preview">Önizleme</string>
     <string name="canvas_file_edit">Ajanın bu dosyayı düzenlemesini iste</string>
+    <string name="canvas_new_web_project">+ Yeni web projesi (sites/)</string>
 
     <!-- [T-live-canvas-v2] history + export -->
     <string name="canvas_history">Geçmiş</string>
@@ -3488,4 +3490,15 @@
     <string name="canvas_preview">Önizleme</string>
     <string name="canvas_apply">Uygula (derleme ister)</string>
     <string name="canvas_preview_only">Yalnız önizleme — uygulanmadı</string>
+
+    <string name="canvas_new_project_name">Proje adı (örn. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Git durumu</string>
+    <string name="canvas_git_diff">Git farkı</string>
+    <string name="canvas_git_log">Git geçmişi</string>
+    <string name="canvas_git_commit">Tümünü işle</string>
+    <string name="canvas_git_loading">Yükleniyor…</string>
+    <string name="canvas_history_search">Ara…</string>
+    <string name="canvas_console_title">Konsol hataları</string>
+    <string name="canvas_console_empty">Konsol hatası yok</string>
+    <string name="canvas_console_clear_close">Temizle ve kapat</string>
 </resources>

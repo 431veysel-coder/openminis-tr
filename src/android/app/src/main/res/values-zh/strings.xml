@@ -3117,4 +3117,17 @@
     <string name="canvas_preview">预览</string>
     <string name="canvas_apply">应用（需重新构建）</string>
     <string name="canvas_preview_only">仅为预览 — 未应用</string>
+
+    <string name="canvas_network_external">外部网络</string>
+    <string name="canvas_new_web_project">+ 新建网页项目 (sites/)</string>
+    <string name="canvas_new_project_name">项目名称（例如 portfolio、blog、app）</string>
+    <string name="canvas_git_status">Git 状态</string>
+    <string name="canvas_git_diff">Git 差异</string>
+    <string name="canvas_git_log">Git 日志</string>
+    <string name="canvas_git_commit">提交全部</string>
+    <string name="canvas_git_loading">加载中…</string>
+    <string name="canvas_history_search">搜索…</string>
+    <string name="canvas_console_title">控制台错误</string>
+    <string name="canvas_console_empty">没有控制台错误</string>
+    <string name="canvas_console_clear_close">清除并关闭</string>
 </resources>

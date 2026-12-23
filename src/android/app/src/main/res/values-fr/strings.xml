@@ -3488,4 +3488,17 @@
     <string name="canvas_preview">Aperçu</string>
     <string name="canvas_apply">Appliquer (build requis)</string>
     <string name="canvas_preview_only">Aperçu uniquement — non appliqué</string>
+
+    <string name="canvas_network_external">Réseau externe</string>
+    <string name="canvas_new_web_project">+ Nouveau projet web (sites/)</string>
+    <string name="canvas_new_project_name">Nom du projet (ex. portfolio, blog, app)</string>
+    <string name="canvas_git_status">État Git</string>
+    <string name="canvas_git_diff">Diff Git</string>
+    <string name="canvas_git_log">Journal Git</string>
+    <string name="canvas_git_commit">Tout valider</string>
+    <string name="canvas_git_loading">Chargement…</string>
+    <string name="canvas_history_search">Rechercher…</string>
+    <string name="canvas_console_title">Erreurs de console</string>
+    <string name="canvas_console_empty">Aucune erreur de console</string>
+    <string name="canvas_console_clear_close">Effacer et fermer</string>
 </resources>

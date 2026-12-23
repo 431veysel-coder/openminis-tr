@@ -3487,4 +3487,17 @@
     <string name="canvas_preview">미리보기</string>
     <string name="canvas_apply">적용(빌드 필요)</string>
     <string name="canvas_preview_only">미리보기만 — 적용 안 됨</string>
+
+    <string name="canvas_network_external">외부 네트워크</string>
+    <string name="canvas_new_web_project">+ 새 웹 프로젝트 (sites/)</string>
+    <string name="canvas_new_project_name">프로젝트 이름 (예: portfolio, blog, app)</string>
+    <string name="canvas_git_status">Git 상태</string>
+    <string name="canvas_git_diff">Git 차이</string>
+    <string name="canvas_git_log">Git 로그</string>
+    <string name="canvas_git_commit">전체 커밋</string>
+    <string name="canvas_git_loading">불러오는 중…</string>
+    <string name="canvas_history_search">검색…</string>
+    <string name="canvas_console_title">콘솔 오류</string>
+    <string name="canvas_console_empty">콘솔 오류 없음</string>
+    <string name="canvas_console_clear_close">지우고 닫기</string>
 </resources>

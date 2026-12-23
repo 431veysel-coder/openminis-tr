@@ -1,7 +1,9 @@
 package com.openminis.app.ui.canvas
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /**
  * [T-live-canvas] Canlı Tuval veri modeli.
@@ -10,6 +12,7 @@ import org.json.JSONObject
  * yön değişimi ya da yoğunluk farkı ne olursa olsun aynı çizim aynı yeri
  * gösterir ve ajan istemine yazılan yüzdeler cihazdan bağımsız kalır.
  */
+@Serializable
 data class CanvasPoint(val x: Float, val y: Float)
 
 enum class CanvasTool { PEN, HIGHLIGHTER, ERASER, ARROW, RECT, NOTE, TEXT }
@@ -18,6 +21,7 @@ enum class CanvasTool { PEN, HIGHLIGHTER, ERASER, ARROW, RECT, NOTE, TEXT }
  * Tek bir çizim/işaret. [points] eraser için silinen bölgenin yolu, ARROW için
  * başlangıç→uç, RECT için sol-üst→sağ-alt, NOTE/TEXT için tek nokta + [text].
  */
+@Serializable
 data class CanvasAnnotation(
     val id: String,
     val tool: CanvasTool,
@@ -30,61 +34,20 @@ data class CanvasAnnotation(
 /** Tuvalin iki kullanım modu (tek ekran). */
 enum class CanvasMode { DESIGN, WEB }
 
-/** Bir işaretin ajan istemine dökülen tek satırlık özeti (dil-bağımsız yol). */
+/** JSON codec using kotlinx.serialization (replaces hand-written org.json). */
 object CanvasAnnotationCodec {
 
-    fun encode(items: List<CanvasAnnotation>): String {
-        val arr = JSONArray()
-        for (a in items) {
-            val o = JSONObject()
-            o.put("id", a.id)
-            o.put("tool", a.tool.name.lowercase())
-            o.put("color", a.color)
-            o.put("width", a.width.toDouble())
-            val pts = JSONArray()
-            for (p in a.points) {
-                pts.put(JSONArray().put(p.x.toDouble()).put(p.y.toDouble()))
-            }
-            o.put("points", pts)
-            if (a.text != null) o.put("text", a.text)
-            arr.put(o)
-        }
-        return arr.toString()
+    private val json = Json {
+        ignoreUnknownKeys = true
+        allowStructuredMapKeys = true
     }
 
-    fun decode(json: String): List<CanvasAnnotation> {
-        if (json.isBlank()) return emptyList()
-        return try {
-            val arr = JSONArray(json)
-            buildList(arr.length()) {
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    val tool = CanvasTool.entries.firstOrNull {
-                        it.name.equals(o.optString("tool"), ignoreCase = true)
-                    } ?: CanvasTool.PEN
-                    val pts = ArrayList<CanvasPoint>()
-                    o.optJSONArray("points")?.let { pa ->
-                        for (j in 0 until pa.length()) {
-                            val p = pa.optJSONArray(j) ?: continue
-                            if (p.length() >= 2) pts.add(CanvasPoint(p.optDouble(0).toFloat(), p.optDouble(1).toFloat()))
-                        }
-                    }
-                    add(
-                        CanvasAnnotation(
-                            id = o.optString("id", "a$i"),
-                            tool = tool,
-                            color = o.optLong("color", 0xFF00E5FF),
-                            width = o.optDouble("width", 0.01).toFloat(),
-                            points = pts,
-                            text = o.optString("text").takeIf { o.has("text") },
-                        )
-                    )
-                }
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
+    fun encode(items: List<CanvasAnnotation>): String = json.encodeToString(items)
+
+    fun decode(jsonStr: String): List<CanvasAnnotation> =
+        if (jsonStr.isBlank()) emptyList()
+        else try { json.decodeFromString<List<CanvasAnnotation>>(jsonStr) }
+        catch (_: Exception) { emptyList() }
 
     /** Sıfır-tabanlı yüzde gösterimi: 0.42 → %42. */
     private fun pct(v: Float): String = "${(v.coerceIn(0f, 1f) * 100).toInt()}%"
