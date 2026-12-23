@@ -1,53 +1,48 @@
 package com.openminis.app.ui.canvas
 
 import com.openminis.app.sandbox.ExecutionCoordinator
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
- * [T-live-canvas-git] Tuval içinde Git işlemleri için minis git MCP server wrapper.
- * ChatViewModel üzerinden değil, doğrudan ExecutionCoordinator ile guest shell'de çalışır.
+ * [T-live-canvas-git] Tuval içinde Git işlemleri: guest shell'de
+ * [ExecutionCoordinator.execute] üzerinden `git` komutlarını çalıştırır.
+ * Yollar [CanvasPathGuard] ile workspace'e sınırlıdır; argümanlar
+ * tek-tırnak içine alınarak kabuk enjeksiyonu engellenir.
  */
 object CanvasGit {
 
-    data class Result(val exitCode: Int, val output: String, val error: String)
-
-    /**
-     * Git komutu çalıştır (guest'te /var/minis/workspace/<project> içinde).
-     * @param projectRelative proje göreli yolu (örn. "designer" veya "sites/myapp")
-     * @param args git alt komutu ve argümanları (örn. listOf("status"), listOf("diff"), listOf("commit", "-m", "msg"))
-     */
-    suspend fun run(projectRelative: String, vararg args: String): Result = withContext(Dispatchers.IO) {
-        val guestPath = "/var/minis/workspace/$projectRelative"
-        val cmd = "cd $guestPath && git ${args.joinToString(" ")}"
-        val res = ExecutionCoordinator.runGuestShell(cmd, timeoutMs = 30000)
-        Result(res.exitCode, res.output, res.error)
+    data class Result(val exitCode: Int, val output: String) {
+        val ok: Boolean get() = exitCode == 0
     }
 
-    /** `git status --short` */
-    suspend fun status(projectRelative: String): Result = run(projectRelative, "status", "--short")
+    private fun quote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
 
-    /** `git diff` */
-    suspend fun diff(projectRelative: String): Result = run(projectRelative, "diff")
+    suspend fun run(sessionId: String, projectRelative: String, vararg args: String): Result {
+        val guest = CanvasPathGuard.guestPath(projectRelative)
+            ?: return Result(1, "Geçersiz proje yolu: $projectRelative")
+        if (args.isEmpty()) return Result(2, "git argümanı yok")
+        val cmd = "cd " + quote(guest) + " && git " + args.joinToString(" ") { quote(it) }
+        val res = ExecutionCoordinator.execute(sessionId, cmd, timeout = 30_000L)
+        return Result(res.exitCode, res.output)
+    }
 
-    /** `git log --oneline -20` */
-    suspend fun log(projectRelative: String): Result = run(projectRelative, "log", "--oneline", "-20")
+    suspend fun status(sessionId: String, projectRelative: String): Result =
+        run(sessionId, projectRelative, "status", "--short")
 
-    /** `git add .` */
-    suspend fun addAll(projectRelative: String): Result = run(projectRelative, "add", ".")
+    suspend fun diff(sessionId: String, projectRelative: String): Result =
+        run(sessionId, projectRelative, "diff")
 
-    /** `git commit -m "message"` */
-    suspend fun commit(projectRelative: String, message: String): Result = run(projectRelative, "commit", "-m", message)
+    suspend fun log(sessionId: String, projectRelative: String): Result =
+        run(sessionId, projectRelative, "log", "--oneline", "-20")
 
-    /** `git push` */
-    suspend fun push(projectRelative: String): Result = run(projectRelative, "push")
+    suspend fun addAll(sessionId: String, projectRelative: String): Result =
+        run(sessionId, projectRelative, "add", ".")
 
-    /** `git pull` */
-    suspend fun pull(projectRelative: String): Result = run(projectRelative, "pull")
+    suspend fun commit(sessionId: String, projectRelative: String, message: String): Result =
+        run(sessionId, projectRelative, "commit", "-m", message)
 
-    /** Check if directory is a git repo */
-    suspend fun isRepo(projectRelative: String): Boolean = run(projectRelative, "rev-parse", "--git-dir").exitCode == 0
+    suspend fun isRepo(sessionId: String, projectRelative: String): Boolean =
+        run(sessionId, projectRelative, "rev-parse", "--git-dir").ok
 
-    /** Initialize git repo */
-    suspend fun init(projectRelative: String): Result = run(projectRelative, "init")
+    suspend fun init(sessionId: String, projectRelative: String): Result =
+        run(sessionId, projectRelative, "init")
 }
