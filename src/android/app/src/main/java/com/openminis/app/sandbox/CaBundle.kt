@@ -2,7 +2,7 @@ package com.openminis.app.sandbox
 
 import com.openminis.app.util.Digest
 import java.io.File
-import java.nio.charset.Charsets
+import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.util.Base64
