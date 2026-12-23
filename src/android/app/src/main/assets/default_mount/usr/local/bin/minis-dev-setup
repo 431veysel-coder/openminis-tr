@@ -21,8 +21,8 @@ fi
 if [ -f /usr/local/lib/minis/apt-lock.sh ]; then
   . /usr/local/lib/minis/apt-lock.sh
   if ! minis_acquire_apt_lock 60; then
-    echo "WARNING: apt busy, skipping seed" >&2
-    exit 0
+    echo "WARNING: apt busy, skipping seed (retryable)" >&2
+    exit 69
   fi
   trap 'minis_release_apt_lock' EXIT
 fi
@@ -47,7 +47,7 @@ if ! apt-get update; then
   if [ -f /usr/local/lib/minis/apt-lock.sh ]; then
     # shellcheck source=/dev/null
     . /usr/local/lib/minis/apt-lock.sh
-    minis_acquire_apt_lock 60 || { echo "WARNING: apt busy after mirror switch, skipping seed" >&2; exit 0; }
+    minis_acquire_apt_lock 60 || { echo "WARNING: apt busy after mirror switch, skipping seed (retryable)" >&2; exit 69; }
   fi
   apt-get update || true
 fi

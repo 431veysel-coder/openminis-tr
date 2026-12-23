@@ -3226,10 +3226,12 @@
     <string name="canvas_tpl_portfolio">Portfolio</string>
     <string name="canvas_tpl_app">App screen</string>
     <string name="canvas_network_blocked">External network blocked — tap to allow</string>
+    <string name="canvas_network_external">External network</string>
     <string name="canvas_restore_checkpoint">Restore checkpoint</string>
     <string name="canvas_busy">Changing…</string>
     <string name="canvas_file_preview">Preview</string>
     <string name="canvas_file_edit">Ask the agent to edit this file</string>
+    <string name="canvas_new_web_project">+ New web project (sites/)</string>
 
     <!-- [T-live-canvas-v2] history + export -->
     <string name="canvas_history">History</string>

@@ -28,9 +28,14 @@ object CanvasPromptBuilder {
         if (annotations.isEmpty()) {
             sb.append("\n(no annotations)")
         } else {
-            sb.append("\nannotations (").append(annotations.size).append(", % of the visible canvas):\n")
-            for (line in CanvasAnnotationCodec.toAgentLines(annotations)) {
+            val MAX_ANNOTATIONS = 20
+            val displayed = annotations.take(MAX_ANNOTATIONS)
+            sb.append("\nannotations (").append(displayed.size).append(" of ").append(annotations.size).append(", % of the visible canvas):\n")
+            for (line in CanvasAnnotationCodec.toAgentLines(displayed)) {
                 sb.append("  ").append(line).append('\n')
+            }
+            if (annotations.size > MAX_ANNOTATIONS) {
+                sb.append("  ... and ").append(annotations.size - MAX_ANNOTATIONS).append(" more annotations\n")
             }
             sb.append("Edit the project files for what the marks point at. Leave unrelated parts untouched.")
         }
