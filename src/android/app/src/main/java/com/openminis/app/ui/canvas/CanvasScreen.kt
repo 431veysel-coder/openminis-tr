@@ -684,45 +684,7 @@ fun CanvasScreen(
         )
     }
 
-    // [T-live-canvas-v2] Değişiklik geçmişi (dosya + zaman + istem) — arama desteği.
-    if (showHistory) {
-        var historyQuery by remember { mutableStateOf("") }
-        val rows = remember(showHistory, historyQuery) { CanvasChangeHistory.read(workspaceDir, 50, historyQuery) }
-        AlertDialog(
-            onDismissRequest = { showHistory = false; historyQuery = "" },
-            title = { Text(stringResource(R.string.canvas_history)) },
-            text = {
-                Column(modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                ) {
-                    // Search box
-                    OutlinedTextField(
-                        value = historyQuery,
-                        onValueChange = { historyQuery = it },
-                        label = { Text("Ara...") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                        singleLine = true,
-                    )
-                    if (rows.isEmpty()) {
-                        Text(stringResource(R.string.canvas_history_empty), modifier = Modifier.padding(vertical = 16.dp))
-                    }
-                    for (r in rows) {
-                        Text(
-                            text = r.file + " · " + r.prompt.replace("\n", " ").take(120),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showHistory = false; historyQuery = "" }) { Text(stringResource(R.string.canvas_close)) }
-            },
-        )
-    }
+    if (showHistory) CanvasHistoryDialog(workspaceDir) { showHistory = false }
 
     // [T-live-canvas-v2] Dosya ağacı çekmecesi.
     if (showFiles) {
@@ -803,35 +765,8 @@ fun CanvasScreen(
         )
     }
 
-    // [T-live-canvas-v2] WebView konsol hataları dialogu.
     if (showConsoleDialog) {
-        AlertDialog(
-            onDismissRequest = { showConsoleDialog = false },
-            title = { Text("Console Errors") },
-            text = {
-                Column(modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                ) {
-                    if (consoleErrors.isEmpty()) {
-                        Text("No console errors", modifier = Modifier.padding(vertical = 16.dp))
-                    }
-                    for (err in consoleErrors) {
-                        Text(
-                            text = err,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = 4.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showConsoleDialog = false }) { Text("Close") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showConsoleDialog = false; consoleErrors = emptyList() }) { Text("Clear & Close") }
-            },
-        )
+        CanvasConsoleDialog(consoleErrors, onDismiss = { showConsoleDialog = false }, onClear = { consoleErrors = emptyList() })
     }
 
     // Stop listening if the engine finishes without a final callback.

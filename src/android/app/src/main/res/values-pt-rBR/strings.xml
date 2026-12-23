@@ -3497,4 +3497,8 @@
     <string name="canvas_git_log">Log do Git</string>
     <string name="canvas_git_commit">Commitar tudo</string>
     <string name="canvas_git_loading">Carregando…</string>
+    <string name="canvas_history_search">Pesquisar…</string>
+    <string name="canvas_console_title">Erros do console</string>
+    <string name="canvas_console_empty">Nenhum erro no console</string>
+    <string name="canvas_console_clear_close">Limpar e fechar</string>
 </resources>

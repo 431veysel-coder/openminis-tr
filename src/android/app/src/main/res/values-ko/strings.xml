@@ -3496,4 +3496,8 @@
     <string name="canvas_git_log">Git 로그</string>
     <string name="canvas_git_commit">전체 커밋</string>
     <string name="canvas_git_loading">불러오는 중…</string>
+    <string name="canvas_history_search">검색…</string>
+    <string name="canvas_console_title">콘솔 오류</string>
+    <string name="canvas_console_empty">콘솔 오류 없음</string>
+    <string name="canvas_console_clear_close">지우고 닫기</string>
 </resources>

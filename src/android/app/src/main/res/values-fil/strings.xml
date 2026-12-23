@@ -3497,4 +3497,8 @@
     <string name="canvas_git_log">Log ng Git</string>
     <string name="canvas_git_commit">I-commit lahat</string>
     <string name="canvas_git_loading">Naglo-load…</string>
+    <string name="canvas_history_search">Maghanap…</string>
+    <string name="canvas_console_title">Mga error sa console</string>
+    <string name="canvas_console_empty">Walang error sa console</string>
+    <string name="canvas_console_clear_close">I-clear at isara</string>
 </resources>

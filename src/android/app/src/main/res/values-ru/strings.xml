@@ -3505,4 +3505,8 @@
     <string name="canvas_git_log">Лог Git</string>
     <string name="canvas_git_commit">Закоммитить всё</string>
     <string name="canvas_git_loading">Загрузка…</string>
+    <string name="canvas_history_search">Поиск…</string>
+    <string name="canvas_console_title">Ошибки консоли</string>
+    <string name="canvas_console_empty">Ошибок консоли нет</string>
+    <string name="canvas_console_clear_close">Очистить и закрыть</string>
 </resources>

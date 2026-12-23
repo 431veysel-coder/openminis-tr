@@ -3496,4 +3496,8 @@
     <string name="canvas_git_log">Git ログ</string>
     <string name="canvas_git_commit">すべてコミット</string>
     <string name="canvas_git_loading">読み込み中…</string>
+    <string name="canvas_history_search">検索…</string>
+    <string name="canvas_console_title">コンソールエラー</string>
+    <string name="canvas_console_empty">コンソールエラーはありません</string>
+    <string name="canvas_console_clear_close">クリアして閉じる</string>
 </resources>

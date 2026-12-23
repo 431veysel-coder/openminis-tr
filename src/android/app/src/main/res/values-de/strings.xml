@@ -3343,4 +3343,8 @@
     <string name="canvas_git_log">Git-Log</string>
     <string name="canvas_git_commit">Alle committen</string>
     <string name="canvas_git_loading">Wird geladen…</string>
+    <string name="canvas_history_search">Suchen…</string>
+    <string name="canvas_console_title">Konsolenfehler</string>
+    <string name="canvas_console_empty">Keine Konsolenfehler</string>
+    <string name="canvas_console_clear_close">Leeren und schließen</string>
 </resources>

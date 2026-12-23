@@ -3502,4 +3502,8 @@
     <string name="canvas_git_log">Log Git</string>
     <string name="canvas_git_commit">Commit semua</string>
     <string name="canvas_git_loading">Memuat…</string>
+    <string name="canvas_history_search">Cari…</string>
+    <string name="canvas_console_title">Kesalahan konsol</string>
+    <string name="canvas_console_empty">Tidak ada kesalahan konsol</string>
+    <string name="canvas_console_clear_close">Hapus dan tutup</string>
 </resources>

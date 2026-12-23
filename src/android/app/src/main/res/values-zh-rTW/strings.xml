@@ -3494,4 +3494,8 @@
     <string name="canvas_git_log">Git 紀錄</string>
     <string name="canvas_git_commit">提交全部</string>
     <string name="canvas_git_loading">載入中…</string>
+    <string name="canvas_history_search">搜尋…</string>
+    <string name="canvas_console_title">主控台錯誤</string>
+    <string name="canvas_console_empty">沒有主控台錯誤</string>
+    <string name="canvas_console_clear_close">清除並關閉</string>
 </resources>

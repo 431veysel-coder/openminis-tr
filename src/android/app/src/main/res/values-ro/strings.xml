@@ -3501,4 +3501,8 @@
     <string name="canvas_git_log">Log Git</string>
     <string name="canvas_git_commit">Comitează tot</string>
     <string name="canvas_git_loading">Se încarcă…</string>
+    <string name="canvas_history_search">Căutare…</string>
+    <string name="canvas_console_title">Erori consolă</string>
+    <string name="canvas_console_empty">Nicio eroare de consolă</string>
+    <string name="canvas_console_clear_close">Golește și închide</string>
 </resources>
