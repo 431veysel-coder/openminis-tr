@@ -153,6 +153,22 @@ object FleetRunner {
         return events
     }
 
+    /**
+     * [T-fleet-crash-recovery] Süreç açılışı: önceki süreçte RUNNING kalıp
+     * yarım kalan görevleri yeniden kuyruğa al, sonra bekçi turunu çalıştır.
+     * @return yeniden kuyruğa alınan görev sayısı.
+     */
+    fun recoverOnStartup(context: Context, nowMs: Long = System.currentTimeMillis()): Int {
+        val store = store(context)
+        val recovered = store.recoverInterrupted(nowMs)
+        if (recovered > 0) {
+            AppLogger.info(TAG, "recovered $recovered interrupted fleet task(s) back to queued")
+        }
+        runCatching { store.tick(nowMs) }
+            .onFailure { AppLogger.warning(TAG, "startup guardian tick failed: ${it.message}") }
+        return recovered
+    }
+
     /** Hazır (zamanı gelmiş) görevleri olan ajanlara sırayla bakar; kaç görev koştu döner. */
     suspend fun drainReady(context: Context, waitForCompletion: Boolean = false): Int {
         val store = store(context)

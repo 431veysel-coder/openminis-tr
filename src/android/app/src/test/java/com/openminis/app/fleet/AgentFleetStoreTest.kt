@@ -186,4 +186,27 @@ class AgentFleetStoreTest {
         assertEquals(5000L, FleetGuardian.backoffMs(p, 4))
         assertEquals(5000L, FleetGuardian.backoffMs(p, 10))
     }
+    @Test
+    fun `interrupted running task is requeued on startup recovery`() {
+        val (dir, store) = newStore()
+        val a = store.addAgent("Kodlayıcı", nowMs = 1000L)
+        store.enqueue(a.id, "refactor", nowMs = 1100L)
+        val claimed = store.claimNext(a.id, nowMs = 1200L)!!
+        assertEquals(TaskStatus.RUNNING, claimed.status)
+
+        // Süreç öldü: yeni store örneği diskten okur, RUNNING görev duruyor.
+        val reloaded = AgentFleetStore(dir)
+        assertEquals(1, reloaded.recoverInterrupted(nowMs = 1500L))
+        val st = reloaded.load()
+        assertEquals(TaskStatus.QUEUED, st.tasks.single().status)
+        assertEquals(1, st.tasks.single().attempts)
+        assertEquals("process restarted while running", st.tasks.single().lastError)
+        assertEquals(AgentStatus.QUEUED, st.agents.single().status)
+
+        // İkinci çağrı (claim'den önce): artık RUNNING yok, kuyruğa alacak bir şey yok.
+        assertEquals(0, reloaded.recoverInterrupted(nowMs = 1600L))
+        val next = reloaded.claimNext(a.id, nowMs = 1700L)!!
+        assertEquals(2, next.attempts)
+    }
+
 }

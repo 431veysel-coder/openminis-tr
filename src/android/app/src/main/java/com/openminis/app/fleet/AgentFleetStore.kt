@@ -294,6 +294,42 @@ class AgentFleetStore(private val dir: File) {
         return out
     }
 
+    // ---------------------------------------------------------------- süreç ölümü kurtarma
+
+    /**
+     * [T-fleet-crash-recovery] Süreç, görev RUNNING iken öldüyse (OOM, sistem
+     * kill, FGS timeout, çökme) görev diskte RUNNING kalır ve `claimNext` onu
+     * bir daha almaz — görev sessizce askıda kalırdı. Yeni sürecin açılışında
+     * bu çağrı yarım kalan RUNNING görevleri kaldığı yerden yeniden kuyruğa
+     * alır (deneme sayısı korunur; bekçi yeniden deneme hakkını yönetir).
+     *
+     * @return yeniden kuyruğa alınan görev sayısı.
+     */
+    fun recoverInterrupted(nowMs: Long = System.currentTimeMillis()): Int {
+        var recovered = 0
+        mutate(nowMs) { st ->
+            val running = st.tasks.filter { it.status == TaskStatus.RUNNING }
+            if (running.isEmpty()) return@mutate st
+            recovered = running.size
+            val requeued = st.tasks.map { t ->
+                if (t.status == TaskStatus.RUNNING) {
+                    t.copy(
+                        status = TaskStatus.QUEUED,
+                        nextRetryAtMs = null,
+                        lastError = "process restarted while running",
+                    )
+                } else t
+            }
+            val agents = st.agents.map { a ->
+                if (a.status == AgentStatus.RUNNING) {
+                    a.copy(status = AgentStatus.QUEUED, currentTaskId = null, lastError = "process restarted")
+                } else a
+            }
+            st.copy(tasks = requeued, agents = agents)
+        }
+        return recovered
+    }
+
     // ---------------------------------------------------------------- bekçi turu
 
     /**
