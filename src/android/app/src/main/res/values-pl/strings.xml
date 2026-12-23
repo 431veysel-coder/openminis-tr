@@ -3540,4 +3540,6 @@
     <string name="fleet_entry_subtitle">Agenci niezależni od czatu, z własnym modelem, kolejką zadań i ponowieniami strażnika.</string>
     <string name="chat_quick_more">Więcej</string>
     <string name="chat_quick_more_title">Więcej sekcji</string>
+    <string name="turn_interrupted_title">Przebieg przerwany</string>
+    <string name="turn_interrupted_body">Poprzednie wykonanie zostało przerwane w połowie — dotknij, aby otworzyć czat i kontynuować.</string>
 </resources>

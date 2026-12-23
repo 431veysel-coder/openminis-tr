@@ -450,6 +450,9 @@ object SessionActivityTracker {
             _currentRunStartedAtMs.value = SystemClock.elapsedRealtime()
         }
         publishNotificationTimeline()
+        // [T-turn-resilience] Süreç turun ortasında ölürse sonraki açılışta
+        // yarım kalan görev bildirilebilsin diye diske işaretle.
+        ActiveTurnJournal.markActive(appContext, sessionId)
         Log.d(TAG, "Session activated: $sessionId (total: ${_activeSessions.value.size})")
 
         if (wasIdle) {
@@ -468,6 +471,8 @@ object SessionActivityTracker {
     fun setInactive(sessionId: String) {
         val wasActive = sessionId in _activeSessions.value
         _activeSessions.update { it - sessionId }
+        // [T-turn-resilience] Tur bu oturum için bitti: günlükten düş.
+        ActiveTurnJournal.markInactive(appContext, sessionId)
         synchronized(streamCancellers) { streamCancellers.remove(sessionId) }
         val wasError = synchronized(pendingErrorFlag) { pendingErrorFlag.remove(sessionId) }
         Log.d(TAG, "Session deactivated: $sessionId (total: ${_activeSessions.value.size})")

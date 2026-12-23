@@ -3287,4 +3287,6 @@
     <string name="fleet_entry_subtitle">Chat-independent agents with their own model, task queue and guardian retries.</string>
     <string name="chat_quick_more">More</string>
     <string name="chat_quick_more_title">More sections</string>
+    <string name="turn_interrupted_title">Turn interrupted</string>
+    <string name="turn_interrupted_body">A previous run was cut off mid-way — tap to open the chat and continue.</string>
 </resources>

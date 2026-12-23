@@ -3533,4 +3533,6 @@
     <string name="fleet_entry_subtitle">เอเจนต์ที่เป็นอิสระจากแชท มีโมเดล คิวงาน และการลองใหม่ของผู้เฝ้าระวังของตัวเอง</string>
     <string name="chat_quick_more">เพิ่มเติม</string>
     <string name="chat_quick_more_title">ส่วนอื่นๆ</string>
+    <string name="turn_interrupted_title">การทำงานถูกตัดกลางคัน</string>
+    <string name="turn_interrupted_body">การทำงานก่อนหน้าหยุดกลางคัน — แตะเพื่อเปิดแชทและทำงานต่อ</string>
 </resources>

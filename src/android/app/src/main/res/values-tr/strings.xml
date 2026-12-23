@@ -3533,4 +3533,6 @@
     <string name="fleet_entry_subtitle">Kendi modeli, görev kuyruğu ve bekçi yeniden denemeleriyle sohbetten bağımsız ajanlar.</string>
     <string name="chat_quick_more">Daha fazla</string>
     <string name="chat_quick_more_title">Daha fazla bölüm</string>
+    <string name="turn_interrupted_title">Tur yarıda kesildi</string>
+    <string name="turn_interrupted_body">Önceki çalışma yarıda kaldı — sohbeti açıp devam etmek için dokun.</string>
 </resources>

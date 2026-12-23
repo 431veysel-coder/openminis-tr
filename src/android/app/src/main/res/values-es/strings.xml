@@ -3379,4 +3379,6 @@
     <string name="fleet_entry_subtitle">Agentes independientes del chat con su propio modelo, cola de tareas y reintentos del guardián.</string>
     <string name="chat_quick_more">Más</string>
     <string name="chat_quick_more_title">Más secciones</string>
+    <string name="turn_interrupted_title">Turno interrumpido</string>
+    <string name="turn_interrupted_body">Una ejecución anterior se cortó a medias: toca para abrir el chat y continuar.</string>
 </resources>

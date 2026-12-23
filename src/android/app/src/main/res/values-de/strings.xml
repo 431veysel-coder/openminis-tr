@@ -3379,4 +3379,6 @@
     <string name="fleet_entry_subtitle">Chat-unabhängige Agenten mit eigenem Modell, Aufgabenwarteschlange und Wächter-Wiederholungen.</string>
     <string name="chat_quick_more">Mehr</string>
     <string name="chat_quick_more_title">Weitere Bereiche</string>
+    <string name="turn_interrupted_title">Lauf unterbrochen</string>
+    <string name="turn_interrupted_body">Ein vorheriger Lauf wurde mittendrin abgebrochen — tippen, um den Chat zu öffnen und fortzusetzen.</string>
 </resources>

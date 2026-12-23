@@ -3530,4 +3530,6 @@
     <string name="fleet_entry_subtitle">獨立於聊天的代理，擁有自己的模型、任務佇列與守護重試。</string>
     <string name="chat_quick_more">更多</string>
     <string name="chat_quick_more_title">更多區塊</string>
+    <string name="turn_interrupted_title">執行被中斷</string>
+    <string name="turn_interrupted_body">上一次執行中途被中斷——點按開啟對話並繼續。</string>
 </resources>
