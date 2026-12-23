@@ -3501,11 +3501,11 @@
     <string name="canvas_console_title">Erreurs de console</string>
     <string name="canvas_console_empty">Aucune erreur de console</string>
     <string name="canvas_console_clear_close">Effacer et fermer</string>
-    <string name="fleet_title">Espace de travail d'équipe</string>
+    <string name="fleet_title">Espace de travail d\'équipe</string>
     <string name="fleet_add_agent">Nouvel agent</string>
     <string name="fleet_summary">%1$d agents · %2$d en file · %3$d en cours</string>
     <string name="fleet_tick">Tour du gardien</string>
-    <string name="fleet_no_agents">Aucun agent pour l'instant — ajoutez-en un.</string>
+    <string name="fleet_no_agents">Aucun agent pour l\'instant — ajoutez-en un.</string>
     <string name="fleet_task">Tâche</string>
     <string name="fleet_run">Exécuter</string>
     <string name="fleet_model">Modèle</string>
@@ -3516,7 +3516,7 @@
     <string name="fleet_cancel">Annuler</string>
     <string name="fleet_events">Notifications récentes</string>
     <string name="fleet_events_empty">Aucune notification</string>
-    <string name="fleet_agent_name">Nom de l'agent</string>
+    <string name="fleet_agent_name">Nom de l\'agent</string>
     <string name="fleet_add">Ajouter</string>
     <string name="fleet_close">Fermer</string>
     <string name="fleet_task_for">Donner une tâche à %1$s</string>
