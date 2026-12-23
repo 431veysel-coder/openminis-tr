@@ -29,10 +29,11 @@ class AgentTurnController(
     /**
      * Bir araç çağrısı yapılmadan önce çağrılır.
      * @param signature araç imzası (örn. "shell_execute")
+     * @param contextPressure bağlam sıkıştırma sinyali
      * @param argsHash argümanların hash'i (tekrarlı çağrıda parametre değişimini yakalamak için)
      * @return CONTINUE → çağrıyı yap; COMPACT → önce bağlamı sıkıştır; STOP → tur bitti.
      */
-    fun onToolCall(signature: String, argsHash: String = "", contextPressure: Boolean): Action {
+    fun onToolCall(signature: String, contextPressure: Boolean, argsHash: String = ""): Action {
         if (steps >= maxSteps) return Action.STOP
         val fullSig = if (argsHash.isNotBlank()) "$signature#$argsHash" else signature
         if (fullSig.isNotBlank()) {
