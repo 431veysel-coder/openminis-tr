@@ -598,6 +598,9 @@ private suspend fun ChatViewModel.executeToolDispatched(
         // parent) so tasks the model schedules are recorded against the owner
         // session instead of firing into un-attributed fresh chats.
         CronJobTool.NAME -> CronJobTool.execute(argsJson, activeSessionId, context)
+        // [T-agent-fleet] Ekip Çalışma Alanı: sohbetten bağımsız ajan filosu.
+        com.openminis.app.tools.FleetTool.NAME ->
+            com.openminis.app.tools.FleetTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.JobTools.NAME ->
             com.openminis.app.tools.JobTools.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.TerminalTools.NAME ->

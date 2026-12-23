@@ -63,6 +63,7 @@ object SubAgentKind {
         "ask_user_question",
         "AskUserQuestion",
         CronJobTool.NAME,
+        FleetTool.NAME,
         DispatchAgentsTool.NAME,
         WolfpackTool.NAME,
     )

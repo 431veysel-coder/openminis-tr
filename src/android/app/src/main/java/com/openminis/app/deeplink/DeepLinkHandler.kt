@@ -146,6 +146,14 @@ object DeepLinkHandler {
             }
             // [T-live-canvas] minis://canvas  ·  minis://canvas?session=<id>
             "canvas" -> parseCanvasLink(uri.getQueryParameter("session"))
+            // [T-agent-fleet] minis://fleet — Ekip Çalışma Alanı ekranı.
+            "fleet" -> DeepLinkAction.OpenSettingsScreen(Routes.FLEET)
+            // [T-chat-quick-access] minis://route/<routeId> — sohbet kısayolları
+            // (git_panel/<sid>, chat_files/<sid>, terminal?sessionId=…).
+            "route" -> {
+                val route = uri.encodedPath?.removePrefix("/")?.let { Uri.decode(it) }.orEmpty()
+                if (route.isBlank()) DeepLinkAction.Unknown else DeepLinkAction.OpenSettingsScreen(route)
+            }
             "settings" -> parseSettingsPath(uri)
             "session" -> {
                 // minis://session/<sessionId>                → OpenSession

@@ -169,6 +169,9 @@ object AgentTools {
         add(HistorySearchTool.readDefinition())
         add(AskUserQuestion.definition())
         add(CronJobTool.definition())
+        // [T-agent-fleet] Ekip Çalışma Alanı: sohbetten bağımsız ajan filosu.
+        // Prompt hiçbir bölümde adını anmaz; find_tools("fleet"/"ekip") ile keşfedilir.
+        add(FleetTool.definition())
         // [T-android-automation-rules] Conditional-trigger rules (Wi-Fi /
         // power / screen / notification / app-opened, plus the time family).
         // Long-tail like cron's siblings: no prompt fragment names them,
