@@ -3488,4 +3488,13 @@
     <string name="canvas_preview">ตัวอย่าง</string>
     <string name="canvas_apply">นำไปใช้ (ต้องสร้างใหม่)</string>
     <string name="canvas_preview_only">ตัวอย่างเท่านั้น — ยังไม่ได้ใช้</string>
+
+    <string name="canvas_network_external">เครือข่ายภายนอก</string>
+    <string name="canvas_new_web_project">+ โปรเจกต์เว็บใหม่ (sites/)</string>
+    <string name="canvas_new_project_name">ชื่อโปรเจกต์ (เช่น portfolio, blog, app)</string>
+    <string name="canvas_git_status">สถานะ Git</string>
+    <string name="canvas_git_diff">ความต่าง Git</string>
+    <string name="canvas_git_log">บันทึก Git</string>
+    <string name="canvas_git_commit">คอมมิตทั้งหมด</string>
+    <string name="canvas_git_loading">กำลังโหลด…</string>
 </resources>

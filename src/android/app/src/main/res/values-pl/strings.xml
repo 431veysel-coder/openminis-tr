@@ -3495,4 +3495,13 @@
     <string name="canvas_preview">Podgląd</string>
     <string name="canvas_apply">Zastosuj (wymaga kompilacji)</string>
     <string name="canvas_preview_only">Tylko podgląd — nie zastosowano</string>
+
+    <string name="canvas_network_external">Sieć zewnętrzna</string>
+    <string name="canvas_new_web_project">+ Nowy projekt webowy (sites/)</string>
+    <string name="canvas_new_project_name">Nazwa projektu (np. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Status Git</string>
+    <string name="canvas_git_diff">Diff Git</string>
+    <string name="canvas_git_log">Log Git</string>
+    <string name="canvas_git_commit">Zatwierdź wszystko</string>
+    <string name="canvas_git_loading">Ładowanie…</string>
 </resources>

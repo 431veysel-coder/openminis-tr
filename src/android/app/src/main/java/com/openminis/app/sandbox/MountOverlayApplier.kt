@@ -50,7 +50,7 @@ class MountOverlayApplier(
     /** Apply the overlay if not already stamped for this app version. */
     suspend fun apply(): OverlayResult = withContext(Dispatchers.IO) {
         if (!rootfsDir.exists()) {
-            return OverlayResult(success = false, message = "rootfs missing", fileCount = 0)
+            return@withContext OverlayResult(success = false, message = "rootfs missing", fileCount = 0)
         }
 
         val rootEntries = try {
@@ -59,13 +59,13 @@ class MountOverlayApplier(
             null
         }
         if (rootEntries.isNullOrEmpty()) {
-            return OverlayResult(success = false, message = "no default_mount assets", fileCount = 0)
+            return@withContext OverlayResult(success = false, message = "no default_mount assets", fileCount = 0)
         }
 
         val stamp = File(rootfsDir, STAMP_FILE)
         val expected = "v=$appVersionStamp"
         if (stamp.isFile && runCatching { stamp.readText().trim() == expected }.getOrDefault(false)) {
-            return OverlayResult(success = true, message = "already applied for $expected", fileCount = 0, skipped = true)
+            return@withContext OverlayResult(success = true, message = "already applied for $expected", fileCount = 0, skipped = true)
         }
 
         val startNs = System.nanoTime()
@@ -76,7 +76,7 @@ class MountOverlayApplier(
             configureUbuntuGuest()
             injectHostCaBundle()
         } catch (t: Throwable) {
-            return OverlayResult(success = false, message = "overlay failed: ${t.message}", fileCount = 0)
+            return@withContext OverlayResult(success = false, message = "overlay failed: ${t.message}", fileCount = 0)
         }
 
         val markerRemoved = removeExternallyManagedMarker()
@@ -182,7 +182,7 @@ class MountOverlayApplier(
         val out = File(rootfsDir, "etc/ssl/certs/ca-certificates.crt")
         out.parentFile?.mkdirs()
         out.outputStream().use { os ->
-            for (fp in extraFps) os.write(androidPems[fp]?.toByteArray() ?: emptyArray())
+            for (fp in extraFps) os.write(androidPems[fp]?.toByteArray(Charsets.UTF_8) ?: ByteArray(0))
             for (block in mozillaPems) os.write(block.toByteArray())
         }
         Log.i(TAG, "[CA] bundle written: ${extraFps.size} extra + ${mozillaPems.size} mozilla = ${extraFps.size + mozillaPems.size}")

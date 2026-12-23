@@ -3492,4 +3492,13 @@
     <string name="canvas_preview">Previzualizare</string>
     <string name="canvas_apply">Aplică (necesită build)</string>
     <string name="canvas_preview_only">Doar previzualizare — neaplicat</string>
+
+    <string name="canvas_network_external">Rețea externă</string>
+    <string name="canvas_new_web_project">+ Proiect web nou (sites/)</string>
+    <string name="canvas_new_project_name">Nume proiect (ex. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Stare Git</string>
+    <string name="canvas_git_diff">Diff Git</string>
+    <string name="canvas_git_log">Log Git</string>
+    <string name="canvas_git_commit">Comitează tot</string>
+    <string name="canvas_git_loading">Se încarcă…</string>
 </resources>

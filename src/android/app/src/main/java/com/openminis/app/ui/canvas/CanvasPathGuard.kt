@@ -12,10 +12,11 @@ import java.io.File
  * çalışır, host yolu WebView'e verilir).
  */
 
+/** Çözümlenmiş göreli yol: göreli ad, host dosyası, guest yolu. */
+data class Resolved(val relative: String, val host: File, val guest: String)
+
 /** Testable interface for path guarding. */
 interface PathGuard {
-    data class Resolved(val relative: String, val host: File, val guest: String)
-
     fun normalizeRelative(raw: String): String?
     fun resolve(workspaceRoot: File, relative: String): Resolved?
     fun guestPath(relative: String): String?

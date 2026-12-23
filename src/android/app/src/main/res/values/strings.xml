@@ -3244,4 +3244,11 @@
     <string name="canvas_preview">Preview</string>
     <string name="canvas_apply">Apply (needs build)</string>
     <string name="canvas_preview_only">Preview only — not applied</string>
+
+    <string name="canvas_new_project_name">Project name (e.g. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Git status</string>
+    <string name="canvas_git_diff">Git diff</string>
+    <string name="canvas_git_log">Git log</string>
+    <string name="canvas_git_commit">Commit all</string>
+    <string name="canvas_git_loading">Loading…</string>
 </resources>

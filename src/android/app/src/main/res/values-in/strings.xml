@@ -3493,4 +3493,13 @@
     <string name="canvas_preview">Pratinjau</string>
     <string name="canvas_apply">Terapkan (perlu build)</string>
     <string name="canvas_preview_only">Hanya pratinjau — tidak diterapkan</string>
+
+    <string name="canvas_network_external">Jaringan eksternal</string>
+    <string name="canvas_new_web_project">+ Proyek web baru (sites/)</string>
+    <string name="canvas_new_project_name">Nama proyek (mis. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Status Git</string>
+    <string name="canvas_git_diff">Diff Git</string>
+    <string name="canvas_git_log">Log Git</string>
+    <string name="canvas_git_commit">Commit semua</string>
+    <string name="canvas_git_loading">Memuat…</string>
 </resources>

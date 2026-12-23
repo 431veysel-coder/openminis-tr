@@ -3496,4 +3496,13 @@
     <string name="canvas_preview">Предпросмотр</string>
     <string name="canvas_apply">Применить (нужна сборка)</string>
     <string name="canvas_preview_only">Только предпросмотр — не применено</string>
+
+    <string name="canvas_network_external">Внешняя сеть</string>
+    <string name="canvas_new_web_project">+ Новый веб-проект (sites/)</string>
+    <string name="canvas_new_project_name">Название проекта (напр. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Статус Git</string>
+    <string name="canvas_git_diff">Дифф Git</string>
+    <string name="canvas_git_log">Лог Git</string>
+    <string name="canvas_git_commit">Закоммитить всё</string>
+    <string name="canvas_git_loading">Загрузка…</string>
 </resources>

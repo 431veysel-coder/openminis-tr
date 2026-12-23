@@ -3488,4 +3488,13 @@
     <string name="canvas_preview">Preview</string>
     <string name="canvas_apply">Ilapat (kailangan ng build)</string>
     <string name="canvas_preview_only">Preview lang — hindi inilapat</string>
+
+    <string name="canvas_network_external">Panlabas na network</string>
+    <string name="canvas_new_web_project">+ Bagong web project (sites/)</string>
+    <string name="canvas_new_project_name">Pangalan ng proyekto (hal. portfolio, blog, app)</string>
+    <string name="canvas_git_status">Katayuan ng Git</string>
+    <string name="canvas_git_diff">Diff ng Git</string>
+    <string name="canvas_git_log">Log ng Git</string>
+    <string name="canvas_git_commit">I-commit lahat</string>
+    <string name="canvas_git_loading">Naglo-load…</string>
 </resources>

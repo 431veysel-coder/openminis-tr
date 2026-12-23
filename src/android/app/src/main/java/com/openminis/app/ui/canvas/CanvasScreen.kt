@@ -104,7 +104,9 @@ fun CanvasScreen(
     val workspaceDir = remember(sessionId) { SessionWorkspace.hostDir(context.filesDir, sessionId, "workspace") }
     val controller = remember(sessionId) { CanvasController() }
     // [T-live-canvas-v2] Oturum tercihleri (.canvas/prefs.json): viewport + kalem katmanı varsayılanı + harici ağ + max hands-free.
-    val prefs by remember(sessionId) { mutableStateOf(CanvasPrefs.load(workspaceDir)) }
+    var prefs by remember(sessionId) { mutableStateOf(CanvasPrefs.load(workspaceDir)) }
+    // [T-live-canvas-v2] Her tercih değişimi `.canvas/prefs.json`'a yazılır.
+    LaunchedEffect(prefs) { CanvasPrefs.save(workspaceDir, prefs) }
 
     // Recompose driver: controller is plain Kotlin (JVM-testable), this tick is
     // bumped after every mutation.
@@ -140,7 +142,7 @@ fun CanvasScreen(
         }
     }
 
-    var drawing by remember { mutableStateOf(prefs.value.penLayerDefault) }
+    var drawing by remember { mutableStateOf(prefs.penLayerDefault) }
     var liveStroke by remember { mutableStateOf<CanvasAnnotation?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var noteAt by remember { mutableStateOf<CanvasPoint?>(null) }
@@ -149,7 +151,7 @@ fun CanvasScreen(
     var lastHeard by remember { mutableStateOf("") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var consoleErrors by remember { mutableStateOf<List<String>>(emptyList()) }
-    var viewport by remember { mutableStateOf(prefs.value.viewport) }
+    var viewport by remember { mutableStateOf(prefs.viewport) }
     var templateKind by remember { mutableStateOf(CanvasTemplates.Kind.BLANK) }
     var showFiles by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
@@ -163,7 +165,7 @@ fun CanvasScreen(
         else runCatching { context.assets.open(CanvasAppMap.ASSET).bufferedReader().use { it.readText() } }.getOrDefault("")
         CanvasAppMap.parse(text)
     }
-    val handsFree = remember { CanvasHandsFreeCycle(maxRestarts = prefs.value.maxHandsFreeRestarts) }
+    val handsFree = remember { CanvasHandsFreeCycle(maxRestarts = prefs.maxHandsFreeRestarts) }
     var handsFreeOn by remember { mutableStateOf(false) }
     var lastSpokenText by remember { mutableStateOf("") }
     var devPort by remember { mutableStateOf<Int?>(null) }
@@ -239,7 +241,7 @@ fun CanvasScreen(
         CanvasChangeHistory.append(workspaceDir, CanvasChange(controller.entryRelative, System.currentTimeMillis(), trimmed))
         handsFree.onSent()
         onSendPrompt(prompt)
-        if (prefs0.clearDrawingsOnSend) controller.clearAll()
+        if (prefs.clearDrawingsOnSend) controller.clearAll()
         bump()
     }
 
@@ -257,7 +259,7 @@ fun CanvasScreen(
     // [T-live-canvas-v2] Ajan turu bitince: TTS (prefs.tts, CanvasSpeech.pickReadable) + eller serbest yeniden dinleme.
     LaunchedEffect(busy) {
         if (!busy) {
-            if (prefs.value.tts) {
+            if (prefs.tts) {
                 val reply = CanvasSpeech.pickReadable(
                     listOf("assistant" to lastAssistantText()),
                     maxChars = 220
@@ -325,7 +327,7 @@ fun CanvasScreen(
                                 request: android.webkit.WebResourceRequest?,
                             ): android.webkit.WebResourceResponse? {
                                 val u = request?.url?.toString().orEmpty()
-                                if (CanvasNetworkPolicy.shouldBlock(u, prefs.value.allowExternal)) {
+                                if (CanvasNetworkPolicy.shouldBlock(u, prefs.allowExternal)) {
                                     return android.webkit.WebResourceResponse(
                                         "text/plain", "utf-8", 403, "Blocked",
                                         emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)),
@@ -489,12 +491,12 @@ fun CanvasScreen(
                 Text(stringResource(R.string.canvas_template), color = Color.White)
             }
             TextButton(
-                onClick = { prefs.value = prefs.value.copy(allowExternal = !prefs.value.allowExternal); reloadKey++ },
-                modifier = Modifier.background(if (prefs.value.allowExternal) Color(0xFF80CBC4) else Color.Transparent)
+                onClick = { prefs = prefs.copy(allowExternal = !prefs.allowExternal); reloadKey++ },
+                modifier = Modifier.background(if (prefs.allowExternal) Color(0xFF80CBC4) else Color.Transparent)
             ) {
                 Text(
                     stringResource(R.string.canvas_network_external),
-                    color = if (prefs.value.allowExternal) Color(0xFF80CBC4) else Color.White,
+                    color = if (prefs.allowExternal) Color(0xFF80CBC4) else Color.White,
                 )
             }
             if (hasCheckpoint) {
@@ -520,7 +522,7 @@ fun CanvasScreen(
                     tint = Color.White,
                 )
             }
-            IconButton(onClick = { reloadKey++; consoleErrors = 0 }) {
+            IconButton(onClick = { reloadKey++; consoleErrors = emptyList() }) {
                 Icon(
                     m3Icon(Icons.Default.Refresh),
                     contentDescription = stringResource(R.string.canvas_refresh),
@@ -530,7 +532,7 @@ fun CanvasScreen(
         }
 
         // [T-live-canvas-v2] Dış ağ kapalıyken küçük uyarı şeridi (dokun → izin ver).
-        val allowExternal = prefs.value.allowExternal
+        val allowExternal = prefs.allowExternal
         if (CanvasNetworkPolicy.shouldBlock("https://example.com", allowExternal)) {
             Text(
                 text = stringResource(R.string.canvas_network_blocked),
@@ -540,7 +542,7 @@ fun CanvasScreen(
                     .align(Alignment.TopStart)
                     .padding(top = 56.dp, start = 12.dp)
                     .background(Color(0x88000000), RoundedCornerShape(8.dp))
-                    .clickable { prefs.value = prefs.value.copy(allowExternal = true); reloadKey++ }
+                    .clickable { prefs = prefs.copy(allowExternal = true); reloadKey++ }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
@@ -725,6 +727,8 @@ fun CanvasScreen(
     // [T-live-canvas-v2] Dosya ağacı çekmecesi.
     if (showFiles) {
         CanvasFilesDialog(
+            sessionId = sessionId,
+            workspaceDir = workspaceDir,
             projectDir = projectDir(),
             projectRelative = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer",
             onDismiss = { showFiles = false },

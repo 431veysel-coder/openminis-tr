@@ -142,7 +142,7 @@ object CanvasFileTree {
             val buffer = ByteArray(512)
             val read = input.read(buffer)
             if (read <= 0) return@use true // boş dosya = metin
-            buffer.take(read).none { it == 0 } // null byte yoksa metin
+            buffer.take(read).none { it == 0.toByte() } // null byte yoksa metin
         }
     }.getOrDefault(false)
 

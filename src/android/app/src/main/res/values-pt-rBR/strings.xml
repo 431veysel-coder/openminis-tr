@@ -3488,4 +3488,13 @@
     <string name="canvas_preview">Prévia</string>
     <string name="canvas_apply">Aplicar (precisa de build)</string>
     <string name="canvas_preview_only">Apenas prévia — não aplicado</string>
+
+    <string name="canvas_network_external">Rede externa</string>
+    <string name="canvas_new_web_project">+ Novo projeto web (sites/)</string>
+    <string name="canvas_new_project_name">Nome do projeto (ex.: portfolio, blog, app)</string>
+    <string name="canvas_git_status">Status do Git</string>
+    <string name="canvas_git_diff">Diff do Git</string>
+    <string name="canvas_git_log">Log do Git</string>
+    <string name="canvas_git_commit">Commitar tudo</string>
+    <string name="canvas_git_loading">Carregando…</string>
 </resources>
