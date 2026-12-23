@@ -354,7 +354,7 @@ class McpHttpServerTest {
             assertTrue("expected an error message, got ${server.lastError}", server.lastError != null)
         } finally {
             server.stop()
-            sq.close()
+            squatter.close()
         }
     }
 
