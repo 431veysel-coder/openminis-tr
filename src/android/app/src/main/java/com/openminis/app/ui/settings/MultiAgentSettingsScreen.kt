@@ -44,6 +44,8 @@ fun MultiAgentSettingsScreen(
     onBack: () -> Unit,
     onOpenToolLimits: () -> Unit = {},
     onOpenSubAgentPresets: () -> Unit = {},
+    // [T-agent-fleet] Ekip Çalışma Alanı girişi.
+    onOpenFleet: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MinisApp
@@ -85,6 +87,14 @@ fun MultiAgentSettingsScreen(
             header = stringResource(R.string.settings_multi_agent_section_dispatch),
             footer = stringResource(R.string.settings_multi_agent_footer_dispatch),
         ) {
+            if (onOpenFleet != null) {
+                SettingsRow(
+                    title = stringResource(R.string.fleet_title),
+                    subtitle = stringResource(R.string.fleet_entry_subtitle),
+                    icon = Icons.Outlined.Groups,
+                    onClick = onOpenFleet,
+                )
+            }
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_multi_agent_enable),
                 subtitle = stringResource(R.string.settings_multi_agent_enable_subtitle),

@@ -109,6 +109,8 @@ object Routes {
     const val ENV_VARS = "env_vars"
     const val SKILLS = "skills"
     const val MULTI_AGENT = "multi_agent"
+    // [T-agent-fleet] Ekip Çalışma Alanı ekranı.
+    const val FLEET = "fleet"
     const val SUBAGENT_PRESETS = "subagent_presets"
     const val PROFILES = "profiles"
     const val SKILL_DETAIL = "skill/{skillId}"

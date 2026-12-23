@@ -126,7 +126,7 @@ class SecurityGateImpl : SecurityGate {
         val COORDINATOR_TOOLS = setOf(
             "spawn_agent", "run_subagent", "dispatch_agents", "wolfpack_run",
             "agent_plan", "agent_report", "task_mandate", "goal", "update_goal", "cronjob", "ask_user_question", "invoke_skill",
-            "skill_manage", "memory_write", "save_memory", "ask_reasoning",
+            "skill_manage", "memory_write", "save_memory", "ask_reasoning", "fleet",
         )
         val SAFE_COMMANDS = setOf(
             "ls", "cat", "pwd", "whoami", "id", "echo", "grep", "rg", "egrep", "fgrep",
@@ -185,7 +185,7 @@ class SecurityGateImpl : SecurityGate {
                 GateCommand(name, toolArgs, Capability.SYSTEM, Reversibility.REVERSIBLE, "沙箱代码执行")
             "spawn_agent", "run_subagent", "dispatch_agents", "wolfpack_run" ->
                 GateCommand(name, toolArgs, Capability.SYSTEM, Reversibility.REVERSIBLE, "派发子代理")
-            "agent_plan", "agent_report", "task_mandate", "cronjob", "invoke_skill", "skill_manage", "ask_reasoning",
+            "agent_plan", "agent_report", "task_mandate", "cronjob", "fleet", "invoke_skill", "skill_manage", "ask_reasoning",
             "memory_write", "ask_user_question",
             -> GateCommand(name, toolArgs, Capability.SYSTEM, Reversibility.REVERSIBLE, "会话协调工具")
             "memory_get" -> if (memoryGetIsSearch(toolArgs)) {

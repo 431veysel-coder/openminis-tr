@@ -17,10 +17,17 @@ internal fun NavGraphBuilder.multiAgentEntries(navController: NavHostController)
             onBack = { navController.safePopBackStack() },
             onOpenToolLimits = { navController.safeNavigate(Routes.TOOL_LIMITS) },
             onOpenSubAgentPresets = { navController.safeNavigate(Routes.SUBAGENT_PRESETS) },
+            onOpenFleet = { navController.safeNavigate(Routes.FLEET) },
         )
     }
     composable(Routes.SUBAGENT_PRESETS) {
         SubAgentPresetsScreen(
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+    // [T-agent-fleet] Ekip Çalışma Alanı.
+    composable(Routes.FLEET) {
+        com.openminis.app.ui.fleet.FleetScreen(
             onBack = { navController.safePopBackStack() },
         )
     }
