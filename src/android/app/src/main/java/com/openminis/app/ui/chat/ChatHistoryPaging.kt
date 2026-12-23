@@ -75,6 +75,14 @@ internal suspend fun ChatViewModel.newerTurnEnd(afterSortOrder: Int, turnCount: 
     return end
 }
 
+/**
+ * [T-coldopen-tail-window] Sohbet açılışında en yeni bu kadar satır yüklenir;
+ * kalan geçmiş `loadOlderMessages` ile sayfa sayfa gelir. 500 satırın tamamını
+ * (her satırın `parts_json` decode'u ile) açılışta yüklemek uzun oturumlarda
+ * açılışı saniyelerce geciktiriyordu.
+ */
+internal const val INITIAL_TAIL_MESSAGES: Int = 150
+
 internal suspend fun ChatViewModel.loadSortRange(range: SortRange): List<MessageEntity> =
     chatRepository.loadMessagesInSortRange(sessionId, range.startInclusive, range.endExclusive)
 

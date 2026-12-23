@@ -12,6 +12,7 @@ import com.openminis.app.logging.AppLogger
 import com.openminis.app.data.repository.listFolders
 import com.openminis.app.data.repository.setFolderForSessions
 import com.openminis.app.service.AgentForegroundService
+import com.openminis.app.service.ActiveTurnJournal
 import com.openminis.app.session.InputAttachment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -438,6 +439,10 @@ object ScheduledAgentRunner {
         AgentForegroundService.startService(app)
         onDispatched(sessionId)
         onReady(sessionId)
+        // [T-turn-resilience] Headless (zamanlanmış / ekip / otomasyon) turları
+        // da aktif tur günlüğüne yazılsın: süreç tur ortasında ölürse sonraki
+        // açılışta "yarım kalan görev" bildirimi verilir.
+        ActiveTurnJournal.markActive(app, sessionId)
 
         val dispatchCall: suspend (MinisApp, String) -> HeadlessChatRunner.PromptResult =
             dispatchOverride ?: { a, sid ->
@@ -471,6 +476,7 @@ object ScheduledAgentRunner {
                     timedOut = false,
                 )
             }
+            ActiveTurnJournal.markInactive(app, sessionId)
             onCompleted(app, sessionId, result)
             return sessionId
         }
@@ -486,6 +492,7 @@ object ScheduledAgentRunner {
                     timedOut = false,
                 )
             }
+            ActiveTurnJournal.markInactive(app, sessionId)
             onCompleted(app, sessionId, result)
         }
         return sessionId

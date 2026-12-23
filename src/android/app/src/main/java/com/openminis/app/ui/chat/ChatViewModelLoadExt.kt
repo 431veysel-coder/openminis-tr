@@ -349,7 +349,7 @@ internal fun ChatViewModel.loadSession() {
             // loadSplitTurnPrefix / hydrateDisplayRows below DEPEND on the
             // tail result (they key off dbRows.first().sortOrder), so they
             // stay strictly after tailDef.await() — serial by necessity.
-            val tailDef = async { chatRepository.loadSessionTail(sessionId) }
+            val tailDef = async { chatRepository.loadSessionTail(sessionId, limit = INITIAL_TAIL_MESSAGES) }
             val anchorDef = async { chatRepository.firstUserPartsJson(sessionId) }
             val tail = tailDef.await()
             _taskAnchorText.value = anchorDef.await()

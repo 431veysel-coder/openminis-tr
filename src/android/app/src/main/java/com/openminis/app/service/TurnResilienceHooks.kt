@@ -20,10 +20,17 @@ object TurnResilienceHooks {
     fun notifyLeftovers(context: Context) {
         runCatching { ActiveTurnJournal.notifyLeftovers(context) }
             .onFailure { Log.w(TAG, "turn journal notify failed: ${it.message}") }
+        // [T-fleet-crash-recovery] Önceki süreçte yarım kalan ekip görevlerini
+        // yeniden kuyruğa al (RUNNING → QUEUED) ve bekçi turunu çalıştır.
+        runCatching { com.openminis.app.fleet.FleetRunner.recoverOnStartup(context) }
+            .onFailure { Log.w(TAG, "fleet recovery failed: ${it.message}") }
     }
 
     fun onBackground(context: Context) {
-        if (SessionActivityTracker.activeSessions.value.isEmpty()) return
+        // [T-turn-resilience] Headless turlar (zamanlanmış / ekip) aktif oturum
+        // listesine girmez; günlükten de bak — çalışan bir tur varsa FGS'i koru.
+        val hasHeadlessTurn = ActiveTurnJournal.leftover(context).isNotEmpty()
+        if (SessionActivityTracker.activeSessions.value.isEmpty() && !hasHeadlessTurn) return
         runCatching {
             if (!AgentForegroundService.isRunning) AgentForegroundService.startService(context)
         }.onFailure { Log.w(TAG, "FGS re-assert failed: ${it.message}") }
