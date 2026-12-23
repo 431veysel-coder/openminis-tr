@@ -430,9 +430,22 @@ class McpHttpServerTest {
         val server = newServer()
         val port = startOnFreePort(server)
         // Kill the listening socket, then occupy its port so every recovery
-        // re-bind attempt fails.
-        server.listeningSocketForTest()?.close()
-        val squatter = ServerSocket(port, 1, java.net.InetAddress.getByName("127.0.0.1"))
+        // re-bind attempt fails. The server's recovery loop re-binds on its own
+        // backoff (~500 ms), so a slow test process can lose the race and hit
+        // BindException on the squatter bind; close the server's socket again
+        // and retry until the squatter wins the port.
+        var squatter: ServerSocket? = null
+        val squatDeadline = System.currentTimeMillis() + 10_000
+        while (squatter == null && System.currentTimeMillis() < squatDeadline) {
+            server.listeningSocketForTest()?.close()
+            squatter = try {
+                ServerSocket(port, 1, java.net.InetAddress.getByName("127.0.0.1"))
+            } catch (_: java.net.BindException) {
+                Thread.sleep(50)
+                null
+            }
+        }
+        val sq = squatter ?: error("could not occupy port $port for the give-up test")
         try {
             // 5 attempts x 500 ms apart, then a self-stop; poll well past that.
             val deadline = System.currentTimeMillis() + 15_000
@@ -446,7 +459,7 @@ class McpHttpServerTest {
             )
         } finally {
             server.stop()
-            squatter.close()
+            sq.close()
         }
     }
 }
