@@ -132,4 +132,23 @@ class ContextTokenMeterTest {
         assertEquals(fingerprint, meter.requestFingerprint(listOf(message)))
         assertEquals(raw, meter.rawMessageTokens(message))
     }
+    @Test
+    fun `schema cache keeps repeated measurements identical`() {
+        val tool = AgentToolDefinition(
+            "lookup",
+            "Find item",
+            linkedMapOf("options" to AgentToolParam("object", "nested")),
+            required = listOf("options"),
+        )
+        val first = meter.rawRequestTokens(emptyList(), tools = listOf(tool))
+        val second = meter.rawRequestTokens(emptyList(), tools = listOf(tool))
+        assertEquals(first, second)
+        // A structurally equal but distinct definition must produce the same cost.
+        val clone = tool.copy()
+        assertEquals(first, meter.rawRequestTokens(emptyList(), tools = listOf(clone)))
+        // A changed schema must NOT reuse the cached cost.
+        val changed = tool.copy(description = "Find item in a much longer description " + "x".repeat(200))
+        assertNotEquals(first, meter.rawRequestTokens(emptyList(), tools = listOf(changed)))
+    }
+
 }

@@ -21,6 +21,15 @@ object ContextTokenMeter {
     // Only immutable text is memoized; a numeric value cannot retain its weak key.
     private val textScans = Collections.synchronizedMap(WeakHashMap<String, Int>())
 
+    /**
+     * [T-token-meter-schema-cache] Tool schema JSON was rebuilt (JSONObject → toString)
+     * and re-scanned on every measurement — once per request and again on every
+     * context breakdown / trim estimate. Definitions are immutable values, so the
+     * serialized schema is cached: a WeakHashMap keeps no dead entries and the
+     * weak key makes the cache self-evicting when a turn's tool set is dropped.
+     */
+    private val schemaJsonCache = Collections.synchronizedMap(WeakHashMap<AgentToolDefinition, String>())
+
     /** The existing mixed-text ruler, rounded up so short nonempty blocks still cost something. */
     fun rawTextTokens(text: String): Int {
         if (text.isEmpty()) return 0
@@ -85,7 +94,7 @@ object ContextTokenMeter {
         ) {
             text(systemPrompt.orEmpty())
             hash?.number(tools.size)
-            for (tool in tools) text(schemaJson(tool), memoize = false)
+            for (tool in tools) text(schemaJson(tool))
             hash?.number(messages.size)
             val lastUser = if (imageParts.isEmpty()) -1 else messages.indexOfLast { it.role == LLMMessage.Role.USER }
             messages.forEachIndexed { index, message ->
@@ -177,7 +186,10 @@ object ContextTokenMeter {
     }
 
     /** Only model-visible schema fields, no tool registry metadata or provider envelope. */
-    private fun schemaJson(tool: AgentToolDefinition): String = JSONObject().apply {
+    private fun schemaJson(tool: AgentToolDefinition): String =
+        schemaJsonCache[tool] ?: buildSchemaJson(tool).also { schemaJsonCache[tool] = it }
+
+    private fun buildSchemaJson(tool: AgentToolDefinition): String = JSONObject().apply {
         put("name", tool.name)
         put("description", tool.description)
         put("parameters", JSONObject().apply {
