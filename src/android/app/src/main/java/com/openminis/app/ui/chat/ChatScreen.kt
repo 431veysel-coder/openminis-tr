@@ -78,9 +78,6 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Psychology
@@ -4835,12 +4832,11 @@ fun ChatScreen(
                                 expanded = showAttachMenu,
                                 onDismissRequest = { showAttachMenu = false },
                             ) {
-                                // iOS parity: Take Photo / Choose Photos & Videos / Add File
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.chat_attach_take_photo)) },
-                                    leadingIcon = { Icon(m3Icon(Icons.Default.CameraAlt), contentDescription = null) },
-                                    onClick = {
-                                        showAttachMenu = false
+                                // [T-chat-attach-screen] Dosya/kamera öğeleri + Ekran bölümü
+                                // (Canlı Ekran / Sanal Ekran) — ChatAttachMenu.kt.
+                                ChatAttachMenuItems(
+                                    onDismiss = { showAttachMenu = false },
+                                    onTakePhoto = {
                                         launchExternalPickerAfterMenuDismiss {
                                             val granted = ContextCompat.checkSelfPermission(
                                                 context, android.Manifest.permission.CAMERA,
@@ -4852,12 +4848,7 @@ fun ChatScreen(
                                             }
                                         }
                                     },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.chat_attach_choose_photos_videos)) },
-                                    leadingIcon = { Icon(m3Icon(Icons.Default.PhotoLibrary), contentDescription = null) },
-                                    onClick = {
-                                        showAttachMenu = false
+                                    onChooseMedia = {
                                         launchExternalPickerAfterMenuDismiss {
                                             mediaPickerLauncher.launch(
                                                 androidx.activity.result.PickVisualMediaRequest(
@@ -4866,12 +4857,7 @@ fun ChatScreen(
                                             )
                                         }
                                     },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.chat_attach_add_file)) },
-                                    leadingIcon = { Icon(m3Icon(Icons.Default.Description), contentDescription = null) },
-                                    onClick = {
-                                        showAttachMenu = false
+                                    onAddFile = {
                                         launchExternalPickerAfterMenuDismiss { filePickerLauncher.launch(arrayOf("*/*")) }
                                     },
                                 )

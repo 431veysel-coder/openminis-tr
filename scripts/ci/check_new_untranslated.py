@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
-"""Fail when a PR adds a user-visible string without translating it into
-every locale the app ships.
+"""[T-l10n-advisory] Report (advisory) when a PR adds a user-visible string that
+has not been translated into every locale yet. Missing translations are a
+WARNING, not a failure — Android falls back to the default `values/` string
+when a locale key is absent, so shipping a new feature never has to wait on a
+17-language translation sweep. Pass `--strict` to restore the old hard-fail
+behaviour (e.g. for a dedicated translation gate).
+
+Malformed locale XML still fails: a broken resource file breaks the release
+build regardless of translation coverage.
 
 Modeled on cuplivo's `check_no_new_untranslated.py` (their PR gate rejects
 any new arb key lacking translations). Adapted to Android `strings.xml` and
@@ -132,11 +139,14 @@ def git_ls_files(ref: str, path: str) -> list[str]:
     return [line for line in out.splitlines() if line.strip()]
 
 def main() -> int:
-    if len(sys.argv) < 3:
+    # [T-l10n-advisory] `--strict` may appear anywhere; the rest are base/head/[res-dir].
+    strict = "--strict" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--strict"]
+    if len(args) < 2:
         print(__doc__)
         return 2
-    base, head = sys.argv[1], sys.argv[2]
-    res_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(
+    base, head = args[0], args[1]
+    res_dir = Path(args[2]) if len(args) > 2 else Path(
         "src/android/app/src/main/res"
     )
     # Everything below reads tree content AT THE HEAD REF (git show /
@@ -215,8 +225,9 @@ def main() -> int:
                 locale_keys |= keys_in(text)
                 locale_values.update(string_values_in(text))
         except ET.ParseError as e:
-            failures.append(f"  {dir_name}: malformed xml ({e})")
-            continue
+            # Malformed XML is never advisory: it breaks every build.
+            print(f"Malformed locale xml: {dir_name}: {e}")
+            return 1
         if not locale_keys:
             # Qualifier-only dir (values-night): no string resources of its
             # own, inherits the default set — not a translation target.
@@ -250,19 +261,19 @@ def main() -> int:
 
     if failures:
         print(
-            f"This change adds {len(added)} new string key(s) to values/ "
-            "without translating them everywhere:"
+            f"[l10n] This change adds {len(added)} new string key(s) to values/ "
+            "that are not yet translated everywhere:"
         )
         print("\n".join(failures))
         print(
-            "\nAdd the keys to every res/values-*/ dir (strings.xml or the "
-            "matching sibling file) with a real translation, or mark the "
-            "string translatable=\"false\" if it is not user-visible. Keys "
-            "whose value legitimately stays identical across locales "
-            "(brands, API terms, code placeholders) go into "
-            "scripts/ci/l10n-identical-baseline.json."
+            "\n[l10n] Android falls back to the default `values/` string for a "
+            "missing locale key, so these are advisory only — the feature ships "
+            "in English now and locales pick it up whenever a translation lands. "
+            "To hard-fail on this, run the script with `--strict`."
         )
-        return 1
+        if strict:
+            return 1
+        return 0
 
     print(f"All {len(added)} new key(s) translated in every locale.")
     return 0

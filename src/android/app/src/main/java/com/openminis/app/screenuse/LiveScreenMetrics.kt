@@ -17,6 +17,9 @@ import java.util.Locale
  * - Oturum olayları `files/audit/live-screen-YYYY-MM-DD.log` dosyasına JSON satırı olarak yazılır.
  */
 object LiveScreenMetrics {
+
+    private const val AUDIT_MAX_BYTES = 512L * 1024L
+    private const val AUDIT_KEEP_LINES = 400
     private const val WINDOW = 12
     private val frameTimes = ArrayDeque<Long>()
     private val auditDf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -108,6 +111,12 @@ object LiveScreenMetrics {
                 extra?.let { k -> k.keys().forEach { key -> put(key, k.opt(key)) } }
             }
             file.appendText(rec.toString() + "\n")
+            // [T-live-screen-audit-cap] Günlük sınırsız büyümesin: sınırı aşınca
+            // yalnız son AUDIT_KEEP_LINES satır kalır.
+            if (file.length() > AUDIT_MAX_BYTES) {
+                val kept = file.readLines().takeLast(AUDIT_KEEP_LINES)
+                file.writeText(kept.joinToString("\n") + "\n")
+            }
         }
     }
 }

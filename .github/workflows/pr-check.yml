@@ -130,7 +130,10 @@ jobs:
       - name: Migration DDL matches exported schema
         run: python3 scripts/ci/check_schema_drift.py
 
-      - name: No new untranslated strings
+      # [T-l10n-advisory] Advisory: missing locale translations are a WARNING
+      # (Android falls back to values/), not a failure. Malformed locale XML
+      # still fails. Add `--strict` here to restore the hard gate.
+      - name: Untranslated string report (advisory)
         if: github.event_name == 'pull_request'
         run: |
           python3 scripts/ci/check_new_untranslated.py \

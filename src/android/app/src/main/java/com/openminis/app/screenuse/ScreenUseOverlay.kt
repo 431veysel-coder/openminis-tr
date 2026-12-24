@@ -73,9 +73,51 @@ internal object ScreenUseOverlay {
     private fun canDraw(ctx: Context): Boolean =
         runCatching { Settings.canDrawOverlays(ctx) }.getOrDefault(false)
 
+    private var overlayWarned = false
+
+    /**
+     * [T-screen-use-overlay-notice] Overlay izni yoksa ajan ekrana dokunurken
+     * kullanıcı hiçbir gösterge görmez (ne rozet ne fare). Sessiz kalmak yerine
+     * bir kez bildirim ver: dokununca overlay izni ayarı açılır.
+     */
+    private fun notifyMissingOverlayOnce(ctx: Context) {
+        if (overlayWarned) return
+        overlayWarned = true
+        runCatching {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+            val channelId = com.openminis.app.scheduled.ScheduledTaskManager.CHANNEL_ID
+            if (nm.getNotificationChannel(channelId) == null) {
+                nm.createNotificationChannel(
+                    android.app.NotificationChannel(
+                        channelId, "Scheduled Tasks", android.app.NotificationManager.IMPORTANCE_DEFAULT,
+                    ),
+                )
+            }
+            val intent = android.content.Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:${ctx.packageName}"),
+            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = android.app.PendingIntent.getActivity(
+                ctx, 0x5C2E, intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+            val n = androidx.core.app.NotificationCompat.Builder(ctx, channelId)
+                .setSmallIcon(android.R.drawable.ic_menu_view)
+                .setContentTitle(ctx.getString(com.openminis.app.R.string.screen_use_overlay_missing_title))
+                .setContentText(ctx.getString(com.openminis.app.R.string.screen_use_overlay_missing_body))
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build()
+            nm.notify(0x5C2E, n)
+        }
+    }
+
     private fun apply(s: ScreenUseController.State) {
         val ctx = appCtx ?: return
-        if (!canDraw(ctx)) return
+        if (!canDraw(ctx)) {
+            if (s.phase == ScreenUseController.Phase.WORKING) notifyMissingOverlayOnce(ctx)
+            return
+        }
         when (s.phase) {
             ScreenUseController.Phase.IDLE, ScreenUseController.Phase.STOPPED -> {
                 // [T-screen-use-fix] Kalem açıkken iş biterse/duraklatılırsa katman

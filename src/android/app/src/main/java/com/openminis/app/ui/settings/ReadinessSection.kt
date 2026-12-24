@@ -27,10 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
+import com.openminis.app.R
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.offload.ShizukuManager
 import com.openminis.app.power.PowerOptimizationManager
@@ -54,14 +56,14 @@ internal fun ReadinessSection() {
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "DAİMA HAZIR",
+            text = stringResource(R.string.readiness_section_title),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
         )
         val readyCount = ready.count { it.ok }
         Text(
-            text = "Hazır: $readyCount / ${ready.size} — hibrit çalışma ve ekran kullanımı için",
+            text = stringResource(R.string.readiness_summary, readyCount, ready.size),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
@@ -101,7 +103,7 @@ internal fun ReadinessSection() {
                 }
                 if (!item.ok && item.onFix != null) {
                     Text(
-                        text = "Aç",
+                        text = stringResource(R.string.readiness_fix_action),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 8.dp),
@@ -112,29 +114,31 @@ internal fun ReadinessSection() {
 
         Spacer(Modifier.size(12.dp))
         Text(
-            text = "CANLI EKRAN (İSTEK ÜZERİNE)",
+            text = stringResource(R.string.live_screen_section_title),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
         )
         var liveOn by remember { mutableStateOf(LiveScreenSession.userEnabled(context)) }
+        val liveActive = remember(tick, liveOn) { LiveScreenSession.isActive() }
         ReadinessToggleRow(
-            title = "Canlı ekran okuma",
-            detail = if (LiveScreenSession.isActive()) {
-                "Oturum açık — kalan ${LiveScreenSession.remainingSec()} sn"
-            } else {
-                "Kapalı. Açınca ajan ekranı görebilir; süre dolunca kendiliğinden kapanır."
+            title = stringResource(R.string.live_screen_toggle_title),
+            detail = when {
+                liveActive -> stringResource(R.string.live_screen_toggle_detail_active, LiveScreenSession.remainingSec())
+                liveOn -> stringResource(R.string.live_screen_toggle_detail_ready)
+                else -> stringResource(R.string.live_screen_toggle_detail_off)
             },
             checked = liveOn,
             onCheckedChange = {
                 liveOn = it
                 LiveScreenSession.setUserEnabled(context, it)
+                tick++
             },
         )
         var pauseOff by remember { mutableStateOf(ScreenUsePrefs.pauseOnScreenOff(context)) }
         ReadinessToggleRow(
-            title = "Ekran kapalıyken duraklat",
-            detail = "Ekran kapanınca ajan ekrana dokunmayı bırakır (pil dostu).",
+            title = stringResource(R.string.live_screen_pause_off_title),
+            detail = stringResource(R.string.live_screen_pause_off_detail),
             checked = pauseOff,
             onCheckedChange = {
                 pauseOff = it
@@ -159,24 +163,38 @@ internal fun ReadinessSection() {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Canlı ekran akış profili",
+                    text = stringResource(R.string.live_screen_profile_title),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "${liveCfg.profile} · ${liveCfg.fps} FPS · ${liveCfg.maxSize} · ${liveCfg.bitrateMbps} Mbps · ${liveCfg.codec.uppercase()}",
+                    text = stringResource(
+                        R.string.live_screen_profile_detail,
+                        liveCfg.profile,
+                        liveCfg.maxSize,
+                        (liveCfg.scale() * 100).toInt(),
+                    ),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
-                text = "Değiştir",
+                text = stringResource(R.string.live_screen_change),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
+        // [T-live-screen-honest-ui] Tek kare çekim yalnız `scale` (max_size) kullanır;
+        // fps/bitrate/codec şu an tek-kare yolunda etkisiz — yanıltıcı "30 FPS" satırı
+        // yerine bunu açıkça söyle.
+        Text(
+            text = stringResource(R.string.live_screen_profile_note),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        )
     }
 }
 
@@ -225,8 +243,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
     // 1) Pil optimizasyonu muafiyeti
     val batteryOk = PowerOptimizationManager.isIgnoringBatteryOptimizations(context)
     items += ReadinessItem(
-        title = "Pil optimizasyonu muafiyeti",
-        detail = if (batteryOk) "Uygulama pil optimizasyonundan muaf." else "Arka planda kesinti olmaması için muafiyet gerekli.",
+        title = context.getString(R.string.readiness_battery_title),
+        detail = if (batteryOk) context.getString(R.string.readiness_battery_ok) else context.getString(R.string.readiness_battery_missing),
         ok = batteryOk,
         onFix = { openIntent(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
     )
@@ -236,8 +254,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
         androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
     }.getOrDefault(false)
     items += ReadinessItem(
-        title = "Bildirimler",
-        detail = if (notifOk) "Bildirimler açık." else "Ön plan servisi durumunu görmek için bildirim gerekli.",
+        title = context.getString(R.string.readiness_notifications_title),
+        detail = if (notifOk) context.getString(R.string.readiness_notifications_ok) else context.getString(R.string.readiness_notifications_missing),
         ok = notifOk,
         onFix = {
             openIntent(
@@ -255,8 +273,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
         }.getOrDefault(false)
     } else true
     items += ReadinessItem(
-        title = "Tam alarm (zamanlanmış görevler)",
-        detail = if (alarmOk) "Zamanlanmış görevler tam saatte çalışabilir." else "Tam alarm izni kapalı — zamanlanmış görevler gecikebilir.",
+        title = context.getString(R.string.readiness_alarm_title),
+        detail = if (alarmOk) context.getString(R.string.readiness_alarm_ok) else context.getString(R.string.readiness_alarm_missing),
         ok = alarmOk,
         onFix = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -268,8 +286,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
     // 4) Overlay izni
     val overlayOk = runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false)
     items += ReadinessItem(
-        title = "Diğer uygulamaların üzerinde göster",
-        detail = if (overlayOk) "Ekran kullanımı rozeti ve fare imleci açılabilir." else "Rozet/fare/ekran kullanımı göstergesi için gerekli.",
+        title = context.getString(R.string.readiness_overlay_title),
+        detail = if (overlayOk) context.getString(R.string.readiness_overlay_ok) else context.getString(R.string.readiness_overlay_missing),
         ok = overlayOk,
         onFix = { openIntent(context, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)) },
     )
@@ -277,8 +295,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
     // 5) Erişilebilirlik servisi
     val a11yOk = MinisAccessibilityService.getInstance() != null
     items += ReadinessItem(
-        title = "Erişilebilirlik servisi",
-        detail = if (a11yOk) "Ekran okuma / dokunma etkin." else "Ekranı okumak ve dokunmak için etkinleştir.",
+        title = context.getString(R.string.readiness_a11y_title),
+        detail = if (a11yOk) context.getString(R.string.readiness_a11y_ok) else context.getString(R.string.readiness_a11y_missing),
         ok = a11yOk,
         onFix = { openIntent(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
     )
@@ -286,8 +304,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
     // 6) Shizuku
     val shizukuOk = runCatching { ShizukuManager.isReady() }.getOrDefault(false)
     items += ReadinessItem(
-        title = "Shizuku",
-        detail = if (shizukuOk) "Shizuku hazır — sanal ekran/gizli API'ler kullanılabilir." else "Sanal ekran / gizli API'ler için Shizuku çalışır değil.",
+        title = context.getString(R.string.readiness_shizuku_title),
+        detail = if (shizukuOk) context.getString(R.string.readiness_shizuku_ok) else context.getString(R.string.readiness_shizuku_missing),
         ok = shizukuOk,
         onFix = {
             openIntent(context, Intent("moe.shizuku.manager.action.START_MAIN").setPackage("moe.shizuku.manager"))
@@ -298,8 +316,8 @@ private fun buildReadiness(context: Context): List<ReadinessItem> {
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val interactive = pm?.isInteractive == true
     items += ReadinessItem(
-        title = "Ekran durumu",
-        detail = if (interactive) "Ekran açık." else "Ekran kapalı.",
+        title = context.getString(R.string.readiness_screen_title),
+        detail = if (interactive) context.getString(R.string.readiness_screen_ok) else context.getString(R.string.readiness_screen_off),
         ok = interactive,
         onFix = null,
     )

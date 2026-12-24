@@ -29,6 +29,9 @@ import java.security.MessageDigest
 object LiveScreenTool {
     const val NAME = "live_screen"
 
+    /** [T-live-screen-gate] ScreenUseController kapısına tabi aksiyonlar. */
+    private val GATED_ACTIONS = setOf("see", "read", "see_read", "start")
+
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
         description = "Telefonun şu anki ekranını canlı görür/okur. Oturum isteğe bağlıdır: " +
@@ -62,6 +65,19 @@ object LiveScreenTool {
         }
         val toolTitle = obj.optString("tool_title", "live_screen")
         val action = obj.optString("action", "see").trim().lowercase().ifEmpty { "see" }
+        // [T-live-screen-gate] Kullanıcı ekran kullanımını duraklattı/durdurdu ya da
+        // "ekran kapalıyken duraklat" tercihi devrede ise ekranı gözleyen çağrılar
+        // çalışmaz — kapı ui_action ile aynıdır (ScreenUseController). stop/status/
+        // config her zaman serbesttir.
+        if (action in GATED_ACTIONS && com.openminis.app.screenuse.ScreenUseController.isBlocked()) {
+            return ToolExecutionResult(
+                com.openminis.app.screenuse.ScreenUseController.blockedMessage(),
+                false,
+                errorCode = ToolErrorCode.PERMISSION_DENIED,
+                recoveryHint = "Kullanıcı devam edene kadar bekle; ekrana dokunma.",
+                toolTitle = toolTitle,
+            )
+        }
         return when (action) {
             "start" -> start(obj, context, toolTitle)
             "stop" -> stop(toolTitle)
