@@ -195,9 +195,9 @@ class SecurityGateImpl : SecurityGate {
             }
         // [T-android-jobs-registry] start/kill = sandbox execution; list/output = reads.
         "background_job" -> classifyJob(name, toolArgs)
-        // [T-android-agent-terminal] agent PTYs share the PRoot trust domain.
-        "agent_terminal" -> classifyTerminal(name, toolArgs)
+        "agent_terminal" -> classifyTerminal(name, toolArgs) // PRoot trust domain
         "virtual_screen" -> VirtualScreenGatePolicy.classify(name, toolArgs) // [T-android-vscreen]
+        "live_screen" -> LiveScreenGatePolicy.classify(name, toolArgs) // [T-live-screen-gate]
             // [T-android-present-tool] copies a deliverable into app-owned shared/.
             "present_file" -> GateCommand(name, toolArgs, Capability.FS, Reversibility.REVERSIBLE, "Copies a deliverable into the app-owned shared folder")
             else -> GateCommand(name, toolArgs, Capability.UNKNOWN, Reversibility.IRREVERSIBLE, "未知工具类型，默认不可逆")
