@@ -3335,5 +3335,5 @@
     <string name="chat_attach_virtual_screen_closed">Closed %1$d virtual display(s)</string>
     <string name="chat_attach_virtual_screen_fail">Virtual screen could not be opened: %1$s</string>
     <string name="screen_use_overlay_missing_title">Overlay permission needed</string>
-    <string name="screen_use_overlay_missing_body">The agent is using the screen but the indicator cannot be shown. Tap to grant 'Display over other apps'.</string>
+    <string name="screen_use_overlay_missing_body">The agent is using the screen but the indicator cannot be shown. Tap to grant \'Display over other apps\'.</string>
 </resources>
