@@ -239,7 +239,7 @@ object AgentPlanStore {
         val next = old.copy(title = title?.trim()?.takeIf { it.isNotEmpty() } ?: old.title, description = description ?: old.description, status = status?.let { normalizeStatus(it) } ?: old.status, position = position ?: old.position, updatedAt = System.currentTimeMillis())
         val out = plans.toMutableList().also { it[index] = next }
         var promoted: Plan? = null
-        if (old.status == "active" && next.status == "done") {
+        if (old.status == "active" && (next.status == "done" || next.status == "review")) {
             val target = out.filter { it.status == "pending" }.minByOrNull { it.position }
             if (target != null) {
                 val targetIndex = out.indexOfFirst { it.id == target.id }
@@ -313,6 +313,7 @@ object AgentPlanStore {
         return when {
             r in DONE_ALIASES -> "done"
             r in ACTIVE_ALIASES -> "active"
+            r in REVIEW_ALIASES -> "review"
             r in FAILED_ALIASES -> "failed"
             else -> "pending"
         }
@@ -413,7 +414,7 @@ object AgentPlanStore {
         return buildString {
             append("plans: ${plans.size}\n")
             plans.forEachIndexed { i, p ->
-                val mark = when (p.status) { "done" -> "x"; "active" -> ">"; "failed" -> "!"; else -> " " }
+                val mark = when (p.status) { "done" -> "x"; "active" -> ">"; "review" -> "?"; "failed" -> "!"; else -> " " }
                 // [T-plan-render-id-truncation] The id shown must be the id
                 // that round-trips: update/remove match it exactly, so a
                 // truncated id either misses or silently hits the wrong row.
@@ -425,6 +426,10 @@ object AgentPlanStore {
     }
     private val DONE_ALIASES = setOf("done", "completed", "complete", "finished")
     private val ACTIVE_ALIASES = setOf("active", "in_progress", "inprogress", "in-progress", "doing")
+    // [T-team-kanban] Team tasks flow todo → active → review → done. The review
+    // state exists so the workspace Kanban can show work waiting for acceptance
+    // instead of collapsing straight into done.
+    private val REVIEW_ALIASES = setOf("review", "reviewing", "in_review", "in-review", "awaiting_review", "awaiting-review")
     private val FAILED_ALIASES = setOf("failed", "error", "cancelled", "canceled", "blocked")
 
     /** One replacement row for [replace]: ids are optional, status aliases fold in. */
@@ -466,7 +471,7 @@ object AgentPlanTool {
             "id" to AgentToolParam("string", "Plan item id for update/remove. You can also pass its 1-based number (shown in the snapshot), its exact title, or a unique title prefix."),
             "title" to AgentToolParam("string", "Task title."),
             "description" to AgentToolParam("string", "Optional task details."),
-            "status" to AgentToolParam("string", "pending, active, done, or failed. Aliases like completed / in_progress / cancelled are accepted and normalized.", enumValues = listOf("pending", "active", "done", "failed")),
+            "status" to AgentToolParam("string", "pending, active, review, done, or failed. Aliases like completed / in_progress / awaiting_review / cancelled are accepted and normalized.", enumValues = listOf("pending", "active", "review", "done", "failed")),
             "position" to AgentToolParam("integer", "Optional display position."),
             "plans" to AgentToolParam(
                 "array",
@@ -477,7 +482,7 @@ object AgentPlanTool {
                     properties = mapOf(
                         "title" to AgentToolParam("string", "Task title."),
                         "description" to AgentToolParam("string", "Optional task details."),
-                        "status" to AgentToolParam("string", "pending, active, done, or failed (aliases accepted).", enumValues = listOf("pending", "active", "done", "failed")),
+                        "status" to AgentToolParam("string", "pending, active, review, done, or failed (aliases accepted).", enumValues = listOf("pending", "active", "review", "done", "failed")),
                         "id" to AgentToolParam("string", "Optional: reuse a previous item's id to keep it stable."),
                     ),
                     required = listOf("title"),
