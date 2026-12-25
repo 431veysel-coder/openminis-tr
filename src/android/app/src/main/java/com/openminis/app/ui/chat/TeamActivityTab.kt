@@ -1,5 +1,6 @@
 package com.openminis.app.ui.chat
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -231,7 +232,7 @@ private fun ActivityRow(event: SubAgentEvent, member: SubAgentActivityTracker.Me
 
 /** Üye satırında gösterilen "ne zamandır çalışıyor" sayacı (yalnız etkin üye için tikler). */
 @Composable
-private fun rememberElapsedSeconds(member: SubAgentActivityTracker.Member, isActive: Boolean): Long {
+internal fun rememberElapsedSeconds(member: SubAgentActivityTracker.Member, isActive: Boolean): Long {
     var now by remember(member.id) { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(member.id, isActive) {
         if (!isActive) return@LaunchedEffect
@@ -245,7 +246,7 @@ private fun rememberElapsedSeconds(member: SubAgentActivityTracker.Member, isAct
     return ((now - startedAt) / 1000L).coerceAtLeast(0L)
 }
 
-private fun formatElapsed(seconds: Long): String {
+internal fun formatElapsed(seconds: Long): String {
     val h = seconds / 3600
     val m = (seconds % 3600) / 60
     val s = seconds % 60
