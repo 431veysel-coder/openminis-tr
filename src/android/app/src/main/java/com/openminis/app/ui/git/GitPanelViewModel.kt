@@ -82,8 +82,8 @@ class GitPanelViewModel(
      */
     @Volatile private var mutationReloadActive = false
 
-    /** Debounced full-history search job. */
-    private var searchJob: Job? = null
+    /** Debounced full-history search job (see [runHistorySearch]). */
+    internal var searchJob: Job? = null
 
     /** [T-git-refresh-dirty] Set when a relevant change lands during a busy
      *  stretch; drained by the tail of the NEXT refresh. */
@@ -630,27 +630,7 @@ class GitPanelViewModel(
             _state.update { it.copy(searchResults = emptyList(), searching = false) }
             return
         }
-        searchJob = viewModelScope.launch {
-            _state.update { it.copy(searching = true) }
-            kotlinx.coroutines.delay(SEARCH_DEBOUNCE_MS)
-            val dir = hostDir
-            val results = withContext(Dispatchers.IO) {
-                try {
-                    if (dir != null) {
-                        com.openminis.app.git.GitHostRepoGraph.search(dir, q, 0, SEARCH_RESULT_LIMIT)
-                    } else {
-                        GitCli.searchLog(sessionId, q, 0, SEARCH_RESULT_LIMIT, guestRoot)
-                    }
-                } catch (ce: kotlinx.coroutines.CancellationException) {
-                    throw ce
-                } catch (_: Exception) {
-                    emptyList()
-                }
-            }
-            // A newer keystroke owns the box — never paint an older result.
-            if (_state.value.searchQuery.trim() != q) return@launch
-            _state.update { it.copy(searchResults = results, searching = false) }
-        }
+        searchJob = viewModelScope.launch { runHistorySearch(q) }
     }
 
     /** Branch switcher filter (ZCode's "搜索分支" box). */
@@ -771,65 +751,6 @@ class GitPanelViewModel(
             }
             reloadAfterMutation(outcome.message.ifBlank { null })
         }
-    }
-
-    fun openFileDiff(entry: GitFileEntry) {
-        val dir = hostDir
-        val renameFrom = entry.origPath.takeIf { it != entry.path }
-        viewModelScope.launch {
-            _state.update {
-                it.copy(diff = GitDiffView(entry.path, loading = true, content = ""))
-            }
-            val content = withContext(Dispatchers.IO) {
-                try {
-                    if (dir != null) {
-                        GitHostRepoDiff.fileDiff(dir, entry.path, entry.staged, entry.untracked, renameFrom)
-                    } else {
-                        GitCli.fileDiff(sessionId, entry, guestRoot)
-                    }
-                } catch (ce: kotlinx.coroutines.CancellationException) {
-                    throw ce
-                } catch (_: Exception) {
-                    "(diff unavailable)"
-                }
-            }
-            // Stale-result guard: a second tap (or close) happened while this
-            // read was in flight — never overwrite the newer selection.
-            _state.update {
-                if (it.diff?.title != entry.path) it
-                else it.copy(diff = GitDiffView(entry.path, loading = false, content = content))
-            }
-        }
-    }
-
-    fun openCommitDiff(commit: GitCommit) {
-        val dir = hostDir
-        val title = "${commit.shortHash} ${commit.subject}"
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    diff = GitDiffView(title, loading = true, content = ""),
-                )
-            }
-            val content = withContext(Dispatchers.IO) {
-                try {
-                    if (dir != null) GitHostRepoDiff.commitDiff(dir, commit.hash)
-                    else GitCli.commitDiff(sessionId, commit.hash, guestRoot)
-                } catch (ce: kotlinx.coroutines.CancellationException) {
-                    throw ce
-                } catch (_: Exception) {
-                    "(diff unavailable)"
-                }
-            }
-            _state.update {
-                if (it.diff?.title != title) it
-                else it.copy(diff = GitDiffView(title, loading = false, content = content))
-            }
-        }
-    }
-
-    fun closeDiff() {
-        _state.update { it.copy(diff = null) }
     }
 
     fun clearNotice() {
