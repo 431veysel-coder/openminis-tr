@@ -425,6 +425,8 @@ private suspend fun ChatViewModel.executeToolDispatched(
         // [T-live-screen] Ekranı gör (screenshot) / oku (a11y metin) — dijital asistan döngüsü.
         com.openminis.app.tools.LiveScreenTool.NAME ->
             com.openminis.app.tools.LiveScreenTool.execute(argsJson, activeSessionId, context)
+        // [T-canvas-deepening] Canlı tuval katmanına geri alınabilir düzenleme kuyruklar.
+        com.openminis.app.tools.CanvasEditTool.NAME -> com.openminis.app.tools.CanvasEditTool.execute(argsJson, activeSessionId, context)
         // [T-ui-skill-wired] ui_skill was REGISTERED in AgentTools (and its
         // description even tells the model to prefer it over manual
         // ui_read+ui_action) but had NO dispatch branch here — every call
