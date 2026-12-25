@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -239,7 +240,7 @@ internal fun TeamWorkspaceSheet(
                         selected = tab == 2,
                         onClick = { tab = 2 },
                         text = { Text(stringResource(R.string.team_tab_activity)) },
-                        icon = { Icon(m3Icon(Icons.Filled.PlayCircle), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        icon = { Icon(m3Icon(Icons.Filled.PlayCircleFilled), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.height(48.dp),
                     )
                 }
