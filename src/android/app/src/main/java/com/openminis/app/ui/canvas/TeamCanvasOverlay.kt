@@ -100,13 +100,19 @@ object TeamCanvasStore {
 @Composable
 internal fun TeamCanvasOverlay(
     workspaceDir: File,
+    reloadKey: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     var manifest by remember(workspaceDir) { mutableStateOf(TeamCanvasStore.load(workspaceDir)) }
+    // [T-team-canvas] Önce FileChangeHub'dan gelen reloadKey, yoksa 10 sn'lik yedek yoklama
+    // (manifest'i yazan süreç inotify kapsamı dışında kalmış olabilir).
+    LaunchedEffect(workspaceDir, reloadKey) {
+        manifest = TeamCanvasStore.load(workspaceDir)
+    }
     LaunchedEffect(workspaceDir) {
         while (true) {
+            kotlinx.coroutines.delay(10_000L)
             manifest = TeamCanvasStore.load(workspaceDir)
-            kotlinx.coroutines.delay(3_000L)
         }
     }
     val m = manifest ?: return
