@@ -3426,7 +3426,7 @@
     <string name="team_task_review">Revue</string>
     <string name="team_member_elapsed">Écoulé %1$s</string>
     <string name="team_member_last_output">Dernier : %1$s</string>
-    <string name="team_activity_empty">Aucune activité pour l'instant</string>
+    <string name="team_activity_empty">Aucune activité pour le moment</string>
     <string name="team_activity_member">Membre</string>
     <string name="team_activity_spawned">Démarré : %1$s</string>
     <string name="team_activity_turn">Tour %1$d/%2$d</string>
