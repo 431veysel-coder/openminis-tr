@@ -40,8 +40,12 @@ data class GitPanelState(
     /** Transient one-line result (commit ok, error text…). Cleared on refresh. */
     val notice: String? = null,
     val diff: GitDiffView? = null,
-    /** History tab: local filter over the loaded window. */
+    /** History tab: search box text (full-history search, server side). */
     val searchQuery: String = "",
+    /** Matches of the last full-history search (subject/author, recent first). */
+    val searchResults: List<GitCommit> = emptyList(),
+    /** A full-history search is in flight. */
+    val searching: Boolean = false,
     /** Branch switcher: local filter over the branch list (ZCode parity). */
     val branchSearch: String = "",
     /** Commit-detail bottom sheet; null when closed. */

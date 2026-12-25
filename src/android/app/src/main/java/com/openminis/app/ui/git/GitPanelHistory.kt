@@ -52,11 +52,11 @@ import com.openminis.app.ui.theme.m3Icon
  */
 @Composable
 internal fun GitPanelHistory(state: GitPanelState, viewModel: GitPanelViewModel) {
-    // O(n²) layout over ≤100 rows recomputed on EVERY keystroke otherwise —
-    // remember across the search-filter recompositions.
-    val rows = remember(state.log, state.searchQuery) {
-        graphLayout(filterHistory(state.log, state.searchQuery))
-    }
+    // Search is full-history (server side, debounced in the ViewModel) — the
+    // old local filter matched only the 50-100 rows already loaded. Blank
+    // query shows the paginated window.
+    val source = if (state.searchQuery.isBlank()) state.log else state.searchResults
+    val rows = remember(source, state.searchQuery) { graphLayout(source) }
     // [T-git-panel-zcode-graph] Pass the REAL lane count: [LaneCanvas] caps
     // the strip's WIDTH itself and rescales the pitch, so lanes beyond the
     // cap still render (the old caller-side coerceAtMost made LaneCanvas
@@ -67,6 +67,9 @@ internal fun GitPanelHistory(state: GitPanelState, viewModel: GitPanelViewModel)
         SearchField(state.searchQuery, viewModel::setSearchQuery)
         when {
             rows.isEmpty() && state.searchQuery.isBlank() -> EmptyHistory()
+            rows.isEmpty() && state.searching -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
             rows.isEmpty() -> NoSearchMatch()
             else -> LazyColumn(Modifier.weight(1f)) {
                 items(rows.size, key = { rows[it].commit.hash }) { i ->

@@ -78,7 +78,7 @@ internal fun GitPanelHeader(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(8.dp))
-                BranchPill(repo.branch, onClick = onBranchClick)
+                BranchPill(repo.branch, repo.detached, onClick = onBranchClick)
                 if (state.status != null) {
                     Spacer(Modifier.width(6.dp))
                     DivergenceBadge(up = state.status?.ahead ?: 0, kind = "up")
@@ -160,7 +160,7 @@ internal fun GitPanelHeader(
 }
 
 @Composable
-private fun BranchPill(branch: String, onClick: () -> Unit) {
+private fun BranchPill(branch: String, detached: Boolean, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -171,8 +171,10 @@ private fun BranchPill(branch: String, onClick: () -> Unit) {
     ) {
         Text(
             // Detached HEAD has no branch name — label it honestly instead
-            // of showing an empty pill (ZCode's detached label).
-            branch.ifBlank { stringResource(R.string.git_panel_detached_head) },
+            // of showing an empty pill (ZCode's detached label). The sandbox
+            // probe reports "HEAD" for a detached HEAD, so consult the flag
+            // as well as the blank name.
+            if (detached || branch.isBlank()) stringResource(R.string.git_panel_detached_head) else branch,
             color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
