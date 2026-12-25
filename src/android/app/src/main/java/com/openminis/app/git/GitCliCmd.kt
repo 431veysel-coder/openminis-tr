@@ -98,6 +98,14 @@ object GitCliCmd {
     fun stashCmd(root: String? = null) =
         "${gitPrefix(root)} stash list --format=%gd%x1f%s"
 
+    /** Apply one stash entry into the work tree, keeping it in the list. */
+    fun stashApplyCmd(index: Int, root: String? = null) =
+        "${gitPrefix(root)} stash apply ${shellQuote("stash@{$index}")}"
+
+    /** Drop one stash entry from the list. */
+    fun stashDropCmd(index: Int, root: String? = null) =
+        "${gitPrefix(root)} stash drop ${shellQuote("stash@{$index}")}"
+
     /** Push/pull both refresh status afterwards; upstream must exist for push. */
     fun pushCmd(root: String? = null) = "${gitPrefix(root)} push"
 

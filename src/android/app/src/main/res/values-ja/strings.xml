@@ -2152,6 +2152,10 @@
     <string name="git_panel_committed_at">コミット日時</string>
     <string name="git_panel_hash_label">ハッシュ</string>
     <string name="git_panel_section_stashes">スタッシュ</string>
+    <string name="git_panel_stash_apply">適用</string>
+    <string name="git_panel_stash_drop">削除</string>
+    <string name="git_panel_stash_drop_confirm_title">スタッシュを削除しますか？</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s はスタッシュ一覧から削除されます。元に戻せません。</string>
     <string name="git_panel_push">Push</string>
     <string name="git_panel_pull">Pull</string>
     <string name="git_panel_no_upstream">上流なし — push で指定します</string>

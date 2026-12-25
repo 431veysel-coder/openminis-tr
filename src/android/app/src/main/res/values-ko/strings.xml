@@ -2152,6 +2152,10 @@
     <string name="git_panel_committed_at">커밋됨</string>
     <string name="git_panel_hash_label">해시</string>
     <string name="git_panel_section_stashes">스태시</string>
+    <string name="git_panel_stash_apply">적용</string>
+    <string name="git_panel_stash_drop">삭제</string>
+    <string name="git_panel_stash_drop_confirm_title">스태시를 삭제할까요?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s이(가) 스태시 목록에서 제거됩니다. 되돌릴 수 없습니다.</string>
     <string name="git_panel_push">Push</string>
     <string name="git_panel_pull">Pull</string>
     <string name="git_panel_no_upstream">업스트림 없음 — push에서 지정</string>

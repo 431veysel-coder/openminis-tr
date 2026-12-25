@@ -603,6 +603,18 @@ object GitCli {
         return parseStashes(r.output)
     }
 
+    /** Apply `stash@{index}` into the work tree (entry stays listed). */
+    suspend fun stashApply(sessionId: String, index: Int, root: String? = null): String? {
+        val r = gitCall { run(sessionId, GitCliCmd.stashApplyCmd(index, root), timeoutMs = 30_000L) }
+        return if (r.exitCode == 0) null else r.output.take(500).ifBlank { "exit=${r.exitCode}" }
+    }
+
+    /** Drop `stash@{index}` from the stash list. */
+    suspend fun stashDrop(sessionId: String, index: Int, root: String? = null): String? {
+        val r = gitCall { run(sessionId, GitCliCmd.stashDropCmd(index, root), timeoutMs = 30_000L) }
+        return if (r.exitCode == 0) null else r.output.take(500).ifBlank { "exit=${r.exitCode}" }
+    }
+
     /** @return error text, or null when the push succeeded. */
     suspend fun push(sessionId: String, root: String?): String? {
         val r = runCatching { run(sessionId, GitCliCmd.pushCmd(root), timeoutMs = 60_000L) }

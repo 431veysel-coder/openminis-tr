@@ -344,6 +344,35 @@ object GitHostRepo {
         }
     }
 
+    /** Apply `stash@{index}` into the work tree; the entry stays listed. Error text or null. */
+    fun stashApply(dir: File, index: Int): String? {
+        val git = open(dir) ?: return "not a git repository"
+        git.use { g ->
+            return try {
+                // Same behaviour as `git stash apply --index`: work tree and
+                // index are restored, the stash entry is kept for a re-apply
+                // or an explicit drop.
+                g.stashApply().setStashRef("stash@{$index}").call()
+                null
+            } catch (e: Exception) {
+                e.message ?: "stash apply failed"
+            }
+        }
+    }
+
+    /** Drop `stash@{index}` from the stash list. Error text or null. */
+    fun stashDrop(dir: File, index: Int): String? {
+        val git = open(dir) ?: return "not a git repository"
+        git.use { g ->
+            return try {
+                g.stashDrop().setStashRef(index).call()
+                null
+            } catch (e: Exception) {
+                e.message ?: "stash drop failed"
+            }
+        }
+    }
+
     // ── remote ──────────────────────────────────────────────────────────────
 
     /** First remote's push URL, or null. */

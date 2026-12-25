@@ -17,13 +17,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -116,7 +125,12 @@ internal fun GitPanelChanges(state: GitPanelState, viewModel: GitPanelViewModel)
                         SectionHeader(stringResource(R.string.git_panel_section_stashes), state.stashes.size)
                     }
                     items(state.stashes, key = { "stash:${it.index}" }) { stash ->
-                        StashRowView(stash)
+                        StashRowView(
+                            stash = stash,
+                            enabled = !state.busy,
+                            onApply = { viewModel.applyStash(stash) },
+                            onDrop = { viewModel.dropStash(stash) },
+                        )
                         HorizontalDivider(color = GitHairline)
                     }
                 }
@@ -128,11 +142,17 @@ internal fun GitPanelChanges(state: GitPanelState, viewModel: GitPanelViewModel)
 }
 
 @Composable
-private fun StashRowView(stash: GitStashEntry) {
+private fun StashRowView(
+    stash: GitStashEntry,
+    enabled: Boolean,
+    onApply: () -> Unit,
+    onDrop: () -> Unit,
+) {
+    var confirmDrop by remember { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -157,6 +177,46 @@ private fun StashRowView(stash: GitStashEntry) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        IconButton(onClick = onApply, enabled = enabled) {
+            Icon(
+                m3Icon(Icons.Filled.Restore),
+                contentDescription = stringResource(R.string.git_panel_stash_apply),
+                tint = GitHunkBlue,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        IconButton(onClick = { confirmDrop = true }, enabled = enabled) {
+            Icon(
+                m3Icon(Icons.Filled.Delete),
+                contentDescription = stringResource(R.string.git_panel_stash_drop),
+                tint = GitDelRed,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+    if (confirmDrop) {
+        AlertDialog(
+            onDismissRequest = { confirmDrop = false },
+            title = { Text(stringResource(R.string.git_panel_stash_drop_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(R.string.git_panel_stash_drop_confirm_body, "stash@{${stash.index}}"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDrop = false
+                        onDrop()
+                    },
+                ) { Text(stringResource(R.string.git_panel_stash_drop), color = GitDelRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDrop = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
     }
 }
 

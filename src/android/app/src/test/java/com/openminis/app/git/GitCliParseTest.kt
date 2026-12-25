@@ -333,6 +333,19 @@ class GitCliParseTest {
     }
 
     @Test
+    fun `stash apply and drop commands target the indexed entry with the resolved root`() {
+        assertEquals(
+            "git -C 'r' stash apply 'stash@{2}'",
+            GitCliCmd.stashApplyCmd(2, "r"),
+        )
+        assertEquals(
+            "git -C 'r' stash drop 'stash@{0}'",
+            GitCliCmd.stashDropCmd(0, "r"),
+        )
+        assertEquals("git stash apply 'stash@{0}'", GitCliCmd.stashApplyCmd(0))
+    }
+
+    @Test
     fun `probe error text drops shell watchdog noise`() {
         val out = "cfg\t\t\n" +
             "/bin/bash: line 39: 14394 Killed\n" +

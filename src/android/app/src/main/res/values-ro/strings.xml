@@ -2159,6 +2159,10 @@
     <string name="git_panel_committed_at">Comitat</string>
     <string name="git_panel_hash_label">Hash</string>
     <string name="git_panel_section_stashes">Stash-uri</string>
+    <string name="git_panel_stash_apply">Aplică</string>
+    <string name="git_panel_stash_drop">Șterge</string>
+    <string name="git_panel_stash_drop_confirm_title">Ștergi stash-ul?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s va fi eliminat din lista de stashuri. Această acțiune nu poate fi anulată.</string>
     <string name="git_panel_push">Împinge</string>
     <string name="git_panel_pull">Trage</string>
     <string name="git_panel_no_upstream">Fără upstream — push va întreba</string>

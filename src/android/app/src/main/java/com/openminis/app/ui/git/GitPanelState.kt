@@ -46,6 +46,10 @@ data class GitPanelState(
     val searchResults: List<GitCommit> = emptyList(),
     /** A full-history search is in flight. */
     val searching: Boolean = false,
+    /** More search hits exist beyond [searchResults] (load-more footer). */
+    val searchHasMore: Boolean = false,
+    /** The next search page is in flight. */
+    val searchLoadingMore: Boolean = false,
     /** Branch switcher: local filter over the branch list (ZCode parity). */
     val branchSearch: String = "",
     /** Commit-detail bottom sheet; null when closed. */

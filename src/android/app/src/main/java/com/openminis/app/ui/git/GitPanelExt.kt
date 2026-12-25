@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import com.openminis.app.git.GitCli
 import com.openminis.app.git.GitCli.GitCommit
 import com.openminis.app.git.GitCli.GitFileEntry
+import com.openminis.app.git.GitCli.GitStashEntry
+import com.openminis.app.git.GitHostRepo
 import com.openminis.app.git.GitHostRepoDiff
 import com.openminis.app.git.GitHostRepoGraph
 import kotlinx.coroutines.CancellationException
@@ -41,7 +43,92 @@ internal suspend fun GitPanelViewModel.runHistorySearch(q: String) {
     }
     // A newer keystroke owns the box — never paint an older result.
     if (_state.value.searchQuery.trim() != q) return
-    _state.update { it.copy(searchResults = results, searching = false) }
+    _state.update {
+        it.copy(
+            searchResults = results,
+            searching = false,
+            // A full page means another page may exist; the footer asks for it.
+            searchHasMore = results.size >= GitPanelViewModel.SEARCH_RESULT_LIMIT,
+            searchLoadingMore = false,
+        )
+    }
+}
+
+/** Append the next page of search hits (offset = loaded count). */
+internal fun GitPanelViewModel.loadMoreSearchResults() {
+    val s = _state.value
+    val q = s.searchQuery.trim()
+    if (q.isEmpty() || s.searching || s.searchLoadingMore || !s.searchHasMore || s.repo == null) return
+    val dir = hostDir
+    val offset = s.searchResults.size
+    viewModelScope.launch {
+        _state.update { it.copy(searchLoadingMore = true) }
+        try {
+            val page = withContext(Dispatchers.IO) {
+                try {
+                    if (dir != null) {
+                        GitHostRepoGraph.search(dir, q, offset, GitPanelViewModel.SEARCH_RESULT_LIMIT)
+                    } else {
+                        GitCli.searchLog(sessionId, q, offset, GitPanelViewModel.SEARCH_RESULT_LIMIT, guestRoot)
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+            _state.update {
+                if (it.searchQuery.trim() != q) it
+                else {
+                    val known = it.searchResults.mapTo(HashSet()) { c -> c.hash }
+                    val fresh = page.filter { c -> known.add(c.hash) }
+                    it.copy(
+                        searchResults = it.searchResults + fresh,
+                        searchHasMore = page.size >= GitPanelViewModel.SEARCH_RESULT_LIMIT && fresh.isNotEmpty(),
+                        searchLoadingMore = false,
+                    )
+                }
+            }
+        } finally {
+            if (_state.value.searchLoadingMore) {
+                _state.update { it.copy(searchLoadingMore = false) }
+            }
+        }
+    }
+}
+
+/**
+ * Apply a stash entry into the work tree (entry stays listed). Host JGit
+ * first; a real refusal (conflicts) is surfaced verbatim instead of being
+ * retried through the sandbox.
+ */
+internal fun GitPanelViewModel.applyStash(stash: GitStashEntry) {
+    mutate {
+        val dir = hostDir
+        if (dir != null) {
+            val err = withContext(Dispatchers.IO) {
+                try { GitHostRepo.stashApply(dir, stash.index) } catch (e: Exception) { e.message ?: "stash apply failed" }
+            }
+            if (err == null) return@mutate null
+            if (!err.contains("not a git repository")) return@mutate err
+        }
+        GitCli.stashApply(sessionId, stash.index, guestRoot)
+    }
+}
+
+/** Drop a stash entry from the list (host JGit first, sandbox fallback). */
+internal fun GitPanelViewModel.dropStash(stash: GitStashEntry) {
+    mutate {
+        val dir = hostDir
+        if (dir != null) {
+            val err = withContext(Dispatchers.IO) {
+                try { GitHostRepo.stashDrop(dir, stash.index) } catch (e: Exception) { e.message ?: "stash drop failed" }
+            }
+            if (err == null) return@mutate null
+            if (!err.contains("not a git repository")) return@mutate err
+        }
+        GitCli.stashDrop(sessionId, stash.index, guestRoot)
+    }
 }
 
 /**

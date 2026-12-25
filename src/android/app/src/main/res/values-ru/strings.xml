@@ -2163,6 +2163,10 @@
     <string name="git_panel_committed_at">Закоммичено</string>
     <string name="git_panel_hash_label">Хеш</string>
     <string name="git_panel_section_stashes">Стэши</string>
+    <string name="git_panel_stash_apply">Применить</string>
+    <string name="git_panel_stash_drop">Удалить</string>
+    <string name="git_panel_stash_drop_confirm_title">Удалить stash?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s будет удалён из списка stash. Это действие нельзя отменить.</string>
     <string name="git_panel_push">Отправить</string>
     <string name="git_panel_pull">Забрать</string>
     <string name="git_panel_no_upstream">Нет upstream — push спросит</string>

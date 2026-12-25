@@ -2160,6 +2160,10 @@
     <string name="git_panel_committed_at">Dikomit</string>
     <string name="git_panel_hash_label">Hash</string>
     <string name="git_panel_section_stashes">Stash</string>
+    <string name="git_panel_stash_apply">Terapkan</string>
+    <string name="git_panel_stash_drop">Hapus</string>
+    <string name="git_panel_stash_drop_confirm_title">Hapus stash?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s akan dihapus dari daftar stash. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="git_panel_push">Push</string>
     <string name="git_panel_pull">Tarik</string>
     <string name="git_panel_no_upstream">Tanpa upstream — push akan menanyakan</string>
