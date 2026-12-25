@@ -88,6 +88,14 @@ internal fun GitPanelHistory(state: GitPanelState, viewModel: GitPanelViewModel)
                             onLoadMore = viewModel::loadMoreLogs,
                         )
                     }
+                } else if (state.searchHasMore || state.searchLoadingMore) {
+                    item(key = "search-footer") {
+                        HistoryFooter(
+                            loadingMore = state.searchLoadingMore,
+                            hasMore = state.searchHasMore,
+                            onLoadMore = viewModel::loadMoreSearchResults,
+                        )
+                    }
                 }
             }
         }

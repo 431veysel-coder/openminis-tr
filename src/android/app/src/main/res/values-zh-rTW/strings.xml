@@ -2236,6 +2236,10 @@
     <string name="git_panel_committed_at">提交時間</string>
     <string name="git_panel_hash_label">雜湊</string>
     <string name="git_panel_section_stashes">收藏暫存</string>
+    <string name="git_panel_stash_apply">套用</string>
+    <string name="git_panel_stash_drop">刪除</string>
+    <string name="git_panel_stash_drop_confirm_title">要捨棄 stash 嗎？</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s 將從 stash 清單中移除，且無法復原。</string>
     <string name="git_panel_push">推送</string>
     <string name="git_panel_pull">擷取</string>
     <string name="git_panel_no_upstream">沒有上游 — push 會詢問</string>

@@ -2155,6 +2155,10 @@
     <string name="git_panel_committed_at">Comitado</string>
     <string name="git_panel_hash_label">Hash</string>
     <string name="git_panel_section_stashes">Stashes</string>
+    <string name="git_panel_stash_apply">Aplicar</string>
+    <string name="git_panel_stash_drop">Descartar</string>
+    <string name="git_panel_stash_drop_confirm_title">Descartar stash?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s será removido da lista de stashes. Isso não pode ser desfeito.</string>
     <string name="git_panel_push">Enviar</string>
     <string name="git_panel_pull">Baixar</string>
     <string name="git_panel_no_upstream">Sem upstream — o push perguntará</string>

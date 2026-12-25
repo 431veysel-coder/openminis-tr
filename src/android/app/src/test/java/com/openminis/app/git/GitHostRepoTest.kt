@@ -586,4 +586,25 @@ class GitHostRepoTest {
         assertTrue(GitHostRepoGraph.search(dir, "no-such-thing").isEmpty())
         assertTrue(GitHostRepoGraph.search(dir, "  ").isEmpty())
     }
+
+    // ── stash apply / drop ────────────────────────────────────────────────
+
+    @Test
+    fun `stashApply restores the stashed worktree edit and stashDrop removes the entry`() {
+        val (dir, git) = initRepo()
+        val cfg = git.repository.config
+        cfg.setString("user", null, "name", "T")
+        cfg.setString("user", null, "email", "t@x")
+        cfg.save()
+        File(dir, "a.txt").writeText("line1\nstashed\n")
+        git.stashCreate().call()
+        assertEquals(1, GitHostRepo.stashes(dir).size)
+        assertEquals("line1\nline2\n", File(dir, "a.txt").readText())
+        assertNull(GitHostRepo.stashApply(dir, 0))
+        assertEquals("line1\nstashed\n", File(dir, "a.txt").readText())
+        assertEquals(1, GitHostRepo.stashes(dir).size)
+        assertNull(GitHostRepo.stashDrop(dir, 0))
+        assertTrue(GitHostRepo.stashes(dir).isEmpty())
+        git.close()
+    }
 }

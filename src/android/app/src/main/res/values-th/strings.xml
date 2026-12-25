@@ -2155,6 +2155,10 @@
     <string name="git_panel_committed_at">คอมมิตแล้ว</string>
     <string name="git_panel_hash_label">แฮช</string>
     <string name="git_panel_section_stashes">คลังสแตช</string>
+    <string name="git_panel_stash_apply">นำไปใช้</string>
+    <string name="git_panel_stash_drop">ลบ</string>
+    <string name="git_panel_stash_drop_confirm_title">ลบ stash ใช่ไหม</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s จะถูกลบออกจากรายการ stash ไม่สามารถย้อนกลับได้</string>
     <string name="git_panel_push">พุช</string>
     <string name="git_panel_pull">ดึง</string>
     <string name="git_panel_no_upstream">ไม่มี upstream — push จะถาม</string>

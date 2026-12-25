@@ -2162,6 +2162,10 @@
     <string name="git_panel_committed_at">Zatwierdzono</string>
     <string name="git_panel_hash_label">Hash</string>
     <string name="git_panel_section_stashes">Skrytki</string>
+    <string name="git_panel_stash_apply">Zastosuj</string>
+    <string name="git_panel_stash_drop">Usuń</string>
+    <string name="git_panel_stash_drop_confirm_title">Usunąć stash?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s zostanie usunięty z listy stashy. Tej operacji nie można cofnąć.</string>
     <string name="git_panel_push">Wypchnij</string>
     <string name="git_panel_pull">Pobierz</string>
     <string name="git_panel_no_upstream">Brak upstream — push zapyta</string>

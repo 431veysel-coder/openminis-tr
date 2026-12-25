@@ -627,7 +627,9 @@ class GitPanelViewModel(
         searchJob?.cancel()
         val q = query.trim()
         if (q.isEmpty()) {
-            _state.update { it.copy(searchResults = emptyList(), searching = false) }
+            _state.update {
+                it.copy(searchResults = emptyList(), searching = false, searchHasMore = false, searchLoadingMore = false)
+            }
             return
         }
         searchJob = viewModelScope.launch { runHistorySearch(q) }

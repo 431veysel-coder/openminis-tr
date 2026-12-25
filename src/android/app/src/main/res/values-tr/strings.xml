@@ -2155,6 +2155,10 @@
     <string name="git_panel_committed_at">Commit\'lendi</string>
     <string name="git_panel_hash_label">Hash</string>
     <string name="git_panel_section_stashes">Stash kayıtları</string>
+    <string name="git_panel_stash_apply">Uygula</string>
+    <string name="git_panel_stash_drop">Sil</string>
+    <string name="git_panel_stash_drop_confirm_title">Stash silinsin mi?</string>
+    <string name="git_panel_stash_drop_confirm_body">%1$s stash listesinden kaldırılacak. Bu işlem geri alınamaz.</string>
     <string name="git_panel_push">Gönder</string>
     <string name="git_panel_pull">Çek</string>
     <string name="git_panel_no_upstream">Upstream yok — push soracak</string>
