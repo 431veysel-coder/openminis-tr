@@ -117,7 +117,7 @@ object CanvasNamedCheckpoints {
         val safe = sanitizeName(name) ?: return null
         val html = entryFile?.takeIf { f ->
             f.isFile && f.length() in 0..MAX_HTML_BYTES &&
-                CanvasProjectFiles.isTextual(f.name) && CanvasProjectFiles.isTextualContent(f)
+                CanvasFileTree.isTextual(f.name) && CanvasFileTree.isTextualContent(f)
         }?.let { f -> runCatching { f.readText() }.getOrNull() }
         val cp = Checkpoint(
             name = safe,
