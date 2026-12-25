@@ -1,5 +1,6 @@
 package com.openminis.app.ui.canvas
 
+import com.openminis.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
