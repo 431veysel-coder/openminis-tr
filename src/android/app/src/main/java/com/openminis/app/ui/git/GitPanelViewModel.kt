@@ -73,6 +73,18 @@ class GitPanelViewModel(
      */
     private var refreshJob: Job? = null
 
+    /**
+     * [T-git-panel-mutation-slot] True while a mutation's reload owns the
+     * single-flight slot. refresh(force) used to cancel that job mid-flight:
+     * the post-mutation paint (and its gate release) was lost, `busy` stayed
+     * latched and the commit result never showed. A manual refresh during a
+     * mutation now re-arms the drain instead of cancelling it.
+     */
+    @Volatile private var mutationReloadActive = false
+
+    /** Debounced full-history search job (see [runHistorySearch]). */
+    internal var searchJob: Job? = null
+
     /** [T-git-refresh-dirty] Set when a relevant change lands during a busy
      *  stretch; drained by the tail of the NEXT refresh. */
     @Volatile internal var pendingAutoRefresh = false
@@ -104,6 +116,13 @@ class GitPanelViewModel(
         // Single-flight; dirty changes re-arm.
         // [T-git-panel-refresh-inflight] Skip when running (old 2s tick killed
         // slow probes mid-flight);        // mutations and the refresh button keep cancel-restart semantics.
+        if (mutationReloadActive) {
+            // A mutation's reload owns the slot — cancelling it drops the
+            // post-mutation paint and the commit/stage result banner. Re-arm
+            // the drain so the change is not swallowed either.
+            pendingAutoRefresh = true
+            return
+        }
         if (!force && refreshJob?.isActive == true) return
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
@@ -350,7 +369,7 @@ class GitPanelViewModel(
             if (dir != null) {
                 withContext(Dispatchers.IO) {
                     try {
-                        GitHostRepo.setStaged(dir, entry.path, staged = !entry.staged)
+                        GitHostRepo.setStaged(dir, entry.path, staged = !entry.staged, origPath = entry.origPath)
                         null
                     } catch (e: Exception) {
                         // Report the FALLBACK's outcome: surfacing the host
@@ -403,7 +422,18 @@ class GitPanelViewModel(
         if (!tryBeginMutation()) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            val error = runCatching { op() }.getOrElse { it.message ?: "failed" }
+            val error = try {
+                op()
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                // Scope cancelled (panel left) mid-mutation: release the
+                // atomic gate, otherwise every later mutate in this VM is
+                // silently dropped as "already busy".
+                mutationGate.set(false)
+                _state.update { it.copy(busy = false) }
+                throw ce
+            } catch (e: Exception) {
+                e.message ?: "failed"
+            }
             reloadAfterMutation(error)
         }
     }
@@ -448,7 +478,13 @@ class GitPanelViewModel(
      */
     private fun reloadAfterMutation(error: String?) {
         refreshJob?.cancel()
+        // [T-git-panel-mutation-slot] Claim the slot BEFORE the job starts so
+        // a concurrent refresh(force) re-arms instead of cancelling the
+        // post-mutation paint.
+        mutationReloadActive = true
         refreshJob = viewModelScope.launch {
+            var released = false
+            try {
             val dir = hostDir
             val status: GitStatus?
             val staged: Map<String, com.openminis.app.git.GitCli.NumStat>
@@ -497,6 +533,8 @@ class GitPanelViewModel(
             }
             // Gate and `busy` clear together — one release point, no drift.
             mutationGate.set(false)
+            released = true
+            mutationReloadActive = false
             // [T-git-refresh-dirty] Drain a change that landed mid-mutation.
             // [T-git-refresh-drain-dead] This tail runs INSIDE refreshJob, so a
             // plain refresh() self-check (`refreshJob?.isActive == true`) always
@@ -512,6 +550,17 @@ class GitPanelViewModel(
                 pendingAutoRefresh = false
                 if (_state.value.notice.isNullOrBlank()) refresh(force = true)
             }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } finally {
+                mutationReloadActive = false
+                if (!released) {
+                    // Cancelled before its paint (scope torn down or a newer
+                    // job): the atomic gate and `busy` must not stay latched.
+                    mutationGate.set(false)
+                    _state.update { it.copy(busy = false) }
+                }
+            }
         }
     }
 
@@ -526,29 +575,45 @@ class GitPanelViewModel(
         val dir = hostDir
         viewModelScope.launch {
             _state.update { it.copy(logLoadingMore = true) }
-            val page = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (dir != null) {
-                        GitHostRepo.logPage(dir, offset = s.log.size, limit = HISTORY_PAGE_SIZE)
-                    } else {
-                        GitCli.logPage(sessionId, offset = s.log.size, root = guestRoot)
+            try {
+                val page = withContext(Dispatchers.IO) {
+                    try {
+                        if (dir != null) {
+                            GitHostRepo.logPage(dir, offset = s.log.size, limit = HISTORY_PAGE_SIZE)
+                        } else {
+                            GitCli.logPage(sessionId, offset = s.log.size, root = guestRoot)
+                        }
+                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        emptyList()
                     }
-                }.getOrDefault(emptyList())
-            }
-            val known = s.log.mapTo(HashSet()) { it.hash }
-            val fresh = page.filter { known.add(it.hash) }
-            _state.update {
-                it.copy(
-                    log = it.log + fresh,
-                    // [T-git-panel-load-more] Two conditions must hold for
-                    // another page: a FULL page came back AND it contributed
-                    // rows the window has not seen (the multi-ref walk can
-                    // interleave the same commits into two pages after a
-                    // refresh moved the window — a bare size==50 check looped
-                    // forever when a page fully deduped away).
-                    logHasMore = page.size == HISTORY_PAGE_SIZE && fresh.isNotEmpty(),
-                    logLoadingMore = false,
-                )
+                }
+                val known = s.log.mapTo(HashSet()) { it.hash }
+                val fresh = page.filter { known.add(it.hash) }
+                _state.update {
+                    // [T-git-panel-log-window] Cap the retained window: a long
+                    // scroll session used to accumulate every page in memory
+                    // and re-run graphLayout over all of it.
+                    val merged = (it.log + fresh).take(MAX_LOG_ROWS)
+                    it.copy(
+                        log = merged,
+                        // [T-git-panel-load-more] Two conditions must hold for
+                        // another page: a FULL page came back AND it contributed
+                        // rows the window has not seen (the multi-ref walk can
+                        // interleave the same commits into two pages after a
+                        // refresh moved the window — a bare size==50 check looped
+                        // forever when a page fully deduped away).
+                        logHasMore = page.size == HISTORY_PAGE_SIZE && fresh.isNotEmpty() &&
+                            merged.size < MAX_LOG_ROWS,
+                        logLoadingMore = false,
+                    )
+                }
+            } finally {
+                // Cancelled mid-load must not leave the footer spinner latched.
+                if (_state.value.logLoadingMore) {
+                    _state.update { it.copy(logLoadingMore = false) }
+                }
             }
         }
     }
@@ -559,6 +624,13 @@ class GitPanelViewModel(
 
     fun setSearchQuery(query: String) {
         _state.update { it.copy(searchQuery = query) }
+        searchJob?.cancel()
+        val q = query.trim()
+        if (q.isEmpty()) {
+            _state.update { it.copy(searchResults = emptyList(), searching = false) }
+            return
+        }
+        searchJob = viewModelScope.launch { runHistorySearch(q) }
     }
 
     /** Branch switcher filter (ZCode's "搜索分支" box). */
@@ -681,50 +753,6 @@ class GitPanelViewModel(
         }
     }
 
-    fun openFileDiff(entry: GitFileEntry) {
-        val dir = hostDir
-        viewModelScope.launch {
-            _state.update {
-                it.copy(diff = GitDiffView(entry.path, loading = true, content = ""))
-            }
-            val content = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (dir != null) GitHostRepoDiff.fileDiff(dir, entry.path, entry.staged, entry.untracked)
-                    else GitCli.fileDiff(sessionId, entry, guestRoot)
-                }.getOrDefault("(diff unavailable)")
-            }
-            _state.update {
-                it.copy(diff = GitDiffView(entry.path, loading = false, content = content))
-            }
-        }
-    }
-
-    fun openCommitDiff(commit: GitCommit) {
-        val dir = hostDir
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    diff = GitDiffView("${commit.shortHash} ${commit.subject}", loading = true, content = ""),
-                )
-            }
-            val content = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (dir != null) GitHostRepoDiff.commitDiff(dir, commit.hash)
-                    else GitCli.commitDiff(sessionId, commit.hash, guestRoot)
-                }.getOrDefault("(diff unavailable)")
-            }
-            _state.update {
-                it.copy(
-                    diff = GitDiffView("${commit.shortHash} ${commit.subject}", loading = false, content = content),
-                )
-            }
-        }
-    }
-
-    fun closeDiff() {
-        _state.update { it.copy(diff = null) }
-    }
-
     fun clearNotice() {
         _state.update { it.copy(notice = null) }
     }
@@ -740,6 +768,10 @@ class GitPanelViewModel(
         private const val TAG = "GitPanel"
         internal const val AUTO_REFRESH_FLOOR_MS = 2_000L
         const val HISTORY_PAGE_SIZE = 50
+        /** Upper bound on the retained history window (pages beyond it are dropped). */
+        const val MAX_LOG_ROWS = 500
+        const val SEARCH_DEBOUNCE_MS = 250L
+        const val SEARCH_RESULT_LIMIT = 100
 
         /** One line per swallowed sandbox read failure — keeps empty states diagnosable. */
         private fun warnSandboxMiss(what: String, e: Throwable) {

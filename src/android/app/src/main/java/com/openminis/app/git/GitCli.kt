@@ -64,6 +64,12 @@ object GitCli {
          * ahead/behind reads to the sandbox source instead of failing.
          */
         val shallow: Boolean = false,
+        /**
+         * HEAD is detached (no branch checked out). Distinguished from an
+         * unborn HEAD (branch exists, zero commits) which also reports an
+         * empty `branch --show-current` on old git builds.
+         */
+        val detached: Boolean = false,
     )
 
     data class GitFileEntry(
@@ -134,10 +140,16 @@ object GitCli {
         val added: Int = 0,
         val deleted: Int = 0,
         /**
-         * `-\t-` rows: binary files and 100%-similarity renames carry no
-         * counts. Renames land keyed by the *new* path, matching [GitFileEntry.path].
+         * `-\t-` rows: binary files carry no counts.
          */
         val binary: Boolean = false,
+        /**
+         * Rename source (`old => new` rows, with or without edits). Renames
+         * land keyed by the *new* path, matching [GitFileEntry.path]; a pure
+         * rename has 0/0 counts and is NOT binary — the old parse lumped it
+         * into [binary] so the row rendered as "BIN".
+         */
+        val renameFrom: String? = null,
     )
 
     /** Full metadata for the commit-detail sheet (`git show --no-patch`). */
@@ -196,12 +208,18 @@ object GitCli {
         val parts = cfg?.split('\t')
         val name = parts?.getOrNull(1)?.takeIf { it.isNotBlank() }
         val email = parts?.getOrNull(2)?.takeIf { it.isNotBlank() }
+        val rawBranch = lines.getOrNull(2)?.trim().orEmpty()
+        // `cfg` carries a 4th column: `symbolic-ref -q HEAD` succeeded (`sym`)
+        // or failed (`detached`). Without it a blank branch could not tell a
+        // detached HEAD from an unborn branch on git builds that print "".
+        val detached = rawBranch.isEmpty() && parts?.getOrNull(3)?.trim() == "detached"
         return GitRepoInfo(
             isRepo = true,
             root = root,
-            branch = branch.ifEmpty { "HEAD" },
+            branch = rawBranch.ifEmpty { "HEAD" },
             userName = name,
             userEmail = email,
+            detached = detached,
         )
     }
 
@@ -316,14 +334,26 @@ object GitCli {
             if (line.isBlank()) continue
             val f = line.split('\t')
             if (f.size < 3) continue
-            val path = f.drop(2).joinToString("\t")
+            val rawPath = f.drop(2).joinToString("\t")
+            // Rename rows spell `old => new` or `prefix/{old => new}` — ALSO
+            // when the file was edited (counts present), not just the pure
+            // `-\t-` case. Keying by the raw spelled path made the lookup by
+            // [GitFileEntry.path] miss, so an edited rename lost its +/-
+            // stats AND its rename origin in the Changes row.
+            val rename = splitRename(rawPath)
+            val path = rename?.second ?: rawPath
             if (f[0] == "-" && f[1] == "-") {
-                map[splitRename(path)?.second ?: path] = NumStat(binary = true)
+                map[path] = if (rename != null) {
+                    NumStat(renameFrom = rename.first)
+                } else {
+                    NumStat(binary = true)
+                }
                 continue
             }
             map[path] = NumStat(
                 added = f[0].toIntOrNull() ?: 0,
                 deleted = f[1].toIntOrNull() ?: 0,
+                renameFrom = rename?.first,
             )
         }
         return map
@@ -529,6 +559,21 @@ object GitCli {
             lower.contains("ambiguous argument 'head'")
     }
 
+    /** Free-text history search (`--grep`, fixed-string, case-insensitive), paged. */
+    suspend fun searchLog(
+        sessionId: String,
+        query: String,
+        offset: Int = 0,
+        limit: Int = 50,
+        root: String? = null,
+    ): List<GitCommit> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val r = gitCall { run(sessionId, GitCliCmd.searchLogCmd(q, offset, limit, root)) }
+        if (r.exitCode != 0) return emptyList()
+        return parseGraphLogWithRefs(r.output)
+    }
+
     suspend fun numstat(
         sessionId: String,
         staged: Boolean,
@@ -676,7 +721,14 @@ object GitCli {
     ): String? {
         val path = GitCliCmd.shellQuote(entry.path)
         val g = GitCliCmd.gitPrefix(root)
-        val cmd = if (staged) "$g add -- $path" else "$g restore --staged -- $path"
+        // A staged rename is a pair (old deletion + new addition) in the
+        // index: unstaging only the new path left the old path deleted,
+        // so the rename split into D + untracked instead of coming back as
+        // one renamed working-tree change.
+        val both = if (entry.origPath != entry.path) {
+            "$path " + GitCliCmd.shellQuote(entry.origPath)
+        } else path
+        val cmd = if (staged) "$g add -- $path" else "$g restore --staged -- $both"
         val r = runCatching { run(sessionId, cmd) }.getOrElse {
             return it.message ?: "shell unavailable"
         }

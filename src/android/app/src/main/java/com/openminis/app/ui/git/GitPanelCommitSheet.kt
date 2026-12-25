@@ -182,13 +182,34 @@ private fun FileStatRow(file: CommitFileStat, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.width(10.dp))
-        Text(
-            file.path,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                file.path.substringAfterLast('/'),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // Rename rows carry the origin path — show it under the new name
+            // (after the directory, when there is one).
+            val sub = buildString {
+                val dir = file.path.substringBeforeLast('/', "")
+                val from = file.renameFrom?.takeIf { it != file.path }
+                if (dir.isNotEmpty()) append(dir)
+                if (from != null) {
+                    if (dir.isNotEmpty()) append(" · ")
+                    append(from)
+                }
+            }
+            if (sub.isNotEmpty()) {
+                Text(
+                    sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Spacer(Modifier.width(8.dp))
         if (file.binary) {
             Text(

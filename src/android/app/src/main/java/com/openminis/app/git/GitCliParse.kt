@@ -121,15 +121,19 @@ object GitCliParse {
             if (line.isBlank()) continue
             val f = line.split('\t')
             if (f.size < 3) continue
-            val path = f.drop(2).joinToString("\t")
+            val rawPath = f.drop(2).joinToString("\t")
+            // `git show --numstat` spells renames `old => new` even when the
+            // file was edited — resolve the rename FIRST so edited renames
+            // keep their counts and their origin path.
+            val rename = GitCli.splitRename(rawPath)
+            val path = rename?.second ?: rawPath
             if (f[0] == "-" && f[1] == "-") {
-                val rename = GitCli.splitRename(path)
                 out += if (rename != null) {
                     GitCli.CommitFileStat(
-                        path = rename.second,
+                        path = path,
                         added = 0,
                         deleted = 0,
-                        binary = true,
+                        binary = false,
                         renameFrom = rename.first,
                     )
                 } else {
@@ -142,6 +146,7 @@ object GitCliParse {
                 added = f[0].toIntOrNull() ?: 0,
                 deleted = f[1].toIntOrNull() ?: 0,
                 binary = false,
+                renameFrom = rename?.first,
             )
         }
         return out

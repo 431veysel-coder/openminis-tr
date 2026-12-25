@@ -142,6 +142,45 @@ object GitHostRepoDiff {
 
     private const val DIFF_MAX_CHARS = 200_000
 
+    // ── rename detection (staged) ───────────────────────────────────────────
+
+    /**
+     * Staged renames as `newPath -> oldPath` (HEAD tree vs index, rename
+     * detection ON). JGit's Status API has no rename rows: without this map
+     * a staged rename surfaced as an `A` row plus a `D` row, while the
+     * sandbox porcelain printed `R  old -> new` — the two sources disagreed
+     * on the same index. Empty on an unborn HEAD or any failure.
+     */
+    fun stagedRenames(dir: File): Map<String, String> {
+        val git = GitHostRepo.open(dir) ?: return emptyMap()
+        git.use { g -> return stagedRenames(g.repository) }
+    }
+
+    /** Same as the dir overload, reusing an already-opened [Repository]. */
+    internal fun stagedRenames(repo: Repository): Map<String, String> {
+        return try {
+            val headId = repo.resolve(Constants.HEAD) ?: return emptyMap()
+            val dc = DirCache.read(repo)
+            val baos = ByteArrayOutputStream()
+            val df = DiffFormatter(baos)
+            df.setRepository(repo)
+            df.setDetectRenames(true)
+            try {
+                val headTree = RevWalk(repo).use { it.parseCommit(headId).tree }
+                val entries = repo.newObjectReader().use { reader ->
+                    val parser = CanonicalTreeParser().apply { reset(reader, headTree) }
+                    df.scan(parser, DirCacheIterator(dc))
+                }
+                entries.filter { it.changeType == DiffEntry.ChangeType.RENAME }
+                    .associate { it.newPath to it.oldPath }
+            } finally {
+                df.close()
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
     /**
      * Parse a unified diff text into per-file numstat. Paths come from the
      * `--- a/` / `+++ b/` header lines (exact even when a path itself
@@ -151,27 +190,53 @@ object GitHostRepoDiff {
      * content lines that start with `+++`/`---` count as content, not headers.
      */
     internal fun parseNumstatText(text: String): Map<String, GitCli.NumStat> {
-        val result = HashMap<String, GitCli.NumStat>()
-        var currentPath: String? = null
+        // LinkedHashMap: the diff's file order is meaningful (and stable UI).
+        val result = LinkedHashMap<String, GitCli.NumStat>()
+        var oldPath: String? = null
+        var newPath: String? = null
+        var sawFile = false
         var added = 0
         var deleted = 0
         var binary = false
         var inHunk = false
+
         fun flush() {
-            currentPath?.let { result[it] = GitCli.NumStat(added, deleted, binary) }
-            currentPath = null
+            if (!sawFile) return
+            // Rename requires BOTH sides known and different; a deletion's
+            // `+++ /dev/null` clears newPath, an addition's header repeats the
+            // same path on both sides.
+            val renameFrom = oldPath?.takeIf { newPath != null && it != newPath }
+            val path = newPath ?: oldPath
+            if (path != null) {
+                result[path] = GitCli.NumStat(added, deleted, binary, renameFrom)
+            }
+            oldPath = null; newPath = null; sawFile = false
             added = 0; deleted = 0; binary = false; inHunk = false
         }
         for (line in text.lines()) {
             when {
                 line.startsWith("diff --git") -> {
                     flush()
-                    currentPath = headerPath(line)
+                    sawFile = true
+                    val guessed = headerPath(line)
+                    oldPath = guessed
+                    newPath = guessed
                 }
-                !inHunk && line.startsWith("+++ b/") ->
-                    currentPath = line.removePrefix("+++ b/")
-                !inHunk && line.startsWith("--- a/") && currentPath == null ->
-                    currentPath = line.removePrefix("--- a/") // deletion: +++ is /dev/null
+                // Rename headers: the only exact source for paths whose header
+                // is asymmetric (`a/old b/new`) and for 100%-similarity
+                // renames, which carry NO ---/+++ lines and NO hunks at all.
+                !inHunk && line.startsWith("rename from ") ->
+                    oldPath = line.removePrefix("rename from ")
+                !inHunk && line.startsWith("rename to ") ->
+                    newPath = line.removePrefix("rename to ")
+                !inHunk && line.startsWith("+++ ") -> {
+                    val p = line.removePrefix("+++ ")
+                    if (p == "/dev/null") newPath = null else if (p.startsWith("b/")) newPath = p.removePrefix("b/")
+                }
+                !inHunk && line.startsWith("--- ") -> {
+                    val p = line.removePrefix("--- ")
+                    if (p != "/dev/null" && p.startsWith("a/")) oldPath = p.removePrefix("a/")
+                }
                 !inHunk && line.startsWith("Binary files") -> binary = true
                 line.startsWith("@@") -> inHunk = true
                 inHunk && line.startsWith("+") -> added++
@@ -203,17 +268,42 @@ object GitHostRepoDiff {
      * hunks at all), both of which broke the old `@@`-anchored extraction.
      */
     internal fun diffSection(full: String, path: String): String? {
-        val header = "diff --git a/$path b/$path"
-        var idx = full.indexOf(header)
-        while (idx >= 0) {
-            // Only a header at line start counts; a content line could echo it.
-            if (idx == 0 || full[idx - 1] == '\n') {
-                val end = full.indexOf("\ndiff --git", idx + header.length)
-                return full.substring(idx, if (end >= 0) end else full.length)
+        // Walk real `diff --git` section boundaries instead of grepping one
+        // exact header: with rename detection on, the header is
+        // `diff --git a/old b/new` and the old `a/path b/path` match found
+        // nothing (the renamed file's diff view was empty).
+        var start = full.indexOf("diff --git ")
+        while (start >= 0) {
+            if (start > 0 && full[start - 1] != '\n') {
+                start = full.indexOf("diff --git ", start + 1)
+                continue
             }
-            idx = full.indexOf(header, idx + 1)
+            val next = full.indexOf("\ndiff --git ", start + 11)
+            val end = if (next >= 0) next + 1 else full.length
+            val section = full.substring(start, end)
+            if (sectionMatchesPath(section, path)) return section
+            start = if (next >= 0) next + 1 else -1
         }
         return null
+    }
+
+    /**
+     * Does this diff section describe [path]? True for the new path
+     * (`+++ b/`, `rename to`), the old path (`--- a/`, `rename from`) and the
+     * symmetric header — a deletion or a rename-source view both resolve.
+     */
+    private fun sectionMatchesPath(section: String, path: String): Boolean {
+        val lines = section.lineSequence().take(8)
+        for (line in lines) {
+            when {
+                line == "diff --git a/$path b/$path" -> return true
+                line.startsWith("rename to ") && line.removePrefix("rename to ") == path -> return true
+                line.startsWith("rename from ") && line.removePrefix("rename from ") == path -> return true
+                line == "+++ b/$path" -> return true
+                line == "--- a/$path" -> return true
+            }
+        }
+        return false
     }
 
 
@@ -258,6 +348,10 @@ object GitHostRepoDiff {
                 val baos = ByteArrayOutputStream()
                 val df = DiffFormatter(baos)
                 df.setRepository(repo)
+                // Sandbox `git show --numstat` detects renames by default;
+                // without this switch the host sheet showed a renamed file as
+                // one full deletion + one full addition instead of an R row.
+                df.setDetectRenames(true)
                 try {
                     if (parent != null) {
                         df.format(parent.tree, commit.tree)
@@ -265,7 +359,13 @@ object GitHostRepoDiff {
                         formatRootDiff(df, repo, commit.tree)
                     }
                     return parseNumstatText(baos.toString(Charsets.UTF_8.name())).map { (path, stat) ->
-                        GitCli.CommitFileStat(path, stat.added, stat.deleted, stat.binary)
+                        GitCli.CommitFileStat(
+                            path = path,
+                            added = stat.added,
+                            deleted = stat.deleted,
+                            binary = stat.binary,
+                            renameFrom = stat.renameFrom,
+                        )
                     }
                 } finally {
                     df.close()
@@ -299,6 +399,7 @@ object GitHostRepoDiff {
                 val baos = ByteArrayOutputStream()
                 val df = DiffFormatter(baos)
                 df.setRepository(repo)
+                df.setDetectRenames(true)
                 try {
                     if (parent != null) {
                         df.format(parent.tree, commit.tree)
@@ -328,13 +429,23 @@ object GitHostRepoDiff {
      * Binary content short-circuits to the same text `git diff` prints, the
      * worktree read is capped, and the output truncates like the sandbox.
      */
-    fun fileDiff(dir: File, path: String, staged: Boolean, untracked: Boolean): String {
+    fun fileDiff(
+        dir: File,
+        path: String,
+        staged: Boolean,
+        untracked: Boolean,
+        renameFrom: String? = null,
+    ): String {
         val git = GitHostRepo.open(dir) ?: return "(diff unavailable)"
         git.use { g ->
             val repo = g.repository
+            // A staged rename lives under the NEW path in the index while HEAD
+            // only knows the OLD one: reading HEAD at `path` produced an empty
+            // old side (the whole file painted as added) and lost the diff.
+            val oldSidePath = renameFrom?.takeIf { it.isNotBlank() && it != path } ?: path
             val headBytes = repo.resolve(Constants.HEAD)?.let { h ->
                 RevWalk(repo).use { walk ->
-                    TreeWalk.forPath(repo, path, walk.parseCommit(h).tree)
+                    TreeWalk.forPath(repo, oldSidePath, walk.parseCommit(h).tree)
                         ?.let { tw -> repo.open(tw.getObjectId(0)).bytes }
                 }
             }
@@ -348,12 +459,12 @@ object GitHostRepoDiff {
                 else -> { oldBytes = indexBytes ?: ByteArray(0); newBytes = workBytes }
             }
             if (isBinary(oldBytes) || isBinary(newBytes)) {
-                return "Binary files a/$path and b/$path differ"
+                return "Binary files a/$oldSidePath and b/$path differ"
             }
             val oldText = RawText(oldBytes)
             val newText = RawText(newBytes)
             val edits = histogram().diff(RawTextComparator.DEFAULT, oldText, newText)
-            val sb = StringBuilder("--- a/$path\n+++ b/$path\n")
+            val sb = StringBuilder("--- a/$oldSidePath\n+++ b/$path\n")
             for (e in edits) {
                 sb.append("@@ -${e.beginA + 1},${e.endA - e.beginA} +${e.beginB + 1},${e.endB - e.beginB} @@\n")
                 for (i in e.beginA until e.endA) sb.append("-").append(oldText.getString(i)).append("\n")
@@ -395,6 +506,8 @@ object GitHostRepoDiff {
                 val baos = ByteArrayOutputStream()
                 val df = DiffFormatter(baos)
                 df.setRepository(repo)
+                // Parity with sandbox `git show` (diff.renames defaults on).
+                df.setDetectRenames(true)
                 try {
                     if (parent != null) {
                         df.format(parent.tree, commit.tree)
