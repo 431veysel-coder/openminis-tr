@@ -17,6 +17,7 @@ object CanvasPromptBuilder {
         projectRelative: String,
         entryRelative: String,
         mode: CanvasMode,
+        selected: CanvasAnnotation? = null,
     ): String {
         val sb = StringBuilder()
         val text = transcript.trim()
@@ -39,6 +40,16 @@ object CanvasPromptBuilder {
             }
             sb.append("Edit the project files for what the marks point at. Leave unrelated parts untouched.")
         }
+        if (selected != null) {
+            val line = CanvasAnnotationCodec.toAgentLines(listOf(selected)).firstOrNull()
+            if (line != null) sb.append("\nselected (user picked this item): ").append(line)
+        }
+        sb.append(
+            "\nYou can also edit the canvas layer itself with the canvas_edit tool " +
+                "(actions: note, highlight, update_region, delete) using annotation ids or the % region of a drawn " +
+                "shape — e.g. put a note on a drawn rectangle, highlight the item a request refers to, or update " +
+                "a drawn region. Canvas edits are undoable by the user."
+        )
         return sb.toString().trim()
     }
 

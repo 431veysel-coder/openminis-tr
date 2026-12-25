@@ -178,14 +178,14 @@
       "Cancel"
     ],
     "texts": [
-      "canvas_close",
+      "canvas_renderer_crashed",
+      "canvas_renderer_exhausted",
       "canvas_title",
-      "canvas_app_map",
-      "canvas_hands_free",
-      "canvas_history",
-      "canvas_export_zip",
-      "canvas_files",
-      "canvas_viewport"
+      "canvas_network_blocked",
+      "canvas_busy",
+      "canvas_pen",
+      "canvas_mic",
+      "canvas_send"
     ]
   },
   {

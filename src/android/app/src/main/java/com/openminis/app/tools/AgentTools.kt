@@ -131,6 +131,8 @@ object AgentTools {
         add(AgentPlanTool.definition())
         // [T-work-report] Structured run status; re-injected as the session stage.
         add(AgentReportTool.definition())
+        // [T-canvas-deepening] Live canvas layer edits (note/highlight/update/delete), undoable.
+        add(CanvasEditTool.definition())
         // [T-task-mandate] Written boundary the host enforces on dispatch.
         add(TaskMandateTool.definition())
         if (mcpNativeEnabled) {
@@ -268,6 +270,9 @@ object AgentTools {
                     // these two, so a long-tail gate would leave the model an
                     // instruction it cannot obey.
                     HistorySearchTool.SEARCH, HistorySearchTool.READ,
+                    // [T-canvas-deepening] The live canvas prompt names
+                    // canvas_edit, so it must never be long-tail hidden.
+                    CanvasEditTool.NAME,
                 ),
             )
             if (memoryEnabled) {

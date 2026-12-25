@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.openminis.app.R
+import com.openminis.app.canvas.CanvasAgentQueue
 import com.openminis.app.sandbox.FileChangeHub
 import com.openminis.app.sandbox.SessionWorkspace
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,10 +114,25 @@ fun CanvasScreen(
     var tick by remember { mutableIntStateOf(0) }
     fun bump() { tick = controller.version }
 
+    var htmlVisible by remember(sessionId) { mutableStateOf(true) }
+    var showLayers by remember { mutableStateOf(false) }
+    var showCheckpoints by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
+    var rendererNotice by remember { mutableStateOf<String?>(null) }
+
     // Ensure the designer template exists before the first load (never overwrites).
     var entryFile by remember(sessionId) { mutableStateOf<File?>(null) }
     var hasCheckpoint by remember(sessionId) { mutableStateOf(CanvasCheckpoint.hasCheckpoint(workspaceDir)) }
+    fun saveCanvasState() {
+        val hidden = controller.hiddenLayers + if (htmlVisible) emptySet() else setOf(CanvasLayer.HTML)
+        CanvasStateStore.save(workspaceDir, controller.exportState().copy(hiddenLayers = hidden.toList()))
+    }
     LaunchedEffect(sessionId) {
+        // [T-canvas-deepening] Uygulama kapatılıp açıldığında son hali geri yükle.
+        CanvasStateStore.load(workspaceDir)?.let { saved ->
+            controller.restoreState(saved, undoable = false)
+            htmlVisible = CanvasLayer.HTML !in saved.hiddenLayers
+        }
         val rel = controller.entryRelative
         val resolved = CanvasPathGuard.resolve(workspaceDir, rel)
         if (resolved != null) {
@@ -128,6 +144,31 @@ fun CanvasScreen(
             entryFile = f
         }
         hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir)
+        bump()
+    }
+    // [T-canvas-deepening] Her değişiklikten kısa süre sonra durumu diske yaz.
+    LaunchedEffect(tick, htmlVisible) {
+        if (tick > 0) {
+            kotlinx.coroutines.delay(300)
+            saveCanvasState()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(sessionId) {
+        onDispose { saveCanvasState() }
+    }
+    // [T-canvas-deepening] Ajanın canvas_edit kuyruğunu tüket (geri alınabilir).
+    LaunchedEffect(sessionId) {
+        while (true) {
+            kotlinx.coroutines.delay(700)
+            val pending = CanvasAgentQueue.pending(workspaceDir)
+            if (pending.isNotEmpty()) {
+                for (f in pending) {
+                    CanvasAgentQueue.read(f)?.let { controller.applyAgentEdit(it) }
+                    CanvasAgentQueue.ack(f)
+                }
+                bump()
+            }
+        }
     }
 
     val gate = remember { CanvasRefreshGate() }
@@ -230,10 +271,11 @@ fun CanvasScreen(
         val project = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
         val prompt = CanvasPromptBuilder.build(
             transcript = trimmed,
-            annotations = controller.annotations,
+            annotations = controller.visibleAnnotations(),
             projectRelative = project,
             entryRelative = controller.entryRelative,
             mode = controller.mode,
+            selected = controller.selected,
         )
         writeCheckpoint()
         hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir)
@@ -251,7 +293,8 @@ fun CanvasScreen(
             CanvasLocalCommand.REDO -> { controller.redo(); bump() }
             CanvasLocalCommand.CLEAR -> { controller.clearAll(); bump() }
             CanvasLocalCommand.REFRESH -> reloadKey++
-            CanvasLocalCommand.SAVE -> reloadKey = reloadKey // files are already on disk; nothing to flush
+            CanvasLocalCommand.SAVE -> { showCheckpoints = true }
+            CanvasLocalCommand.CHECKPOINT -> { showCheckpoints = true }
             CanvasLocalCommand.NONE -> sendToAgent(text)
         }
     }
@@ -307,54 +350,22 @@ fun CanvasScreen(
         // 1) Live preview: local file in the session workspace.
         entryFile?.let { file ->
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            AndroidView(
+            CanvasWebHost(
+                file = file,
+                workspaceDir = workspaceDir,
+                viewport = viewport,
+                allowExternal = prefs.allowExternal,
+                reloadKey = reloadKey,
+                devUrl = devPort?.let { CanvasDevServer.url(it) },
+                htmlVisible = htmlVisible,
                 modifier = previewModifier,
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.allowFileAccess = true
-                        settings.setSupportZoom(false)
-                        // Desktop viewport: enable wide viewport for proper scaling
-                        settings.useWideViewPort = viewport == CanvasViewport.DESKTOP
-                        settings.loadWithOverviewMode = viewport == CanvasViewport.DESKTOP
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) = Unit
-
-                            // [T-live-canvas-v2] Dış ağ yalnız kullanıcı izniyle (prefs.allowExternal).
-                            override fun shouldInterceptRequest(
-                                view: WebView?,
-                                request: android.webkit.WebResourceRequest?,
-                            ): android.webkit.WebResourceResponse? {
-                                val u = request?.url?.toString().orEmpty()
-                                if (CanvasNetworkPolicy.shouldBlock(u, prefs.allowExternal)) {
-                                    return android.webkit.WebResourceResponse(
-                                        "text/plain", "utf-8", 403, "Blocked",
-                                        emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)),
-                                    )
-                                }
-                                return null
-                            }
-                        }
-                        webChromeClient = object : android.webkit.WebChromeClient() {
-                            override fun onConsoleMessage(msg: android.webkit.ConsoleMessage?): Boolean {
-                                if (msg != null && msg.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
-                                    consoleErrors = consoleErrors + listOf(
-                                        "[${msg.messageLevel()}] ${msg.message()} (${msg.sourceId()}:${msg.lineNumber()})"
-                                    )
-                                }
-                                return true
-                            }
-                        }
-                        webViewRef = this
-                        tag = -1
-                    }
-                },
-                update = { wv ->
-                    val target = devPort?.let { CanvasDevServer.url(it) } ?: "file://${file.absolutePath}"
-                    if (wv.tag != reloadKey || wv.url != target) {
-                        wv.tag = reloadKey
-                        wv.loadUrl(target)
+                onWebView = { webViewRef = it },
+                onConsoleError = { line -> consoleErrors = consoleErrors + listOf(line) },
+                onRendererCrash = { recovered ->
+                    rendererNotice = if (recovered) {
+                        context.getString(R.string.canvas_renderer_crashed)
+                    } else {
+                        context.getString(R.string.canvas_renderer_exhausted)
                     }
                 },
             )
@@ -376,6 +387,52 @@ fun CanvasScreen(
                                         noteText = ""
                                     }
                                 }
+                            }
+                        } else if (controller.tool == CanvasTool.SELECT) {
+                            Modifier.pointerInput(tick) {
+                                var handle = CanvasSelection.Handle.NONE
+                                var last = CanvasPoint(0f, 0f)
+                                detectDragGestures(
+                                    onDragStart = { off ->
+                                        if (canvasSize.width > 0 && canvasSize.height > 0) {
+                                            val x = off.x / canvasSize.width
+                                            val y = off.y / canvasSize.height
+                                            val cur = controller.selected
+                                            val h = cur?.let { CanvasSelection.handleAt(it, x, y) }
+                                                ?.takeIf { it != CanvasSelection.Handle.NONE }
+                                                ?: run {
+                                                    controller.selectAt(x, y)
+                                                    if (controller.selected != null) CanvasSelection.Handle.MOVE
+                                                    else CanvasSelection.Handle.NONE
+                                                }
+                                            handle = h
+                                            last = CanvasPoint(x, y)
+                                            if (h != CanvasSelection.Handle.NONE) controller.beginTransform()
+                                            bump()
+                                        }
+                                    },
+                                    onDrag = { change, _ ->
+                                        if (handle == CanvasSelection.Handle.NONE || canvasSize.width <= 0 || canvasSize.height <= 0) {
+                                            return@detectDragGestures
+                                        }
+                                        val x = change.position.x / canvasSize.width
+                                        val y = change.position.y / canvasSize.height
+                                        when (handle) {
+                                            CanvasSelection.Handle.MOVE -> controller.moveSelectedBy(x - last.x, y - last.y)
+                                            CanvasSelection.Handle.ROTATE -> controller.selected?.let {
+                                                controller.rotateSelectedBy(CanvasSelection.angleDelta(it, last.x, last.y, x, y))
+                                            }
+                                            CanvasSelection.Handle.SCALE -> controller.selected?.let { item ->
+                                                val (sx, sy) = CanvasSelection.scaleFactorFor(item, x, y)
+                                                controller.scaleSelectedBy(sx, sy)
+                                            }
+                                            CanvasSelection.Handle.NONE -> Unit
+                                        }
+                                        last = CanvasPoint(x, y)
+                                    },
+                                    onDragEnd = { controller.endTransform(); bump() },
+                                    onDragCancel = { controller.endTransform(); bump() },
+                                )
                             }
                         } else {
                             Modifier.pointerInput(controller.tool, tick) {
@@ -407,7 +464,7 @@ fun CanvasScreen(
                                     onDragEnd = {
                                         val s = liveStroke
                                         if (s != null && (s.tool == CanvasTool.PEN || s.tool == CanvasTool.HIGHLIGHTER) && s.points.size >= CanvasController.MIN_STROKE_POINTS) {
-                                            controller.addAnnotation(s)
+                                            controller.addAnnotation(s.copy(points = CanvasSelection.simplify(s.points)))
                                         } else if (s != null && s.points.size >= 2) {
                                             controller.addAnnotation(s)
                                         }
@@ -421,115 +478,40 @@ fun CanvasScreen(
                     ),
             ) {
                 val all = controller.annotations + listOfNotNull(liveStroke)
-                drawAnnotations(all, size)
+                drawAnnotations(all, size, controller.hiddenLayers)
+                controller.selected?.let { drawSelection(it, size) }
             }
             }
         }
 
-        // 3) Top strip: close, mode label, refresh.
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .background(Color(0x66000000))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            IconButton(onClick = onClose) {
-                Icon(
-                    m3Icon(Icons.Default.Close),
-                    contentDescription = stringResource(R.string.canvas_close),
-                    tint = Color.White,
-                )
-            }
-            Text(
-                text = stringResource(R.string.canvas_title),
-                color = Color.White,
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { showAppMap = true }) {
-                Text(stringResource(R.string.canvas_app_map), color = Color.White)
-            }
-            TextButton(onClick = { handsFreeOn = handsFree.toggle() }) {
-                Text(
-                    stringResource(R.string.canvas_hands_free),
-                    color = if (handsFreeOn) Color(0xFF80CBC4) else Color.White,
-                )
-            }
-            TextButton(onClick = { showHistory = true }) {
-                Text(stringResource(R.string.canvas_history), color = Color.White)
-            }
-            TextButton(onClick = {
+        // 3) Top strip: close, title, module buttons (CanvasTopBar.kt).
+        CanvasTopStrip(
+            title = stringResource(R.string.canvas_title),
+            handsFreeOn = handsFreeOn,
+            viewport = viewport,
+            allowExternal = prefs.allowExternal,
+            hasCheckpoint = hasCheckpoint,
+            consoleErrorCount = consoleErrors.size,
+            onClose = onClose,
+            onAppMap = { showAppMap = true },
+            onToggleHandsFree = { handsFreeOn = handsFree.toggle() },
+            onHistory = { showHistory = true },
+            onCheckpoints = { showCheckpoints = true },
+            onExport = { showExport = true },
+            onExportZip = {
                 val root = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
                 CanvasZipExport.export(workspaceDir, root)
                 lastHeard = ""
-            }) {
-                Text(stringResource(R.string.canvas_export_zip), color = Color.White)
-            }
-            TextButton(onClick = { showFiles = true }) {
-                Text(stringResource(R.string.canvas_files), color = Color.White)
-            }
-            TextButton(onClick = { viewport = viewport.next() }) {
-                Text(
-                    text = stringResource(
-                        R.string.canvas_viewport,
-                        stringResource(
-                            when (viewport) {
-                                CanvasViewport.FIT -> R.string.canvas_viewport_fit
-                                CanvasViewport.PHONE -> R.string.canvas_viewport_phone
-                                CanvasViewport.TABLET -> R.string.canvas_viewport_tablet
-                                CanvasViewport.DESKTOP -> R.string.canvas_viewport_desktop
-                            }
-                        )
-                    ),
-                    color = Color.White,
-                )
-            }
-            TextButton(onClick = { showTemplates = true }) {
-                Text(stringResource(R.string.canvas_template), color = Color.White)
-            }
-            TextButton(
-                onClick = { prefs = prefs.copy(allowExternal = !prefs.allowExternal); reloadKey++ },
-                modifier = Modifier.background(if (prefs.allowExternal) Color(0xFF80CBC4) else Color.Transparent)
-            ) {
-                Text(
-                    stringResource(R.string.canvas_network_external),
-                    color = if (prefs.allowExternal) Color(0xFF80CBC4) else Color.White,
-                )
-            }
-            if (hasCheckpoint) {
-                TextButton(onClick = { restoreCheckpoint() }) {
-                    Text(stringResource(R.string.canvas_restore_checkpoint), color = Color(0xFF80CBC4))
-                }
-            }
-            if (consoleErrors.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.canvas_console_errors, consoleErrors.size),
-                    color = Color(0xFFFFB74D),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showConsoleDialog = true }
-                        .padding(horizontal = 8.dp),
-                )
-            }
-            IconButton(onClick = { captureSnapshot() }) {
-                Icon(
-                    m3Icon(Icons.Default.CameraAlt),
-                    contentDescription = stringResource(R.string.canvas_snapshot),
-                    tint = Color.White,
-                )
-            }
-            IconButton(onClick = { reloadKey++; consoleErrors = emptyList() }) {
-                Icon(
-                    m3Icon(Icons.Default.Refresh),
-                    contentDescription = stringResource(R.string.canvas_refresh),
-                    tint = Color.White,
-                )
-            }
-        }
+            },
+            onFiles = { showFiles = true },
+            onViewport = { viewport = viewport.next() },
+            onTemplates = { showTemplates = true },
+            onToggleNetwork = { prefs = prefs.copy(allowExternal = !prefs.allowExternal); reloadKey++ },
+            onRestoreCheckpoint = { restoreCheckpoint() },
+            onConsole = { showConsoleDialog = true },
+            onSnapshot = { captureSnapshot() },
+            onRefresh = { reloadKey++; consoleErrors = emptyList() },
+        )
 
         // [T-live-canvas-v2] Dış ağ kapalıyken küçük uyarı şeridi (dokun → izin ver).
         val allowExternal = prefs.allowExternal
@@ -560,6 +542,21 @@ fun CanvasScreen(
             )
         }
 
+        // [T-canvas-deepening] Renderer çökme bildirimi.
+        rendererNotice?.let { notice ->
+            Text(
+                text = notice,
+                color = Color(0xFFFFAB91),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 92.dp)
+                    .background(Color(0xAA000000), RoundedCornerShape(8.dp))
+                    .clickable { rendererNotice = null }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+
         // 4) Bottom cluster: mic + pen FAB (+ tool palette when open).
         Column(
             modifier = Modifier
@@ -576,6 +573,7 @@ fun CanvasScreen(
                     onUndo = { controller.undo(); bump() },
                     onRedo = { controller.redo(); bump() },
                     onClear = { controller.clearAll(); bump() },
+                    onLayers = { showLayers = true },
                 )
                 Spacer(Modifier.height(10.dp))
             }
@@ -705,32 +703,9 @@ fun CanvasScreen(
 
     // [T-live-canvas-v2] Hazır şablon seçimi (giriş dosyasının üzerine yazar).
     if (showTemplates) {
-        AlertDialog(
-            onDismissRequest = { showTemplates = false },
-            title = { Text(stringResource(R.string.canvas_template)) },
-            text = {
-                Column {
-                    for (k in CanvasTemplates.Kind.entries) {
-                        Text(
-                            text = stringResource(
-                                when (k) {
-                                    CanvasTemplates.Kind.BLANK -> R.string.canvas_tpl_blank
-                                    CanvasTemplates.Kind.LANDING -> R.string.canvas_tpl_landing
-                                    CanvasTemplates.Kind.PORTFOLIO -> R.string.canvas_tpl_portfolio
-                                    CanvasTemplates.Kind.APP_SCREEN -> R.string.canvas_tpl_app
-                                }
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showTemplates = false; applyTemplate(k) }
-                                .padding(vertical = 10.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showTemplates = false }) { Text(stringResource(R.string.canvas_cancel)) }
-            },
+        CanvasTemplatesDialog(
+            onPick = { k -> showTemplates = false; applyTemplate(k) },
+            onDismiss = { showTemplates = false },
         )
     }
 
@@ -767,6 +742,45 @@ fun CanvasScreen(
 
     if (showConsoleDialog) {
         CanvasConsoleDialog(consoleErrors, onDismiss = { showConsoleDialog = false }, onClear = { consoleErrors = emptyList() })
+    }
+
+    // [T-canvas-deepening] Katman paneli, adlandırılmış checkpoint ve dışa aktarma.
+    if (showLayers) {
+        CanvasLayersPanel(
+            controller = controller,
+            htmlVisible = htmlVisible,
+            onHtmlVisibleChange = { htmlVisible = it },
+            onChanged = { bump() },
+            onDismiss = { showLayers = false },
+        )
+    }
+    if (showCheckpoints) {
+        CanvasCheckpointsDialog(
+            workspaceDir = workspaceDir,
+            controller = controller,
+            entryFile = entryFile,
+            onRestored = { reloadKey++; hasCheckpoint = CanvasCheckpoint.hasCheckpoint(workspaceDir) },
+            onChanged = { bump() },
+            onDismiss = { showCheckpoints = false },
+        )
+    }
+    if (showExport) {
+        CanvasExportDialog(
+            workspaceDir = workspaceDir,
+            entryRelative = controller.entryRelative,
+            controller = controller,
+            captureBitmap = {
+                val wv = webViewRef
+                if (wv != null && wv.width > 0 && wv.height > 0) {
+                    runCatching {
+                        val bmp = Bitmap.createBitmap(wv.width, wv.height, Bitmap.Config.ARGB_8888)
+                        wv.draw(android.graphics.Canvas(bmp))
+                        bmp
+                    }.getOrNull()
+                } else null
+            },
+            onDismiss = { showExport = false },
+        )
     }
 
     // Stop listening if the engine finishes without a final callback.
