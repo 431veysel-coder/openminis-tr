@@ -10,6 +10,7 @@ Modüller arası döngüsel içe alma yoktur; katalog okuması yerel yapılır.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -1211,9 +1212,18 @@ def _cmd_council(args: list[str], as_json: bool) -> int:
         if rec.get("status") != "open":
             print(C.L(f"council {cid} is closed", f"{cid} konseyi kapalı"))
             return 2
-        rec.setdefault("votes", {})[role] = {"vote": vote, "confidence": max(1, min(5, conf)),
-                                             "rationale": rationale, "ts": C.now_ms()}
-        C.write_json(path, rec)
+
+        def cast(rec2):
+            if rec2 is None or rec2.get("status") != "open":
+                return None
+            rec2.setdefault("votes", {})[role] = {"vote": vote, "confidence": max(1, min(5, conf)),
+                                                  "rationale": rationale, "ts": C.now_ms()}
+            return rec2
+
+        rec = _locked_json_update(path, cast)
+        if rec is None:
+            print(C.L(f"council {cid} is closed", f"{cid} konseyi kapalı"))
+            return 2
         trace_add(None, "vote", role, vote=vote, confidence=conf, rationale=rationale, data={"council": cid})
         tally = _vote_tally(rec)
         _out({"id": cid, "vote": rec["votes"][role], "tally": tally},
@@ -1335,7 +1345,7 @@ def _cmd_memory(args: list[str], as_json: bool) -> int:
         fk = _mem_key(key)
         entry = {"key": key, "value": value, "kind": kind, "by": by, "ts": C.now_ms(),
                  "expires_at": (C.now_ms() + ttl * 1000) if ttl else None, "scope": "team" if team else "session"}
-        C.write_json(base / f"{fk}.json", entry)
+        _locked_json_update(base / f"{fk}.json", lambda _rec: entry)
         trace_add(session, "note", by, note=f"memory set {key} [{kind}]")
         _out(entry, f"{C.L('kaydedildi', 'saved')}: {key} = {C.truncate(value, 80)} [{kind}] ({entry['scope']})", as_json)
         return 0
@@ -1381,7 +1391,7 @@ def _cmd_memory(args: list[str], as_json: bool) -> int:
 
 # ───────────────────────────── giriş noktaları ─────────────────────────────
 
-TEAM_SUBS = {"playbook", "assign", "triage", "synthesize", "rbac", "trace", "health", "journal"}
+TEAM_SUBS = {"playbook", "assign", "triage", "synthesize", "rbac", "trace", "health", "journal", "canvas"}
 COLLAB_SUBS = {"handoff", "council", "memory", "journal", "trace"}
 
 
@@ -1406,6 +1416,8 @@ def cmd_team_extras(args: list[str]) -> int | None:
         return _cmd_health(args, as_json)
     if sub == "journal":
         return _cmd_journal(args, as_json)
+    if sub == "canvas":
+        return _cmd_canvas(args, as_json)
     return None
 
 
@@ -1430,3 +1442,250 @@ def cmd_collab_extras(args: list[str]) -> int | None:
 def cmd_league_health(args: list[str]) -> int:
     as_json = bool(C.pop_flag(args, "--json"))
     return _cmd_health(args, as_json)
+
+
+# ───────────────────────────── eşzamanlı yazım koruması ─────────────────────────────
+
+def _locked_json_update(path: Path, mutate):
+    """flock altında oku → değiştir → yaz; `mutate(rec)` yeni kaydı döndürür.
+
+    Council oyları, bellek kayıtları ve tuval manifesti birden fazla ajan
+    sürecinden aynı anda yazılabilir; kilit olmadan son yazan öncekinin
+    oyunu/değişikliğini ezer.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with C.lock(path.with_suffix(path.suffix + ".lock")):
+        rec = C.read_json(path, None)
+        new = mutate(rec if isinstance(rec, dict) else None)
+        if new is not None:
+            C.write_json(path, new)
+        return new
+
+
+# ───────────────────────────── komut: ekip tuvali (paylaşılan manifest) ─────────────────────────────
+
+CANVAS_MANIFEST = ".canvas/team.json"
+
+
+def team_canvas_path() -> Path:
+    ws = os.environ.get("MINIS_TEAM_WORKSPACE")
+    base = Path(ws) if ws else (C.root() / "workspace")
+    return base / CANVAS_MANIFEST
+
+
+def _canvas_stage(role: str) -> str:
+    """Tasarımcı taslak çizer → geliştirici HTML'i günceller; diğerleri gözlemci."""
+    r = (role or "").casefold()
+    if "tasarım" in r or "designer" in r:
+        return "designer"
+    if "android" in r or "mühendis" in r or "geliştirici" in r or "engineer" in r or "developer" in r:
+        return "developer"
+    if "test" in r or "qa" in r:
+        return "qa"
+    return "observer"
+
+
+def _cmd_canvas(args: list[str], as_json: bool) -> int:
+    sub = args[1] if len(args) > 1 else "status"
+    if sub in ("-h", "--help", "help"):
+        print(C.L(
+            "minis-team canvas — shared canvas manifest for a team (designer sketch ↔ developer HTML)\n\n"
+            "  minis-team canvas open --task \"...\" [--entry designer/index.html]\n"
+            "  minis-team canvas update <taskId> --status pending|active|review|done [--output \"...\"] [--file PATH]\n"
+            "  minis-team canvas sketch --role Arayüz Tasarımcısı --note \"...\" [--file designer/sketch.html]\n"
+            "  minis-team canvas status [--json]\n"
+            "Manifest: <workspace>/.canvas/team.json (the app's canvas overlay reads the same file).\n",
+            "minis-team canvas — ekip için paylaşılan tuval manifesti (tasarımcı taslağı ↔ geliştirici HTML)\n\n"
+            "  minis-team canvas open --task \"...\" [--entry designer/index.html]\n"
+            "  minis-team canvas update <görevId> --status pending|active|review|done [--output \"...\"] [--file YOL]\n"
+            "  minis-team canvas sketch --role Arayüz Tasarımcısı --note \"...\" [--file designer/sketch.html]\n"
+            "  minis-team canvas status [--json]\n"
+            "Manifest: <çalışma alanı>/.canvas/team.json (uygulamanın tuval katmanı aynı dosyayı okur).\n"))
+        return 0
+    path = team_canvas_path()
+
+    def load() -> dict:
+        d = C.read_json(path, None)
+        if not isinstance(d, dict):
+            d = {"version": 1, "task": "", "playbook": "", "entry": "designer/index.html",
+                 "created_at": C.now_ms(), "updated_at": C.now_ms(), "tasks": [], "sketches": []}
+        d.setdefault("tasks", [])
+        d.setdefault("sketches", [])
+        return d
+
+    if sub == "open":
+        task = C.pop_opt(args, "--task", "-t") or ""
+        entry = C.pop_opt(args, "--entry", default="designer/index.html") or "designer/index.html"
+        if not task:
+            print(C.L('usage: minis-team canvas open --task "<task>"', 'kullanım: minis-team canvas open --task "<görev>"'))
+            return 2
+        plan = build_plan(task)
+        tasks = []
+        for ph in plan["phases"]:
+            for role in ph["roles"]:
+                stage = _canvas_stage(role)
+                tasks.append({
+                    "id": f"T{len(tasks) + 1}",
+                    "title": f"{ph['name']}: {ph['output']}",
+                    "role": role,
+                    "stage": stage,
+                    "status": "pending",
+                    "output": "",
+                    "file": entry if stage in ("designer", "developer") else "",
+                })
+        rec = {"version": 1, "task": task, "playbook": plan["playbook"], "entry": entry,
+               "created_at": C.now_ms(), "updated_at": C.now_ms(), "tasks": tasks, "sketches": []}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        C.write_json(path, rec)
+        trace_add(None, "state_change", plan.get("captain") or "system", to="canvas_open",
+                  data={"playbook": plan["playbook"], "tasks": len(tasks)}, text=C.truncate(task, 100))
+        _out(rec, f"{C.L('tuval açıldı', 'canvas opened')}: {len(tasks)} {C.L('görev', 'tasks')} → {path}", as_json)
+        return 0
+
+    if sub == "update":
+        tid = args[2] if len(args) > 2 and not args[2].startswith("--") else ""
+        status = (C.pop_opt(args, "--status", "-s", default="") or "").lower()
+        output = C.pop_opt(args, "--output", "-o")
+        file_ = C.pop_opt(args, "--file")
+        if not tid or status not in ("pending", "active", "review", "done"):
+            print(C.L("usage: minis-team canvas update <taskId> --status pending|active|review|done [--output S] [--file P]",
+                      "kullanım: minis-team canvas update <görevId> --status pending|active|review|done [--output S] [--file P]"))
+            return 2
+
+        def mutate(rec):
+            rec = rec or {"version": 1, "task": "", "playbook": "", "entry": "designer/index.html",
+                          "tasks": [], "sketches": []}
+            hit = next((t for t in rec.get("tasks", []) if t.get("id") == tid), None)
+            if hit is None:
+                return None
+            hit["status"] = status
+            hit["updated_at"] = C.now_ms()
+            if output is not None:
+                hit["output"] = output
+            if file_ is not None:
+                hit["file"] = file_
+            rec["updated_at"] = C.now_ms()
+            rec["_updated_task"] = dict(hit)
+            return rec
+
+        rec = _locked_json_update(path, mutate)
+        if rec is None:
+            print(C.L(f"task not found: {tid}", f"görev bulunamadı: {tid}"))
+            return 1
+        hit = rec.pop("_updated_task", {})
+        C.write_json(path, rec)
+        trace_add(None, "state_change", hit.get("role") or "team", to=status,
+                  data={"canvas_task": tid}, text=C.truncate(hit.get("title", ""), 100))
+        _out(hit, f"{tid} [{hit.get('role')}] → {status}" + (f"  {hit.get('output')}" if hit.get("output") else ""), as_json)
+        return 0
+
+    if sub == "sketch":
+        role = C.pop_opt(args, "--role", default="Arayüz Tasarımcısı") or "Arayüz Tasarımcısı"
+        note = C.pop_opt(args, "--note", default="") or ""
+        file_ = C.pop_opt(args, "--file", default="") or ""
+        if not note:
+            print(C.L("usage: minis-team canvas sketch --role R --note S [--file P]",
+                      "kullanım: minis-team canvas sketch --role R --note S [--file P]"))
+            return 2
+
+        def mutate(rec):
+            rec = rec or {"version": 1, "task": "", "playbook": "", "entry": "designer/index.html",
+                          "tasks": [], "sketches": []}
+            rec.setdefault("sketches", []).append({"role": role, "note": note, "file": file_, "ts": C.now_ms()})
+            rec["updated_at"] = C.now_ms()
+            rec["_sketch"] = rec["sketches"][-1]
+            return rec
+
+        rec = _locked_json_update(path, mutate)
+        sk = rec.pop("_sketch")
+        C.write_json(path, rec)
+        trace_add(None, "note", role, note=f"canvas sketch: {C.truncate(note, 80)}", data={"file": file_})
+        _out(sk, f"{role}: {C.truncate(note, 100)}" + (f" → {file_}" if file_ else ""), as_json)
+        return 0
+
+    # status
+    rec = load()
+    if not rec.get("task") and not rec.get("tasks"):
+        _out({"present": False, "path": str(path)}, C.L("no team canvas manifest", "ekip tuvali manifesti yok"), as_json)
+        return 0
+    groups: dict[str, list[dict]] = {}
+    for t in rec["tasks"]:
+        groups.setdefault(t.get("status", "pending"), []).append(t)
+    lines = [f"{C.L('Tuval', 'Canvas')}: {rec.get('task', '')}  ({rec.get('playbook', '?')})"]
+    for st in ("pending", "active", "review", "done"):
+        rows = groups.get(st, [])
+        if rows:
+            lines.append(f"  {st}: " + ", ".join(f"{t['id']} {t['role']}" for t in rows))
+    for sk in rec.get("sketches", [])[-3:]:
+        lines.append(f"  ✎ {sk['role']}: {C.truncate(sk['note'], 60)}")
+    _out({"present": True, "path": str(path), "manifest": rec}, "\n".join(lines), as_json)
+    return 0
+
+
+# ───────────────────────────── minis-audit: ekip oturumu denetimi ─────────────────────────────
+
+def cmd_audit_team(args: list[str]) -> int:
+    """`minis-audit team [--session S] [--replay] [--export FILE] [--json]`.
+
+    minis-audit'in ekip karşılığı: oturumun olay izini (mesaj, araç çağrısı,
+    durum değişimi, handoff, oy) ve audit günlüğündeki team/collab/chain
+    kayıtlarını tek zaman çizelgesinde birleştirir; `--replay` geri oynatır.
+    """
+    as_json = bool(C.pop_flag(args, "--json"))
+    session = C.pop_opt(args, "--session", "-s")
+    replay = C.pop_flag(args, "--replay")
+    export = C.pop_opt(args, "--export", "-o")
+    limit = C.safe_int(C.pop_opt(args, "--limit", "-n"), 200) or 200
+
+    sid, path = trace_file(session)
+    events = C.read_jsonl(path) if path.is_file() else []
+    audit_rows: list[dict] = []
+    adir = C.root() / "audit"
+    if adir.is_dir():
+        for f in sorted(adir.glob("*.log"))[-14:]:
+            if not any(f.name.startswith(p) for p in ("team-", "collab-", "chain-")):
+                continue
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                with contextlib.suppress(Exception):
+                    audit_rows.append(json.loads(line))
+    audit_rows = audit_rows[-limit:]
+    combined = [{"source": "trace", **e} for e in events[-limit:]] + \
+               [{"source": "audit", **r} for r in audit_rows]
+    result = {"session": sid, "trace_events": len(events), "audit_rows": len(audit_rows),
+              "health": health_stats(session), "timeline": combined}
+    if export:
+        Path(export).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    if replay:
+        lines = []
+        t0 = events[0]["ts"] if events else 0
+        for e in events[:limit]:
+            dt = (e.get("ts", t0) - t0) / 1000
+            detail = "".join(
+                f" {k}={e[k]}" for k in ("tool", "status", "duration_ms", "from", "to", "vote", "confidence")
+                if e.get(k) is not None
+            )
+            body = e.get("note") or e.get("text") or (
+                json.dumps(e.get("data"), ensure_ascii=False)[:100] if e.get("data") else "")
+            lines.append(f"{e.get('seq', 0):>4} +{dt:6.2f}s [{e.get('type')}] {e.get('actor')}{detail} {body}")
+        _out(result, "\n".join(lines) or C.L("(empty trace)", "(iz boş)"), as_json)
+        return 0
+    lines = [
+        f"{C.L('Ekip denetimi', 'Team audit')} — session={sid}: {len(events)} {C.L('iz olayı', 'trace events')}, "
+        f"{len(audit_rows)} {C.L('audit satırı', 'audit rows')}",
+    ]
+    for e in events[-15:]:
+        lines.append(f"  {C.iso(e.get('ts'))} [{e.get('type')}] {e.get('actor')} {C.truncate(e.get('note') or e.get('text') or '', 70)}")
+    for r in audit_rows[-10:]:
+        lines.append(f"  audit {C.iso(r.get('ts'))} [{r.get('action')}] {C.truncate(str(r.get('detail') or ''), 70)}")
+    _out(result, "\n".join(lines), as_json)
+    return 0
+
+
+# ───────────────────────────── v1 giriş noktası (ek komutlar) ─────────────────────────────
+
+def cmd_team_extras_v2(args: list[str]) -> int | None:
+    sub = args[0] if args else ""
+    if sub == "canvas":
+        as_json = bool(C.pop_flag(args, "--json"))
+        return _cmd_canvas(args, as_json)
+    return None

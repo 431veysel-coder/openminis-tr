@@ -301,6 +301,7 @@ def cmd_team(args: list[str]) -> int:
             "  minis-team rbac check|role|matrix|policy              role → tool access (org-policy + privilege)\n"
             "  minis-team trace record|list|replay|export            session event log with replay\n"
             "  minis-team health | journal                           team health metrics, activity feed\n"
+            "  minis-team canvas open|update|sketch|status        shared canvas manifest (designer ↔ developer)\n"
             "History: /var/minis/team-history.jsonl (task, suggested roles, accepted flag, id).\n",
             "minis-team — görev için rol ekibi önerir, kabul/ret geçmişi tutar\n\n"
             "  minis-team suggest \"<görev>\" [--apply] [--limit 5]\n"
@@ -313,9 +314,10 @@ def cmd_team(args: list[str]) -> int:
             "  minis-team rbac check|role|matrix|policy              rol → araç erişimi (org-policy + privilege)\n"
             "  minis-team trace record|list|replay|export            oturum olay kaydı + geri oynatma\n"
             "  minis-team health | journal                           ekip sağlığı, aktivite akışı\n"
+            "  minis-team canvas open|update|sketch|status        paylaşılan tuval manifesti (tasarımcı ↔ geliştirici)\n"
             "Geçmiş: /var/minis/team-history.jsonl (görev, önerilen roller, kabul bayrağı, id).\n"))
         return 0
-    if sub in ("playbook", "assign", "triage", "synthesize", "rbac", "trace", "health", "journal"):
+    if sub in ("playbook", "assign", "triage", "synthesize", "rbac", "trace", "health", "journal", "canvas"):
         from . import teamwork as TW
         rc = TW.cmd_team_extras(args)
         return rc if rc is not None else 2
@@ -823,6 +825,18 @@ def cmd_chain(args: list[str]) -> int:
         out = {"id": run_id, "chain": name, "topic": topic, "ts": C.now_ms(), "failed": failed, "steps": log}
         C.write_json(C.sub("chains") / "runs" / f"{run_id}.json", out)
         C.audit("chain", "run", f"{name} steps={len(log)} failed={failed}")
+        # [T-team-trace] Zincir adımları ekip oturum izine de düşer; `minis-audit team --replay`
+        # zincir geçmişini de geri oynatır.
+        try:
+            from . import teamwork as TW
+            for step in log:
+                ok_step = bool(step.get("ok"))
+                TW.trace_add(None, "state_change" if ok_step else "tool_call", step.get("role") or "chain",
+                             status="ok" if ok_step else "error", tool="minis-chain" if not ok_step else None,
+                             to="done" if ok_step else None, data={"chain": name, "run": run_id, "step": step.get("step")},
+                             text=C.truncate(str(step.get("task") or ""), 100))
+        except Exception:
+            pass
         if C.want_json():
             C.emit(out)
         elif failed:
