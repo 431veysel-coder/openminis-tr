@@ -181,6 +181,29 @@ def main() -> int:
         p, d = j("team", ["synthesize", str(res), "--out", str(out_md)])
         check("synthesize merges results and lists open items", p.returncode == 0 and out_md.is_file()
               and "Risk" in out_md.read_text(encoding="utf-8") and len(d.get("open_items", [])) == 1, p.stdout[-200:])
+
+        # 8. canvas manifest + audit team
+        env4 = dict(env3)
+        env4["MINIS_TEAM_WORKSPACE"] = str(Path(tmp) / "ws")
+
+        def j4(tool, args):
+            pr = run_tool(tool, ["--json"] + args, env4)
+            try:
+                data = json.loads(pr.stdout[pr.stdout.find("{"): pr.stdout.rfind("}") + 1])
+            except Exception:
+                data = {}
+            return pr, data
+
+        p, d = j4("team", ["canvas", "open", "--task", "mobil tasarım"])
+        check("canvas open builds manifest from playbook", p.returncode == 0 and len(d.get("tasks", [])) >= 3
+              and (Path(tmp) / "ws" / ".canvas" / "team.json").is_file(), p.stdout[-200:])
+        p, d = j4("team", ["canvas", "update", "T1", "--status", "active", "--output", "taslak"])
+        check("canvas update moves task", p.returncode == 0 and d.get("status") == "active", p.stdout[-200:])
+        p, d = j4("team", ["canvas", "sketch", "--role", "Arayüz Tasarımcısı", "--note", "kart düzeni"])
+        check("canvas sketch appends note", p.returncode == 0 and "kart" in json.dumps(d, ensure_ascii=False), p.stdout[-200:])
+        p, d = j4("audit", ["team", "--session", "behaviour-test", "--replay"])
+        check("audit team replay returns session timeline", p.returncode == 0 and d.get("trace_events", 0) >= 2
+              and all(e.get("actor") for e in d.get("timeline", []) if e.get("source") == "trace"), p.stdout[-200:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
