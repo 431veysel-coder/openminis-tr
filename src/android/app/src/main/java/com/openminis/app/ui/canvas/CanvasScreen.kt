@@ -665,6 +665,15 @@ fun CanvasScreen(
                 }
             }
         }
+
+        // [T-team-canvas] Tuvalin köşesindeki ekip görev katmanı: hangi rol hangi
+        // işte (tasarımcı taslağı ↔ geliştirici HTML'i), `.canvas/team.json`'dan okunur.
+        TeamCanvasOverlay(
+            workspaceDir = workspaceDir,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 52.dp, end = 8.dp),
+        )
     }
 
     // [T-live-canvas-v2] Uygulama Haritası (3. mod): ekran kataloğu + change-request.
