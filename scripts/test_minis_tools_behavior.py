@@ -95,6 +95,115 @@ def main() -> int:
                                capture_output=True, text=True, env=env2, timeout=60)
             out = (p.stdout or "") + (p.stderr or "")
             check(f"policy check '{cmd}' -> {expect}", expect in out, out[-200:])
+
+        # 7. teamwork: playbook / model kademesi / handoff / konsey / bellek / iz / rbac / sentez
+        env3 = dict(env)
+        env3["MINIS_ROLES_CATALOG"] = str(
+            ROOT / "src/android/app/src/main/assets/default_mount/usr/local/share/minis/roles-catalog.json")
+        env3["MINIS_CHAT_SESSION_ID"] = "behaviour-test"
+
+        def j(tool, args):
+            p = run_tool(tool, ["--json"] + args, env3)
+            try:
+                data = json.loads(p.stdout[p.stdout.find("{"): p.stdout.rfind("}") + 1])
+            except Exception:
+                data = {}
+            return p, data
+
+        p, d = j("team", ["playbook", "mobil uygulamaya bildirim ekranı ekle"])
+        roles = [m["role"] for m in d.get("members", [])]
+        check("playbook mobile-feature picks mobile team", p.returncode == 0 and d.get("playbook") == "mobile-feature", p.stdout[-200:])
+        check("playbook includes PM/designer/Android/QA",
+              any("Ürün Yöneticisi" in r for r in roles) and any("Android Mühendisi" in r for r in roles)
+              and any("Arayüz Tasarımcısı" in r for r in roles) and any("Test Mühendisi" in r for r in roles), str(roles))
+
+        p, d = j("team", ["assign", "basit bir string çevirisi yap"])
+        check("routine task → light tier", d.get("difficulty", {}).get("tier") == "light"
+              and all(a["tier"] == "light" for a in d.get("assignments", [])), p.stdout[-200:])
+        p, d = j("team", ["assign", "kritik güvenlik denetimi ve mimari refactor, tüm repo"])
+        check("complex task → strong tier", d.get("difficulty", {}).get("tier") == "strong", p.stdout[-200:])
+
+        p, d = j("team", ["triage", "konsey kararı: yatırım stratejisi değerlendirmesi"])
+        check("triage route to council playbook", d.get("intent", {}).get("playbook") == "council-decision"
+              and d.get("needs_council") is True and d.get("needs_synthesis") is True, p.stdout[-200:])
+
+        p, d = j("collab", ["handoff", "new", "--from", "Ürün Yöneticisi", "--to", "Android Mühendisi",
+                            "--task", "Bildirim ekranı", "--context", "akış onaylandı",
+                            "--expected", "ekran + test", "--accept", "açılıyor"])
+        hid = d.get("id", "")
+        check("handoff new records protocol fields", p.returncode == 0 and bool(hid) and
+              bool(d.get("protocol_version")) and d.get("context") == "akış onaylandı" and not d.get("incomplete_fields"),
+              p.stdout[-200:])
+        p, d = j("collab", ["handoff", "accept", hid])
+        check("handoff accept → accepted", d.get("status") == "accepted", p.stdout[-200:])
+        p, d = j("collab", ["handoff", "done", hid, "--result", "tamam"])
+        check("handoff done → done", d.get("status") == "done", p.stdout[-200:])
+
+        p, d = j("collab", ["council", "open", "--topic", "karar", "--members", "A,B,C", "--rule", "majority"])
+        cid = d.get("id", "")
+        for role, vote in (("A", "yes"), ("B", "yes"), ("C", "no")):
+            run_tool("collab", ["--json", "council", "vote", cid, "--role", role, "--vote", vote,
+                                "--rationale", "gerekçe", "--confidence", "4"], env3)
+        p, d = j("collab", ["council", "close", cid])
+        check("council majority decision accepted", d.get("decision") == "accepted" and
+              d.get("tally", {}).get("counts", {}).get("yes") == 2, p.stdout[-200:])
+        check("council keeps dissenting rationale", len(d.get("tally", {}).get("objections", [])) == 1, str(d.get("tally")))
+
+        p, d = j("collab", ["memory", "set", "pref:lang", "Türkçe", "--kind", "preference"])
+        check("memory set/get", p.returncode == 0 and j("collab", ["memory", "get", "pref:lang"])[1].get("value") == "Türkçe", p.stdout[-200:])
+        p = run_tool("collab", ["memory", "set", "leak", "api_key=sk-abcdefghijklmnopqrstuvwx"], env3)
+        check("memory refuses secret values", p.returncode == 3, p.stdout[-200:])
+        p, d = j("collab", ["memory", "set", "key:OPENAI", "invalid", "--kind", "credential-status"])
+        check("credential-status stores status only", p.returncode == 0 and d.get("kind") == "credential-status", p.stdout[-200:])
+
+        run_tool("team", ["trace", "record", "--type", "tool_call", "--actor", "Android Mühendisi",
+                          "--tool", "shell_execute", "--status", "error", "--duration", "500"], env3)
+        run_tool("team", ["trace", "record", "--type", "state_change", "--actor", "Android Mühendisi",
+                          "--to", "done"], env3)
+        p, d = j("team", ["trace", "replay"])
+        check("trace replay returns ordered events", p.returncode == 0 and len(d.get("events", [])) >= 2
+              and [e["seq"] for e in d["events"]] == sorted(e["seq"] for e in d["events"]), p.stdout[-200:])
+        p, d = j("team", ["health"])
+        tool_row = next((t for t in d.get("tools", []) if t["tool"] == "shell_execute"), {})
+        check("health counts tool errors", tool_row.get("errors") == 1 and tool_row.get("error_rate") == 1.0, str(tool_row))
+
+        p, d = j("team", ["rbac", "check", "Sekreter Asistan", "shell_execute"])
+        check("rbac denies shell for T_WRITER role", d.get("verdict") == "deny" and p.returncode == 3, p.stdout[-200:])
+        p, d = j("team", ["rbac", "check", "Android Mühendisi", "shell_execute"])
+        check("rbac allows shell for T_BUILDER role", d.get("verdict") == "allow" and p.returncode == 0, p.stdout[-200:])
+
+        res = Path(tmp) / "results.json"
+        res.write_text(json.dumps([
+            {"role": "Stratejist", "status": "ok", "output": "Plan A"},
+            {"role": "Risk", "status": "failed", "reason": "veri yok"},
+        ]), encoding="utf-8")
+        out_md = Path(tmp) / "synth.md"
+        p, d = j("team", ["synthesize", str(res), "--out", str(out_md)])
+        check("synthesize merges results and lists open items", p.returncode == 0 and out_md.is_file()
+              and "Risk" in out_md.read_text(encoding="utf-8") and len(d.get("open_items", [])) == 1, p.stdout[-200:])
+
+        # 8. canvas manifest + audit team
+        env4 = dict(env3)
+        env4["MINIS_TEAM_WORKSPACE"] = str(Path(tmp) / "ws")
+
+        def j4(tool, args):
+            pr = run_tool(tool, ["--json"] + args, env4)
+            try:
+                data = json.loads(pr.stdout[pr.stdout.find("{"): pr.stdout.rfind("}") + 1])
+            except Exception:
+                data = {}
+            return pr, data
+
+        p, d = j4("team", ["canvas", "open", "--task", "mobil tasarım"])
+        check("canvas open builds manifest from playbook", p.returncode == 0 and len(d.get("tasks", [])) >= 3
+              and (Path(tmp) / "ws" / ".canvas" / "team.json").is_file(), p.stdout[-200:])
+        p, d = j4("team", ["canvas", "update", "T1", "--status", "active", "--output", "taslak"])
+        check("canvas update moves task", p.returncode == 0 and d.get("status") == "active", p.stdout[-200:])
+        p, d = j4("team", ["canvas", "sketch", "--role", "Arayüz Tasarımcısı", "--note", "kart düzeni"])
+        check("canvas sketch appends note", p.returncode == 0 and "kart" in json.dumps(d, ensure_ascii=False), p.stdout[-200:])
+        p, d = j4("audit", ["team", "--session", "behaviour-test", "--replay"])
+        check("audit team replay returns session timeline", p.returncode == 0 and d.get("trace_events", 0) >= 2
+              and all(e.get("actor") for e in d.get("timeline", []) if e.get("source") == "trace"), p.stdout[-200:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

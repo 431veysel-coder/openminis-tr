@@ -183,15 +183,20 @@ def cmd_audit_panel(args: list[str]) -> int:
             "  minis-audit show [--kind root|snapshot|...] [--tool T] [--result ok|fail|danger] [--since YYYY-MM-DD]\n"
             "  minis-audit export [--format csv|json] [--out FILE]\n"
             "  minis-audit timeline [--kind KIND]\n"
+            "  minis-audit team [--session S] [--replay] [--export FILE]   team session audit + replay\n"
             "Colours: green normal, yellow attention (off-hours/failure), red suspicious pattern.\n"
             "Actions recorded by minis-root, minis-enclave, minis-snapshot, minis-health, ... all land here.\n",
             "minis-audit — /var/minis/audit/*.log (JSONL) üzerinde root denetim panosu\n\n"
             "  minis-audit show [--kind root|snapshot|...] [--tool T] [--result ok|fail|danger] [--since YYYY-MM-DD]\n"
             "  minis-audit export [--format csv|json] [--out DOSYA]\n"
             "  minis-audit timeline [--kind KIND]\n"
+            "  minis-audit team [--session S] [--replay] [--export DOSYA]   ekip oturumu denetimi + geri oynatma\n"
             "Renkler: yeşil normal, sarı dikkat (mesai dışı/hata), kırmızı şüpheli desen.\n"
             "minis-root, minis-enclave, minis-snapshot, minis-health ... tüm eylemleri buraya düşer.\n"))
         return 0
+    if sub == "team":
+        from . import teamwork as TW
+        return TW.cmd_audit_team(args[1:])
     if sub == "timeline":
         kind = C.pop_opt(args, "--kind", default="root") or "root"
         rows = _audit_rows(kind)

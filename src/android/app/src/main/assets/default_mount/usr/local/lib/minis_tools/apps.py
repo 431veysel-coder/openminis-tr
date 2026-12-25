@@ -267,11 +267,16 @@ def cmd_role_league(args: list[str]) -> int:
         print(C.L(
             "minis-role-league — role leaderboard from team decisions, collab runs and acceptance history\n\n"
             "  minis-role-league [--limit 15] [--json] [--week]\n"
+            "  minis-role-league --health [--session S]   role/tool health metrics from team traces\n"
             "Score = accepted*3 + collab appearances + suggestions*0.5 − rejections*2.\n",
             "minis-role-league — ekip kararları, collab çalıştırmaları ve kabul geçmişinden rol liderlik tablosu\n\n"
             "  minis-role-league [--limit 15] [--json] [--week]\n"
+            "  minis-role-league --health [--session S]   ekip izlerinden rol/araç sağlık metrikleri\n"
             "Puan = kabul*3 + collab görünümü + öneri*0.5 − ret*2.\n"))
         return 0
+    if C.pop_flag(args, "--health"):
+        from . import teamwork as TW
+        return TW.cmd_league_health(args)
     limit = C.safe_int(C.pop_opt(args, "--limit", "-n"), 15) or 15
     week = C.pop_flag(args, "--week")
     since = time.time() - 7 * 86400 if week else 0

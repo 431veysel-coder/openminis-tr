@@ -115,6 +115,7 @@ object SupervisorSessionRunner {
         try {
             var prompt = SupervisorPrompts.firstTurn(
                 objective, contextDigest, inbox.drain(), recovery,
+                routeHint = SupervisorTriage.route(objective).hint(),
             )
             while (true) {
                 val text = supervisorTurn(prompt) ?: return terminal(

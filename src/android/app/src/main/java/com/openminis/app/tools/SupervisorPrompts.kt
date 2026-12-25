@@ -45,9 +45,11 @@ object SupervisorPrompts {
         contextDigest: String,
         inbox: List<String>,
         recovery: String?,
+        routeHint: String? = null,
     ): String {
         val recoverySection = recovery?.let { "\n\n$it" } ?: ""
         val inboxSection = if (inbox.isEmpty()) "" else "\n\n用户插话（按顺序）：\n" + inbox.joinToString("\n") { "- $it" }
+        val routeSection = routeHint?.takeIf { it.isNotBlank() }?.let { "\n\n$it" } ?: ""
         return buildString {
             append("目标：")
             append(objective.trim())
@@ -55,6 +57,7 @@ object SupervisorPrompts {
                 append("\n\n会话上下文（最近对话摘要）：\n")
                 append(contextDigest.trim())
             }
+            append(routeSection)
             append(recoverySection)
             append(inboxSection)
             append(

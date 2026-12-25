@@ -294,13 +294,33 @@ def cmd_team(args: list[str]) -> int:
             "  minis-team suggest \"<task>\" [--apply] [--limit 5]\n"
             "  minis-team accept <id> | reject <id>      (record your decision; boosts accepted roles)\n"
             "  minis-team history [--limit 20] | stats\n"
+            "  minis-team playbook \"<task>\" [--list] [--difficulty N]   dynamic team from a playbook\n"
+            "  minis-team assign \"<task>\" | --show | --tier light model=...   difficulty → model tier\n"
+            "  minis-team triage \"<task>\"                              route a request to team/roles\n"
+            "  minis-team synthesize <results.json>... [--title T] [--out FILE]   merge sub-agent results\n"
+            "  minis-team rbac check|role|matrix|policy              role → tool access (org-policy + privilege)\n"
+            "  minis-team trace record|list|replay|export            session event log with replay\n"
+            "  minis-team health | journal                           team health metrics, activity feed\n"
+            "  minis-team canvas open|update|sketch|status        shared canvas manifest (designer ↔ developer)\n"
             "History: /var/minis/team-history.jsonl (task, suggested roles, accepted flag, id).\n",
             "minis-team — görev için rol ekibi önerir, kabul/ret geçmişi tutar\n\n"
             "  minis-team suggest \"<görev>\" [--apply] [--limit 5]\n"
             "  minis-team accept <id> | reject <id>      (kararınızı kaydeder; kabul edilen rolleri güçlendirir)\n"
             "  minis-team history [--limit 20] | stats\n"
+            "  minis-team playbook \"<görev>\" [--list] [--difficulty N]   playbook'tan dinamik ekip\n"
+            "  minis-team assign \"<görev>\" | --show | --tier light model=...   zorluk → model kademesi\n"
+            "  minis-team triage \"<görev>\"                              talebi ekibe/role yönlendir\n"
+            "  minis-team synthesize <sonuclar.json>... [--title T] [--out FILE]   alt sonuçları birleştir\n"
+            "  minis-team rbac check|role|matrix|policy              rol → araç erişimi (org-policy + privilege)\n"
+            "  minis-team trace record|list|replay|export            oturum olay kaydı + geri oynatma\n"
+            "  minis-team health | journal                           ekip sağlığı, aktivite akışı\n"
+            "  minis-team canvas open|update|sketch|status        paylaşılan tuval manifesti (tasarımcı ↔ geliştirici)\n"
             "Geçmiş: /var/minis/team-history.jsonl (görev, önerilen roller, kabul bayrağı, id).\n"))
         return 0
+    if sub in ("playbook", "assign", "triage", "synthesize", "rbac", "trace", "health", "journal", "canvas"):
+        from . import teamwork as TW
+        rc = TW.cmd_team_extras(args)
+        return rc if rc is not None else 2
     if sub == "suggest":
         apply_ = C.pop_flag(args, "--apply")
         limit = C.safe_int(C.pop_opt(args, "--limit", "-n"), 5) or 5
@@ -615,6 +635,10 @@ def cmd_collab(args: list[str]) -> int:
             "minis-collab — two agents + a judge: debate/vote, then a synthesis report\n\n"
             "  minis-collab run --roles \"A,B\" --topic \"<topic>\" [--judge J] [--mode discuss|vote] [--rounds 1]\n"
             "  minis-collab list\n"
+            "  minis-collab handoff new|list|show|accept|reject|done   standard task handoff protocol\n"
+            "  minis-collab council open|vote|close|show|list         voting + rationale + consensus\n"
+            "  minis-collab memory set|get|list|forget|path          shared team memory\n"
+            "  minis-collab journal [--session S] [--limit N]        activity feed (handoff/vote/state)\n"
             "Roles come from the bundled catalog (minis-role-market list). Each agent answers from its role prompt;\n"
             "the judge compares and writes the synthesis. Runs are stored under /var/minis/collab/runs/<id>.json\n"
             "and logged to /var/minis/collab/runs.jsonl (feeds `minis-role stats`).\n"
@@ -622,11 +646,19 @@ def cmd_collab(args: list[str]) -> int:
             "minis-collab — iki ajan + hakem: tartışma/oylama ve sentez raporu\n\n"
             "  minis-collab run --roles \"A,B\" --topic \"<konu>\" [--judge J] [--mode discuss|vote] [--rounds 1]\n"
             "  minis-collab list\n"
+            "  minis-collab handoff new|list|show|accept|reject|done   standart görev devri protokolü\n"
+            "  minis-collab council open|vote|close|show|list         oylama + gerekçe + uzlaşma\n"
+            "  minis-collab memory set|get|list|forget|path          paylaşılan ekip belleği\n"
+            "  minis-collab journal [--session S] [--limit N]        aktivite akışı (handoff/oy/durum)\n"
             "Roller yerleşik katalogdan gelir (minis-role-market list). Her ajan rol prompt'uyla yanıtlar;\n"
             "hakem karşılaştırır ve sentezi yazar. Çalıştırmalar /var/minis/collab/runs/<id>.json altında saklanır ve\n"
             "/var/minis/collab/runs.jsonl'a yazılır (`minis-role stats` beslenir).\n"
             "Model yoksa çalıştırma planı kaydeder ve 2 ile çıkar (çevrimdışı mod).\n"))
         return 0
+    if sub in ("handoff", "council", "memory", "journal", "trace"):
+        from . import teamwork as TW
+        rc = TW.cmd_collab_extras(args)
+        return rc if rc is not None else 2
     if sub == "list":
         d = C.sub("collab") / "runs"
         rows = []
@@ -793,6 +825,18 @@ def cmd_chain(args: list[str]) -> int:
         out = {"id": run_id, "chain": name, "topic": topic, "ts": C.now_ms(), "failed": failed, "steps": log}
         C.write_json(C.sub("chains") / "runs" / f"{run_id}.json", out)
         C.audit("chain", "run", f"{name} steps={len(log)} failed={failed}")
+        # [T-team-trace] Zincir adımları ekip oturum izine de düşer; `minis-audit team --replay`
+        # zincir geçmişini de geri oynatır.
+        try:
+            from . import teamwork as TW
+            for step in log:
+                ok_step = bool(step.get("ok"))
+                TW.trace_add(None, "state_change" if ok_step else "tool_call", step.get("role") or "chain",
+                             status="ok" if ok_step else "error", tool="minis-chain" if not ok_step else None,
+                             to="done" if ok_step else None, data={"chain": name, "run": run_id, "step": step.get("step")},
+                             text=C.truncate(str(step.get("task") or ""), 100))
+        except Exception:
+            pass
         if C.want_json():
             C.emit(out)
         elif failed:
