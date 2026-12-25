@@ -433,12 +433,35 @@ def trace_file(session: str | None = None) -> tuple[str, Path]:
     return sid, d / "events.jsonl"
 
 
+def journal_mirror() -> Path:
+    """Panelin okuyabildigi gunluk aynasi: <kok>/workspace/.team/journal.jsonl.
+
+    Oturum izi /var/minis/teamwork/sessions/<id>/ altinda (uygulamanin host
+    eslemesi disinda) durur; panel gunluk akisini gorebilsin diye her olayin
+    kisa bir kopyasi oturum calisma alanina da yazilir.
+    """
+    ws = os.environ.get("MINIS_TEAM_WORKSPACE")
+    base = Path(ws) if ws else (C.root() / "workspace")
+    return base / ".team" / "journal.jsonl"
+
+
 def trace_add(session: str | None, etype: str, actor: str, **fields) -> dict:
     sid, path = trace_file(session)
     prev = C.read_jsonl(path) if path.is_file() else []
     ev = {"seq": len(prev) + 1, "ts": C.now_ms(), "type": etype, "actor": actor or "system"}
     ev.update({k: v for k, v in fields.items() if v is not None})
     C.append_jsonl(path, ev)
+    # [T-team-journal-mirror] Panel akisi icin kisa kopya (en fazla 300 satir).
+    try:
+        mirror = journal_mirror()
+        mirror.parent.mkdir(parents=True, exist_ok=True)
+        compact = {k: ev[k] for k in ("seq", "ts", "type", "actor", "tool", "status", "to", "from", "vote", "note", "text") if k in ev}
+        C.append_jsonl(mirror, compact)
+        lines = mirror.read_text(encoding="utf-8", errors="replace").splitlines()
+        if len(lines) > 300:
+            mirror.write_text("\n".join(lines[-300:]) + "\n", encoding="utf-8")
+    except Exception:
+        pass
     return ev
 
 
@@ -668,19 +691,69 @@ def _cmd_assign(args: list[str], as_json: bool) -> int:
     return 0
 
 
+def _triage_llm_playbook(task: str) -> dict | None:
+    """Opsiyonel LLM sınıflandırıcı: `minis-model-use` üzerinden playbook seçtirir.
+
+    Model yoksa / cevap ayrıştırılamazsa None döner — çağıran sezgisel sonuca düşer.
+    Yalnız PLAYBOOKS kimliklerinden biri kabul edilir; uydurma kimlik yok sayılır.
+    """
+    ids = [p["id"] for p in PLAYBOOKS]
+    lines = [f"- {p['id']}: {p['title']} ({', '.join(p['keywords'][:6]) or 'generic'})" for p in PLAYBOOKS]
+    prompt = ("Aşağıdaki kullanıcı görevini en iyi karşılayan playbook kimliğini seç.\n"
+              "Yalnız tek satır döndür: PLAYBOOK=<id>\n\n" + "\n".join(lines) +
+              f"\n\nGörev: {task}")
+    try:
+        from . import roles as R  # tembel içe alma (döngüyü önler)
+        ok, text = R._llm(prompt, system="Sen bir triyaj sınıflandırıcısısın; yalnız geçerli playbook kimliği seçersin.", max_tokens=40)
+    except Exception:
+        return None
+    if not ok or not text:
+        return None
+    m = re.search(r"PLAYBOOK\s*=\s*([a-z0-9-]+)", text, re.IGNORECASE)
+    if m:
+        chosen = m.group(1) if m.group(1) in ids else None
+    else:
+        chosen = next((pid for pid in ids if pid in text), None)
+    if not chosen:
+        return None
+    return {"playbook": chosen, "raw": C.truncate(text, 120)}
+
+
 def _cmd_triage(args: list[str], as_json: bool) -> int:
+    use_llm = C.pop_flag(args, "--llm")
     rest = [a for a in args[1:] if not a.startswith("--")]
     task = " ".join(rest).strip()
     if not task:
-        print(C.L('usage: minis-team triage "<task>"', 'kullanım: minis-team triage "<görev>"'))
+        print(C.L('usage: minis-team triage "<task>" [--llm]', 'kullanım: minis-team triage "<görev>" [--llm]'))
         return 2
     plan = build_plan(task)
+    llm_pick = _triage_llm_playbook(task) if use_llm else None
+    if llm_pick and llm_pick["playbook"] != plan["playbook"]:
+        chosen = next(p for p in PLAYBOOKS if p["id"] == llm_pick["playbook"])
+        plan = build_plan(task, difficulty_override=None)
+        plan["playbook"] = chosen["id"]
+        plan["title"] = chosen["title"]
+        plan["voting"] = bool(chosen.get("voting"))
+        plan["members"] = [
+            {"role": rn, "known": _role(rn) is not None, "toolset": (_role(rn) or {}).get("tools") or "T_READONLY",
+             "tools": tools_for(rn), "model_tier": role_tier(rn, plan["difficulty"]["tier"], voting=plan["voting"]),
+             "model": tier_cfg(role_tier(rn, plan["difficulty"]["tier"], voting=plan["voting"])),
+             "reason": (_role(rn) or {}).get("description", "")}
+            for rn in chosen["roles"]
+        ]
+        plan["phases"] = [{"name": ph["name"], "roles": ph["roles"], "output": ph["output"],
+                            "model_tier": role_tier(ph["roles"][0], plan["difficulty"]["tier"], voting=plan["voting"]) if ph["roles"] else plan["difficulty"]["tier"]}
+                           for ph in chosen["phases"]]
+        plan["captain"] = plan["members"][0]["role"] if plan["members"] else None
+        plan["acceptance"] = chosen.get("acceptance", [])
     t = task.casefold()
-    needs_council = any(w in t for w in ("konsey", "karar", "strateji", "yatırım", "hukuk", "etik", "council"))
-    needs_debate = any(w in t for w in ("tartış", "münazara", "karşı görüş", "lehte", "aleyhte", "debate"))
+    needs_council = any(w in t for w in ("konsey", "karar", "strateji", "yatırım", "hukuk", "etik", "council")) or plan["playbook"] == "council-decision"
+    needs_debate = any(w in t for w in ("tartış", "münazara", "karşı görüş", "lehte", "aleyhte", "debate")) or plan["playbook"] == "debate-topic"
     result = {
         "task": task,
-        "intent": {"playbook": plan["playbook"], "title": plan["title"], "match": plan["match"]},
+        "intent": {"playbook": plan["playbook"], "title": plan["title"], "match": plan["match"],
+                   "classifier": "llm" if use_llm else "heuristic",
+                   "llm": llm_pick},
         "difficulty": plan["difficulty"],
         "team": [m["role"] for m in plan["members"]],
         "captain": plan["captain"],
@@ -1492,13 +1565,13 @@ def _cmd_canvas(args: list[str], as_json: bool) -> int:
             "minis-team canvas — shared canvas manifest for a team (designer sketch ↔ developer HTML)\n\n"
             "  minis-team canvas open --task \"...\" [--entry designer/index.html]\n"
             "  minis-team canvas update <taskId> --status pending|active|review|done [--output \"...\"] [--file PATH]\n"
-            "  minis-team canvas sketch --role Arayüz Tasarımcısı --note \"...\" [--file designer/sketch.html]\n"
+            "  minis-team canvas sketch --role Arayüz Tasarımcısı --note \"...\" [--file designer/sketch.html]  (also opens a developer HTML task)\n"
             "  minis-team canvas status [--json]\n"
             "Manifest: <workspace>/.canvas/team.json (the app's canvas overlay reads the same file).\n",
             "minis-team canvas — ekip için paylaşılan tuval manifesti (tasarımcı taslağı ↔ geliştirici HTML)\n\n"
             "  minis-team canvas open --task \"...\" [--entry designer/index.html]\n"
             "  minis-team canvas update <görevId> --status pending|active|review|done [--output \"...\"] [--file YOL]\n"
-            "  minis-team canvas sketch --role Arayüz Tasarımcısı --note \"...\" [--file designer/sketch.html]\n"
+            "  minis-team canvas sketch --role Arayüz Tasarımcısı --note \"...\" [--file designer/sketch.html]  (also opens a developer HTML task)\n"
             "  minis-team canvas status [--json]\n"
             "Manifest: <çalışma alanı>/.canvas/team.json (uygulamanın tuval katmanı aynı dosyayı okur).\n"))
         return 0
@@ -1591,16 +1664,36 @@ def _cmd_canvas(args: list[str], as_json: bool) -> int:
         def mutate(rec):
             rec = rec or {"version": 1, "task": "", "playbook": "", "entry": "designer/index.html",
                           "tasks": [], "sketches": []}
-            rec.setdefault("sketches", []).append({"role": role, "note": note, "file": file_, "ts": C.now_ms()})
-            rec["updated_at"] = C.now_ms()
+            ts = C.now_ms()
+            rec.setdefault("sketches", []).append({"role": role, "note": note, "file": file_, "ts": ts})
+            # [T-canvas-sketch-handoff] Tasarımcı taslağı çizince geliştiriciye aynı tuvalde
+            # HTML güncelleme görevi açılır; ilk taslakta görev açılır, sonrakiler output'u günceller.
+            dev = next((t for t in rec.setdefault("tasks", []) if t.get("stage") == "developer" and t.get("source") == "sketch"), None)
+            if dev is None:
+                dev = {"id": f"S{len(rec['tasks']) + 1}", "title": f"HTML güncelle: {C.truncate(note, 60)}",
+                       "role": "Android Mühendisi", "stage": "developer", "status": "active",
+                       "output": f"Taslak: {note}", "file": rec.get("entry") or "designer/index.html",
+                       "source": "sketch", "created_at": ts}
+                rec["tasks"].append(dev)
+            else:
+                dev["status"] = "active"
+                dev["output"] = f"Taslak: {note}"
+                dev["title"] = f"HTML güncelle: {C.truncate(note, 60)}"
+                dev["updated_at"] = ts
+            rec["updated_at"] = ts
             rec["_sketch"] = rec["sketches"][-1]
+            rec["_dev_task"] = dict(dev)
             return rec
 
         rec = _locked_json_update(path, mutate)
         sk = rec.pop("_sketch")
+        dev_task = rec.pop("_dev_task")
         C.write_json(path, rec)
-        trace_add(None, "note", role, note=f"canvas sketch: {C.truncate(note, 80)}", data={"file": file_})
-        _out(sk, f"{role}: {C.truncate(note, 100)}" + (f" → {file_}" if file_ else ""), as_json)
+        trace_add(None, "handoff", role, **{"from": role, "to": dev_task.get("role"),
+                  "note": f"canvas sketch -> {dev_task.get('id')}: {C.truncate(note, 80)}",
+                  "data": {"file": file_ or rec.get("entry", ""), "task": dev_task.get("id")}})
+        _out({"sketch": sk, "handoff_task": dev_task},
+             f"{role}: {C.truncate(note, 100)} -> {dev_task.get('role')} [{dev_task.get('id')}] {C.L('task opened', 'görevi açıldı')}", as_json)
         return 0
 
     # status

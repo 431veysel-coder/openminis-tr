@@ -201,6 +201,13 @@ def main() -> int:
         check("canvas update moves task", p.returncode == 0 and d.get("status") == "active", p.stdout[-200:])
         p, d = j4("team", ["canvas", "sketch", "--role", "Arayüz Tasarımcısı", "--note", "kart düzeni"])
         check("canvas sketch appends note", p.returncode == 0 and "kart" in json.dumps(d, ensure_ascii=False), p.stdout[-200:])
+        handoff_task = d.get("handoff_task") or {}
+        check("canvas sketch hands a developer HTML task", handoff_task.get("stage") == "developer"
+              and handoff_task.get("status") == "active" and handoff_task.get("role") == "Android Mühendisi",
+              json.dumps(handoff_task, ensure_ascii=False))
+        mirror = Path(tmp) / "ws" / ".team" / "journal.jsonl"
+        check("team journal mirror written to workspace", mirror.is_file() and "handoff" in mirror.read_text(encoding="utf-8"),
+              p.stdout[-200:])
         p, d = j4("audit", ["team", "--session", "behaviour-test", "--replay"])
         check("audit team replay returns session timeline", p.returncode == 0 and d.get("trace_events", 0) >= 2
               and all(e.get("actor") for e in d.get("timeline", []) if e.get("source") == "trace"), p.stdout[-200:])

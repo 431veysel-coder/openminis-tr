@@ -173,10 +173,13 @@ fun CanvasScreen(
 
     val gate = remember { CanvasRefreshGate() }
     var reloadKey by remember { mutableIntStateOf(0) }
+    // [T-team-canvas] Ekip manifesti değişince köşe katmanı beklemeden yenilenir.
+    var teamCanvasKey by remember { mutableIntStateOf(0) }
     LaunchedEffect(sessionId) {
         runCatching { FileChangeHub.watch(sessionId, context) }
         val projectRoot = CanvasPathGuard.projectRootOf(controller.entryRelative) ?: "designer"
         FileChangeHub.eventsFor(sessionId).collect { ev ->
+            if (ev.guestPath.endsWith("/" + TeamCanvasStore.PATH)) teamCanvasKey++
             if (CanvasPathGuard.affectsProject(ev.guestPath, projectRoot)) {
                 if (gate.onEvent(System.currentTimeMillis())) reloadKey++
             }
@@ -664,14 +667,8 @@ fun CanvasScreen(
             }
         }
 
-        // [T-team-canvas] Tuvalin köşesindeki ekip görev katmanı: hangi rol hangi
-        // işte (tasarımcı taslağı ↔ geliştirici HTML'i), `.canvas/team.json`'dan okunur.
-        TeamCanvasOverlay(
-            workspaceDir = workspaceDir,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 52.dp, end = 8.dp),
-        )
+        // [T-team-canvas] Köşe katmanı: hangi rol hangi işte (.canvas/team.json).
+        TeamCanvasOverlay(workspaceDir, teamCanvasKey, Modifier.align(Alignment.TopEnd).padding(top = 52.dp, end = 8.dp))
     }
 
     // [T-live-canvas-v2] Uygulama Haritası (3. mod): ekran kataloğu + change-request.
