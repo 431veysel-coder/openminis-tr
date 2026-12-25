@@ -26,8 +26,9 @@ object GitCliCmd {
         return "$g rev-parse --is-inside-work-tree 2>/dev/null && " +
             "$g rev-parse --show-toplevel && " +
             "$g branch --show-current; " +
-            "printf 'cfg\\t%s\\t%s\\n' \"\$(" + g + " config user.name 2>/dev/null)\" " +
-            "\"\$(" + g + " config user.email 2>/dev/null)\""
+            "printf 'cfg\\t%s\\t%s\\t%s\\n' \"\$(" + g + " config user.name 2>/dev/null)\" " +
+            "\"\$(" + g + " config user.email 2>/dev/null)\" " +
+            "\"\$(" + g + " symbolic-ref -q HEAD >/dev/null 2>&1 && echo sym || echo detached)\""
     }
 
     /**
@@ -133,6 +134,18 @@ object GitCliCmd {
     fun graphLogCmd(offset: Int, limit: Int, root: String? = null) =
         "${gitPrefix(root)} -c core.quotepath=false log HEAD --branches --tags --remotes " +
             "--date-order --topo-order --skip $offset --max-count $limit " +
+            "--date=unix --pretty=format:%H%x1f%P%x1f%h%x1f%an%x1f%ad%x1f%s%x1f%D"
+
+    /**
+     * Free-text history search: `git log --grep` over the same ref set as
+     * [graphLogCmd], fixed-string + case-insensitive so user typing needs no
+     * regex escaping. Same record shape, so [GitCli.parseGraphLogWithRefs]
+     * is shared.
+     */
+    fun searchLogCmd(query: String, offset: Int, limit: Int, root: String? = null) =
+        "${gitPrefix(root)} -c core.quotepath=false log HEAD --branches --tags --remotes " +
+            "--date-order --topo-order --skip $offset --max-count $limit " +
+            "--regexp-ignore-case --fixed-strings --grep=${shellQuote(query)} " +
             "--date=unix --pretty=format:%H%x1f%P%x1f%h%x1f%an%x1f%ad%x1f%s%x1f%D"
 
     /**

@@ -207,6 +207,80 @@ object GitHostRepoGraph {
     }
 
     /**
+     * Free-text history search (subject / author, case-insensitive) over the
+     * same multi-ref walk as [logPage]. The walk inspects at most
+     * [SEARCH_INSPECT_CAP] commits so a query with few hits cannot page a
+     * 100k-commit history on the caller's IO thread; matches come newest
+     * first, `offset`..`offset+limit`.
+     */
+    fun search(dir: java.io.File, query: String, offset: Int = 0, limit: Int = 50): List<GitCli.GitCommit> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val git = GitHostRepo.openForGraph(dir) ?: return emptyList()
+        git.use { g ->
+            val repo = g.repository
+            val decorations = decorationMap(repo)
+            val walk = RevWalk(repo)
+            walk.isRetainBody = false
+            walk.sort(RevSort.TOPO)
+            walk.sort(RevSort.COMMIT_TIME_DESC, true)
+            try {
+                runCatching {
+                    repo.resolve(Constants.HEAD)?.let { walk.markStart(walk.parseCommit(it)) }
+                }
+                for (ref in repo.refDatabase.getRefs()) {
+                    val name = ref.name
+                    val anchorable = name.startsWith("refs/heads/") ||
+                        name.startsWith("refs/remotes/") ||
+                        name.startsWith("refs/tags/")
+                    if (!anchorable) continue
+                    val id = ref.objectId ?: continue
+                    if (id == org.eclipse.jgit.lib.ObjectId.zeroId()) continue
+                    runCatching {
+                        val peeled = runCatching { repo.refDatabase.peel(ref) }.getOrNull() ?: ref
+                        val target = peeled.peeledObjectId ?: peeled.objectId ?: return@runCatching
+                        walk.markStart(walk.parseCommit(target))
+                    }
+                }
+                val out = ArrayList<GitCli.GitCommit>(limit)
+                var matched = 0
+                var inspected = 0
+                for (rev in walk) {
+                    if (inspected >= SEARCH_INSPECT_CAP) break
+                    inspected++
+                    walk.parseBody(rev)
+                    val hit = rev.shortMessage.contains(q, ignoreCase = true) ||
+                        rev.authorIdent.name.contains(q, ignoreCase = true)
+                    if (!hit) continue
+                    if (matched < offset) {
+                        matched++
+                        continue
+                    }
+                    if (out.size >= limit) break
+                    matched++
+                    out += GitCli.GitCommit(
+                        hash = rev.name,
+                        shortHash = rev.abbreviate(8).name(),
+                        author = rev.authorIdent.name,
+                        epochSeconds = rev.commitTime.toLong(),
+                        subject = rev.shortMessage,
+                        parents = rev.parents.map { it.name },
+                        refs = decorations[rev.name].orEmpty(),
+                    )
+                }
+                return out
+            } catch (_: Exception) {
+                return emptyList()
+            } finally {
+                walk.dispose()
+            }
+        }
+    }
+
+    /** Commits inspected at most per search before giving up (hungry-query guard). */
+    private const val SEARCH_INSPECT_CAP = 5_000
+
+    /**
      * Check out a branch with ZCode's `switchBranch` pre-validation:
      * refuse while a merge/rebase/cherry-pick is in progress
      * ([Repository.state] covers what git refuses the same way) and refuse

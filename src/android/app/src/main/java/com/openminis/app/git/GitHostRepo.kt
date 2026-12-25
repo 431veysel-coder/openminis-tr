@@ -117,6 +117,10 @@ object GitHostRepo {
                 userName = userName,
                 userEmail = userEmail,
                 shallow = shallow,
+                detached = branch.isBlank() && runCatching {
+                    repo.resolve(org.eclipse.jgit.lib.Constants.HEAD) != null &&
+                        repo.exactRef(org.eclipse.jgit.lib.Constants.HEAD)?.target?.name == null
+                }.getOrDefault(false),
             )
         }
     }
@@ -146,15 +150,33 @@ object GitHostRepo {
                 return GitCli.GitStatus(error = (e.message ?: "status failed").take(500))
             }
             val entries = ArrayList<GitCli.GitFileEntry>()
+            // JGit's Status API has no rename rows: a staged rename lands in
+            // added (new path) + removed (old path). Resolve those against a
+            // rename-aware HEAD-vs-index scan so the Changes tab shows the
+            // same `R old -> new` row the sandbox porcelain prints.
+            val stagedRenames = runCatching { GitHostRepoDiff.stagedRenames(repo) }
+                .onFailure { Log.w(TAG, "staged rename scan failed: ${it.javaClass.simpleName}: ${it.message}") }
+                .getOrDefault(emptyMap())
+            val renameSources = stagedRenames.values.toHashSet()
             // Direct set mapping mirrors porcelain XY columns exactly:
             // staged = added/changed/removed, unstaged = modified/missing,
             // conflicts emit both rows ("UU" -> two 'U' entries), untracked '?'.
             // Overlaps are meaningful: an AM/MM file sits in both sets and
             // must produce both rows — deduping them (the old
             // uncommittedChanges loop) lost the unstaged row.
-            for (p in s.added) entries += GitCli.GitFileEntry(p, code = 'A', staged = true)
+            for (p in s.added) {
+                val old = stagedRenames[p]
+                if (old != null) {
+                    entries += GitCli.GitFileEntry(p, origPath = old, code = 'R', staged = true)
+                } else {
+                    entries += GitCli.GitFileEntry(p, code = 'A', staged = true)
+                }
+            }
             for (p in s.changed) entries += GitCli.GitFileEntry(p, code = 'M', staged = true)
-            for (p in s.removed) entries += GitCli.GitFileEntry(p, code = 'D', staged = true)
+            for (p in s.removed) {
+                if (p in renameSources) continue // folded into the R row above
+                entries += GitCli.GitFileEntry(p, code = 'D', staged = true)
+            }
             for (p in s.modified) entries += GitCli.GitFileEntry(p, code = 'M', staged = false)
             for (p in s.missing) entries += GitCli.GitFileEntry(p, code = 'D', staged = false)
             for (p in s.conflicting) {
@@ -354,8 +376,8 @@ object GitHostRepo {
 
     // ── stage / unstage (host-native) ───────────────────────────────────────
 
-    /** Stage or unstage one file. */
-    fun setStaged(dir: File, path: String, staged: Boolean) {
+    /** Stage or unstage one file. [origPath] is the rename source, if any. */
+    fun setStaged(dir: File, path: String, staged: Boolean, origPath: String? = null) {
         val git = open(dir) ?: return
         git.use { g ->
             if (staged) {
@@ -365,8 +387,14 @@ object GitHostRepo {
                 // commit and untracks it — unstage must never destroy staged
                 // content. `reset -- <path>` is the git restore --staged
                 // equivalent: a staged edit becomes an unstaged edit, a
-                // staged add becomes an untracked file.
+                // staged add becomes an untracked file. A rename is a PAIR
+                // in the index (old deletion + new addition): resetting only
+                // the new path left the old path staged-deleted, splitting
+                // the rename into D row + untracked file.
                 g.reset().addPath(path).call()
+                if (!origPath.isNullOrBlank() && origPath != path) {
+                    g.reset().addPath(origPath).call()
+                }
             }
         }
     }

@@ -36,6 +36,16 @@ class GitCliParseTest {
         assertEquals("HEAD", info.branch) // blank branch → detached-HEAD label
         assertNull(info.userName)
         assertNull(info.userEmail)
+        assertFalse(info.detached) // no 4th column: legacy probe output
+    }
+
+    @Test
+    fun `probe flags detached HEAD from the symbolic-ref column`() {
+        val out = "true\n/repo\n\ncfg\tAlice\ta@x\tdetached\n"
+        val info = GitCli.parseProbe(out, exitCode = 0)
+        assertTrue(info.isRepo)
+        assertTrue(info.detached)
+        assertEquals("HEAD", info.branch)
     }
 
     @Test
@@ -352,7 +362,21 @@ class GitCliParseTest {
     fun `numstat marks pure rename with new path key`() {
         val m = GitCli.parseNumstat("-\t-\tsrc/{old.kt => new.kt}\n")
         assertEquals(1, m.size)
-        assertTrue(m["src/new.kt"]!!.binary) // 0/0 rename: no counts to show
+        val stat = m["src/new.kt"]!!
+        assertFalse(stat.binary) // pure rename is not a binary file
+        assertEquals("src/old.kt", stat.renameFrom)
+        assertNull(m["src/{old.kt => new.kt}"])
+    }
+
+    @Test
+    fun `numstat keys an edited rename by its new path and keeps counts`() {
+        val m = GitCli.parseNumstat("12\t3\tsrc/{old.kt => new.kt}\n")
+        assertEquals(1, m.size)
+        val stat = m["src/new.kt"]!!
+        assertEquals(12, stat.added)
+        assertEquals(3, stat.deleted)
+        assertEquals("src/old.kt", stat.renameFrom)
+        assertFalse(stat.binary)
         assertNull(m["src/{old.kt => new.kt}"])
     }
 

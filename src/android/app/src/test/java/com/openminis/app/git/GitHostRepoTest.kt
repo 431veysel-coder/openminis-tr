@@ -530,4 +530,60 @@ class GitHostRepoTest {
         assertEquals(nested, dir)
         assertEquals("a/b/c/d", rel)
     }
+
+    // ── rename detection ──────────────────────────────────────────────────
+
+    @Test
+    fun `status reports a staged rename as one R row with the origin path`() {
+        val (dir, git) = initRepo()
+        val body = (1..20).joinToString("\n") { "line$it" } + "\n"
+        File(dir, "a.txt").writeText(body)
+        git.add().addFilepattern("a.txt").call()
+        git.commit().setMessage("body").setAuthor("T", "t@x").call()
+        File(dir, "b.txt").writeText(body)
+        git.rm().addFilepattern("a.txt").call()
+        git.add().addFilepattern("b.txt").call()
+        val status = GitHostRepo.status(dir)
+        val rename = status.entries.singleOrNull { it.code == 'R' }
+        assertNotNull("expected an R row", rename)
+        assertEquals("b.txt", rename!!.path)
+        assertEquals("a.txt", rename.origPath)
+        assertTrue(rename.staged)
+        assertFalse(status.entries.any { it.code == 'D' || it.code == 'A' })
+        git.close()
+    }
+
+    @Test
+    fun `commitNumstat reports renameFrom for a committed rename`() {
+        val (dir, git) = initRepo()
+        val body = (1..20).joinToString("\n") { "line$it" } + "\n"
+        File(dir, "a.txt").writeText(body)
+        git.add().addFilepattern("a.txt").call()
+        git.commit().setMessage("body").setAuthor("T", "t@x").call()
+        File(dir, "b.txt").writeText(body)
+        git.rm().addFilepattern("a.txt").call()
+        git.add().addFilepattern("b.txt").call()
+        git.commit().setMessage("rename").setAuthor("T", "t@x").call()
+        git.close()
+        val hash = GitHostRepo.logPage(dir, 0, 1)[0].hash
+        val stat = GitHostRepoDiff.commitNumstat(dir, hash).single()
+        assertEquals("b.txt", stat.path)
+        assertEquals("a.txt", stat.renameFrom)
+        assertFalse(stat.binary)
+    }
+
+    // ── search ────────────────────────────────────────────────────────────
+
+    @Test
+    fun `search finds commits by subject and author case-insensitively`() {
+        val (dir, git) = initRepo()
+        File(dir, "b.txt").writeText("more\n")
+        git.add().addFilepattern("b.txt").call()
+        git.commit().setMessage("Add Feature X").setAuthor("Alice", "alice@x").call()
+        git.close()
+        assertEquals(listOf("Add Feature X"), GitHostRepoGraph.search(dir, "feature x").map { it.subject })
+        assertEquals(listOf("Add Feature X"), GitHostRepoGraph.search(dir, "alice").map { it.subject })
+        assertTrue(GitHostRepoGraph.search(dir, "no-such-thing").isEmpty())
+        assertTrue(GitHostRepoGraph.search(dir, "  ").isEmpty())
+    }
 }
