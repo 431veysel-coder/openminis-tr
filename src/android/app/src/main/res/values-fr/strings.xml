@@ -2615,8 +2615,8 @@
     <string name="build_seat_model_pick">Choisir</string>
     <string name="build_seat_model_close">Fermer</string>
     <string name="build_seat_model_default">Premier disponible</string>
-    <string name="build_no_github_remote">Ce dépôt n'a pas de distant GitHub</string>
-    <string name="build_token_missing">GITHUB_TOKEN n'est pas défini</string>
+    <string name="build_no_github_remote">Ce dépôt n’a pas de distant GitHub</string>
+    <string name="build_token_missing">GITHUB_TOKEN n’est pas défini</string>
     <string name="build_not_watching">Non suivi</string>
     <string name="build_watching_active">Suivi · %1$d en cours</string>
     <string name="build_watching_idle">Suivi</string>
@@ -2625,7 +2625,7 @@
     <string name="build_runs_empty">Aucune exécution de workflow</string>
     <string name="build_detail_back">Retour</string>
     <string name="build_detail_loading">Chargement des jobs…</string>
-    <string name="build_explain">Expliquer l'échec</string>
+    <string name="build_explain">Expliquer l’échec</string>
     <string name="build_explaining">Analyse…</string>
     <string name="build_summary_title">Diagnostic du modèle</string>
     <string name="build_summary_no_model">Aucun modèle utilisable pour le build</string>
