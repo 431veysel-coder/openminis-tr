@@ -211,6 +211,8 @@ class MinisApp : Application(), ImageLoaderFactory {
 
         // The pre-send context check and the in-chat opt-in read this with no Activity context.
         com.openminis.app.data.AutoCompactPrefs.prime(this)
+        // [T-team-roster] Kalıcı ekip listesi: Context'siz kayıt/okuma için filesDir bir kez bağlanır.
+        com.openminis.app.service.TeamRosterStore.prime(this)
         com.openminis.app.data.SessionPermissionPrefs.prime(this) // [T-perm-inherit] new chats start at the last chosen mode
         com.openminis.app.data.GuardPrefs.prime(this)  // [T-guard-stop-policy] loop-guard stop switch
         com.openminis.app.data.GoalDriftPrefs.prime(this)  // [T-goal-drift-reconciler] stall-threshold knob

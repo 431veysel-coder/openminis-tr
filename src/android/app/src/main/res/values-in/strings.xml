@@ -3433,6 +3433,7 @@
     <string name="team_kanban_done">Selesai</string>
     <string name="team_kanban_empty">Tidak ada item</string>
     <string name="team_task_review">Tinjauan</string>
+    <string name="team_status_stopped">Dihentikan</string>
     <string name="team_member_elapsed">Berlalu %1$s</string>
     <string name="team_member_last_output">Terakhir: %1$s</string>
     <string name="team_activity_empty">Belum ada aktivitas</string>

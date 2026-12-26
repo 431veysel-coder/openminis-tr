@@ -3436,6 +3436,7 @@
     <string name="team_kanban_done">Готово</string>
     <string name="team_kanban_empty">Нет элементов</string>
     <string name="team_task_review">Проверка</string>
+    <string name="team_status_stopped">Остановлено</string>
     <string name="team_member_elapsed">Прошло %1$s</string>
     <string name="team_member_last_output">Последнее: %1$s</string>
     <string name="team_activity_empty">Активности пока нет</string>

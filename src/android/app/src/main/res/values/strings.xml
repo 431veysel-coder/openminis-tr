@@ -3188,6 +3188,7 @@
     <string name="team_kanban_done">Done</string>
     <string name="team_kanban_empty">No items</string>
     <string name="team_task_review">Review</string>
+    <string name="team_status_stopped">Stopped</string>
     <string name="team_member_elapsed">Elapsed %1$s</string>
     <string name="team_member_last_output">Last: %1$s</string>
     <string name="team_activity_empty">No activity yet</string>
