@@ -213,6 +213,8 @@ class MinisApp : Application(), ImageLoaderFactory {
         com.openminis.app.data.AutoCompactPrefs.prime(this)
         // [T-team-roster] Kalıcı ekip listesi: Context'siz kayıt/okuma için filesDir bir kez bağlanır.
         com.openminis.app.service.TeamRosterStore.prime(this)
+        // [T-build-seat] Git panelinin derleme modeli secimi (oturumlardan bagimsiz).
+        com.openminis.app.ciseat.BuildSeatStore.prime(this)
         com.openminis.app.data.SessionPermissionPrefs.prime(this) // [T-perm-inherit] new chats start at the last chosen mode
         com.openminis.app.data.GuardPrefs.prime(this)  // [T-guard-stop-policy] loop-guard stop switch
         com.openminis.app.data.GoalDriftPrefs.prime(this)  // [T-goal-drift-reconciler] stall-threshold knob

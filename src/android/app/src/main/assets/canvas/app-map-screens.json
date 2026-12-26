@@ -408,6 +408,7 @@
       "git_panel_refresh",
       "git_panel_changes",
       "git_panel_history",
+      "git_tab_build",
       "git_panel_not_repo"
     ]
   },

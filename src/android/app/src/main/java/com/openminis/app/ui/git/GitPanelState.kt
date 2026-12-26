@@ -62,7 +62,7 @@ data class GitDiffView(
     val content: String,
 )
 
-enum class GitPanelTab { Changes, History }
+enum class GitPanelTab { Changes, History, Build }
 
 data class GitCommitSheet(
     val hash: String,
