@@ -92,14 +92,15 @@ internal fun GitPanelBuild(
         }
     }
 
-    val modelLabel = remember(cfg, seatCfg.modelEntryUuid) {
+    val pickedModelLabel = remember(cfg, seatCfg.modelEntryUuid) {
         val entry = seatCfg.modelEntryUuid?.let { id -> cfg.modelEntries.firstOrNull { it.uuid == id } }
             ?: cfg.modelEntries.firstOrNull { !it.isHidden }
         entry?.let { e ->
             val inst = cfg.instances.firstOrNull { it.id == e.providerInstanceId }?.label
             if (inst.isNullOrBlank()) e.baseModel.id else "$inst / ${e.baseModel.id}"
-        } ?: stringResource(R.string.build_seat_model_none)
+        }
     }
+    val modelLabel = pickedModelLabel ?: stringResource(R.string.build_seat_model_none)
 
     Column(Modifier.fillMaxSize()) {
         // ── derleme modeli + izleme denetimi ─────────────────────────────
