@@ -39,7 +39,7 @@ import java.io.File
 class GitPanelViewModel(
     application: Application,
     internal val sessionId: String,
-    providerRepository: ProviderRepository,
+    internal val providerRepository: ProviderRepository,
 ) : AndroidViewModel(application) {
 
     internal val _state = MutableStateFlow(GitPanelState())

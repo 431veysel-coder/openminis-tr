@@ -148,6 +148,12 @@ fun GitPanelScreen(
                                     )
                                 },
                             )
+                            // [T-build-seat] Build sekmesi: GitHub Actions kosulari + ayri model.
+                            Tab(
+                                selected = state.tab == GitPanelTab.Build,
+                                onClick = { viewModel.selectTab(GitPanelTab.Build) },
+                                text = { Text(stringResource(R.string.git_tab_build)) },
+                            )
                         }
                         state.notice?.let { notice ->
                             Text(
@@ -164,6 +170,12 @@ fun GitPanelScreen(
                         when (state.tab) {
                             GitPanelTab.Changes -> GitPanelChanges(state, viewModel)
                             GitPanelTab.History -> GitPanelHistory(state, viewModel)
+                            GitPanelTab.Build -> GitPanelBuild(
+                                sessionId = viewModel.sessionId,
+                                remote = state.remote,
+                                branch = state.repo?.branch.orEmpty(),
+                                providerRepository = viewModel.providerRepository,
+                            )
                         }
                     }
                 }
