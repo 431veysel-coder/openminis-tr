@@ -3428,6 +3428,7 @@
     <string name="team_kanban_done">เสร็จแล้ว</string>
     <string name="team_kanban_empty">ไม่มีรายการ</string>
     <string name="team_task_review">ตรวจสอบ</string>
+    <string name="team_status_stopped">หยุดแล้ว</string>
     <string name="team_member_elapsed">ผ่านไป %1$s</string>
     <string name="team_member_last_output">ล่าสุด: %1$s</string>
     <string name="team_activity_empty">ยังไม่มีกิจกรรม</string>

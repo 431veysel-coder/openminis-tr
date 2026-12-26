@@ -3428,6 +3428,7 @@
     <string name="team_kanban_done">Tamamlanan</string>
     <string name="team_kanban_empty">Öğe yok</string>
     <string name="team_task_review">İnceleme</string>
+    <string name="team_status_stopped">Durduruldu</string>
     <string name="team_member_elapsed">Geçen süre %1$s</string>
     <string name="team_member_last_output">Son: %1$s</string>
     <string name="team_activity_empty">Henüz etkinlik yok</string>

@@ -3428,6 +3428,7 @@
     <string name="team_kanban_done">Terminé</string>
     <string name="team_kanban_empty">Aucun élément</string>
     <string name="team_task_review">Revue</string>
+    <string name="team_status_stopped">Arrêté</string>
     <string name="team_member_elapsed">Écoulé %1$s</string>
     <string name="team_member_last_output">Dernier : %1$s</string>
     <string name="team_activity_empty">Aucune activité pour le moment</string>

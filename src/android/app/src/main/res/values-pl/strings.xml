@@ -3435,6 +3435,7 @@
     <string name="team_kanban_done">Zrobione</string>
     <string name="team_kanban_empty">Brak pozycji</string>
     <string name="team_task_review">Przegląd</string>
+    <string name="team_status_stopped">Zatrzymano</string>
     <string name="team_member_elapsed">Minęło %1$s</string>
     <string name="team_member_last_output">Ostatnio: %1$s</string>
     <string name="team_activity_empty">Brak aktywności</string>

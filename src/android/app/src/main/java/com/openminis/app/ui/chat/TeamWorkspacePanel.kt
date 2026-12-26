@@ -44,8 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,6 +62,7 @@ import com.openminis.app.service.SubAgentActivityTracker
 import com.openminis.app.service.SubAgentEvent
 import com.openminis.app.service.SubAgentEventBus
 import com.openminis.app.service.SubAgentPhase
+import com.openminis.app.service.TeamRosterStore
 import com.openminis.app.tools.AgentPlanStore
 import com.openminis.app.ui.theme.ChatColors
 import com.openminis.app.ui.theme.IosBlue
@@ -82,10 +81,18 @@ internal data class TeamWorkspaceSummary(val total: Int, val active: Int)
 @Composable
 internal fun rememberTeamWorkspaceSummary(sessionId: String): TeamWorkspaceSummary {
     val state = SubAgentActivityTracker.members.collectAsStateWithLifecycle()
+    // [T-team-roster] Özet canlı üyeleri + kalıcı listedeki geçmiş üyeleri sayar:
+    // iş bitince tracker boşalır ama "Ekip" sekmesi kaybolmamalı.
+    LaunchedEffect(sessionId) { TeamRosterStore.ensureLoaded(sessionId) }
+    val rosterMap by TeamRosterStore.bySession.collectAsStateWithLifecycle()
     return remember(sessionId) {
         androidx.compose.runtime.derivedStateOf {
-            val n = state.value.count { it.parentSessionId == sessionId }
-            TeamWorkspaceSummary(total = n, active = n)
+            val liveIds = state.value.filter { it.parentSessionId == sessionId }.map { it.id }.toSet()
+            val archivedIds = rosterMap[sessionId].orEmpty().map { it.id }
+            TeamWorkspaceSummary(
+                total = (liveIds + archivedIds).toSet().size,
+                active = liveIds.size,
+            )
         }
     }.value
 }
@@ -116,23 +123,16 @@ internal fun TeamWorkspaceSheet(
     }
     val liveIds = remember(live) { live.map { it.id }.toSet() }
 
-    // Son görülen hâllerin kopyası: biten üye tracker'dan düşse de listede kalsın.
-    val snapshots = remember(sessionId) { mutableStateMapOf<String, SubAgentActivityTracker.Member>() }
-    val order = remember(sessionId) { mutableStateListOf<String>() }
-    LaunchedEffect(live) {
-        live.forEach { m ->
-            if (!snapshots.containsKey(m.id)) {
-                order.add(m.id)
-                // [T-team-panel-memory] Uzun ekip oturumlarında anlık görüntü
-                // haritası sınırsız büyümesin: en eski 40 üye dışındakiler
-                // listeden düşer (etkin üyeler her zaman kalır).
-                while (order.size > 40) {
-                    val old = order.removeAt(0)
-                    if (old !in liveIds) snapshots.remove(old)
-                }
-            }
-            snapshots[m.id] = m
-        }
+    // [T-team-roster] Kalıcı ekip listesi + canlı üyeler birleşik anlık görüntüsü:
+    // biten üye tracker'dan düşer ama kayıttan geri gelir, sohbeti salt okunur açılır.
+    LaunchedEffect(sessionId) { TeamRosterStore.ensureLoaded(sessionId) }
+    val rosterMap by TeamRosterStore.bySession.collectAsStateWithLifecycle()
+    val archived = rosterMap[sessionId].orEmpty()
+    val snapshots: Map<String, SubAgentActivityTracker.Member> = remember(live, archived) {
+        val out = LinkedHashMap<String, SubAgentActivityTracker.Member>()
+        archived.forEach { out[it.id] = it.toMember() }
+        live.forEach { out[it.id] = it } // canlı hâl geçmişin üstünde
+        out
     }
 
     var selectedId by remember(sessionId) { mutableStateOf<String?>(null) }
@@ -140,7 +140,9 @@ internal fun TeamWorkspaceSheet(
     val selected = selectedId?.let { snapshots[it] }
     val selectedActive = selectedId != null && selectedId in liveIds
     if (selectedId != null && selected == null) selectedId = null
-    val orderedIds = order.filter { it in liveIds } + order.filter { it !in liveIds }
+    val orderedIds = remember(snapshots, liveIds) {
+        snapshots.keys.sortedWith(compareBy({ it !in liveIds }, { snapshots[it]?.startedAt ?: 0L }))
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -483,6 +485,7 @@ private fun TeamMemberRow(
             val phaseLabel = stringResource(phase.labelRes())
             if (member.currentTool.isNotBlank()) phaseLabel + " · " + member.currentTool else phaseLabel
         }
+        member.error == "stopped" -> stringResource(R.string.team_status_stopped)
         member.error != null -> stringResource(R.string.subagent_status_failed)
         else -> stringResource(R.string.subagent_status_done)
     }
@@ -545,7 +548,7 @@ private fun TeamMemberRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            member.error?.takeIf { it.isNotBlank() }?.let { err ->
+            member.error?.takeIf { it.isNotBlank() && it != "stopped" }?.let { err ->
                 Text(
                     text = err,
                     fontSize = 11.sp,

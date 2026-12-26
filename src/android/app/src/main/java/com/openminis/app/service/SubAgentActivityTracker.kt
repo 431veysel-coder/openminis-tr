@@ -47,6 +47,8 @@ object SubAgentActivityTracker {
          * empty until the runner reports one. The UI localizes it via string resources. */
         val phase: String = "",
         val steps: List<Step> = emptyList(),
+        /** [T-team-roster] Başlamış zaman: panel geçmiş üyelerde de süreyi gösterebilsin. */
+        val startedAt: Long = 0L,
     ) {
         val detailToolId: String get() = when {
             parentToolId.isBlank() -> ""
@@ -99,8 +101,12 @@ object SubAgentActivityTracker {
             total = total,
             kind = kind,
             turnCap = turnCap,
+            startedAt = System.currentTimeMillis(),
         )
         _members.update { it + member }
+        // [T-team-roster] Kalıcı listeye de yaz: üye bitince tracker'dan düşer ama
+        // panel geçmişi TeamRosterStore'dan okur.
+        TeamRosterStore.record(member)
         SubAgentEventBus.publish(
             SubAgentEvent.Spawned(
                 runId = id,
@@ -132,6 +138,7 @@ object SubAgentActivityTracker {
                 SubAgentEvent.Stopped(id, m.parentSessionId, System.currentTimeMillis()),
             )
         }
+        TeamRosterStore.end(id, "stopped")
         return true
     }
 
@@ -247,6 +254,7 @@ object SubAgentActivityTracker {
         }
         val finished = member
         if (finished != null) {
+            TeamRosterStore.end(id, if (success) "done" else "failed", error ?: if (success) null else "failed")
             SubAgentEventBus.publish(
                 SubAgentEvent.Completed(
                     runId = id,
@@ -399,9 +407,15 @@ object SubAgentActivityTracker {
     private fun memberById(id: String): Member? = _members.value.find { it.id == id }
 
     private fun mutate(id: String, block: (Member) -> Member) {
+        var updated: Member? = null
         _members.update { list ->
-            list.map { m -> if (m.id == id) block(m) else m }
+            list.map { m ->
+                if (m.id == id) block(m).also { updated = it } else m
+            }
         }
+        // [T-team-roster] Panel geçmişi canlı ilerlemeyi de görsün (disk yazımı
+        // TeamRosterStore içinde aralıklıdır).
+        updated?.let { TeamRosterStore.record(it) }
     }
 
     private fun trim(steps: MutableList<Step>) {

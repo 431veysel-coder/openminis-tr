@@ -3427,6 +3427,7 @@
     <string name="team_kanban_done">완료</string>
     <string name="team_kanban_empty">항목 없음</string>
     <string name="team_task_review">검토</string>
+    <string name="team_status_stopped">중지됨</string>
     <string name="team_member_elapsed">경과 %1$s</string>
     <string name="team_member_last_output">마지막: %1$s</string>
     <string name="team_activity_empty">아직 활동 없음</string>

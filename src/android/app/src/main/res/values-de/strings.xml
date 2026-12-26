@@ -3274,6 +3274,7 @@
     <string name="team_kanban_done">Erledigt</string>
     <string name="team_kanban_empty">Keine Einträge</string>
     <string name="team_task_review">Prüfung</string>
+    <string name="team_status_stopped">Gestoppt</string>
     <string name="team_member_elapsed">Verstrichen %1$s</string>
     <string name="team_member_last_output">Zuletzt: %1$s</string>
     <string name="team_activity_empty">Noch keine Aktivität</string>

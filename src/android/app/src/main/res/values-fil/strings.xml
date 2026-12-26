@@ -3428,6 +3428,7 @@
     <string name="team_kanban_done">Tapos</string>
     <string name="team_kanban_empty">Walang item</string>
     <string name="team_task_review">Pagsusuri</string>
+    <string name="team_status_stopped">Inihinto</string>
     <string name="team_member_elapsed">Lumipas %1$s</string>
     <string name="team_member_last_output">Huli: %1$s</string>
     <string name="team_activity_empty">Wala pang aktibidad</string>

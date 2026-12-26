@@ -3057,6 +3057,7 @@
     <string name="team_kanban_done">已完成</string>
     <string name="team_kanban_empty">暂无条目</string>
     <string name="team_task_review">审核</string>
+    <string name="team_status_stopped">已停止</string>
     <string name="team_member_elapsed">已用时 %1$s</string>
     <string name="team_member_last_output">最近：%1$s</string>
     <string name="team_activity_empty">暂无活动</string>
