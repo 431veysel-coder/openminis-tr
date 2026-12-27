@@ -37,12 +37,18 @@ class MiniAppStoreTest {
         MiniAppStore.resetForTest()
     }
 
+    /** resetForTest sonrası depo tembel yüklenir; okumadan önce ensureLoaded gerekir. */
+    private fun allApps(): List<MiniApp> {
+        MiniAppStore.ensureLoaded(context)
+        return MiniAppStore.apps.value
+    }
+
     @Test
     fun `invalid apps are rejected`() {
         assertTrue(MiniAppStore.add(context, MiniApp(id = "a", name = "  ")).isFailure)
         assertTrue(MiniAppStore.add(context, MiniApp(id = "a", name = "x", kind = "nope", value = "v")).isFailure)
         assertTrue(MiniAppStore.add(context, MiniApp(id = "a", name = "x", kind = "prompt", value = "v".repeat(8001))).isFailure)
-        assertEquals(0, MiniAppStore.apps.value.size)
+        assertEquals(0, allApps().size)
     }
 
     @Test
@@ -54,7 +60,7 @@ class MiniAppStoreTest {
         assertNotNull(MiniAppStore.find(context, app.id))
 
         MiniAppStore.resetForTest()
-        val reloaded = MiniAppStore.apps.value
+        val reloaded = allApps()
         assertEquals(1, reloaded.size)
         assertEquals(app.id, reloaded.single().id)
         assertEquals("Hesap makinesi", reloaded.single().name)
@@ -65,8 +71,8 @@ class MiniAppStoreTest {
         val a = MiniAppStore.add(context, MiniApp(id = "same", name = "A", kind = "web", value = "v1")).getOrThrow()
         val b = MiniAppStore.add(context, MiniApp(id = "same", name = "A2", kind = "web", value = "v2")).getOrThrow()
         assertEquals(a.id, b.id)
-        assertEquals(1, MiniAppStore.apps.value.size)
-        assertEquals("A2", MiniAppStore.apps.value.single().name)
+        assertEquals(1, allApps().size)
+        assertEquals("A2", allApps().single().name)
     }
 
     @Test
@@ -89,12 +95,12 @@ class MiniAppStoreTest {
     fun `setEnabled is persisted and remove deletes the row`() {
         val a = MiniAppStore.add(context, MiniApp(id = "a", name = "A", kind = "web", value = "v")).getOrThrow()
         assertTrue(MiniAppStore.setEnabled(context, a.id, false))
-        assertFalse(MiniAppStore.apps.value.single().enabled)
+        assertFalse(allApps().single().enabled)
         MiniAppStore.resetForTest()
-        assertFalse(MiniAppStore.apps.value.single().enabled)
+        assertFalse(allApps().single().enabled)
 
         assertTrue(MiniAppStore.remove(context, a.id))
-        assertTrue(MiniAppStore.apps.value.isEmpty())
+        assertTrue(allApps().isEmpty())
         assertFalse(MiniAppStore.remove(context, a.id))
     }
 
@@ -105,7 +111,7 @@ class MiniAppStoreTest {
             if (MiniAppStore.add(context, MiniApp(id = "app$it", name = "App $it", kind = "web", value = "v")).isSuccess) added++
         }
         assertEquals(64, added)
-        assertEquals(64, MiniAppStore.apps.value.size)
+        assertEquals(64, allApps().size)
         // var olan id hâlâ güncellenebilir
         assertTrue(MiniAppStore.add(context, MiniApp(id = "app0", name = "App 0 yeni", kind = "web", value = "v")).isSuccess)
     }

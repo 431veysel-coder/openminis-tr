@@ -73,6 +73,16 @@ object MiniAppScripts {
         }
     }.getOrDefault(emptyList())
 
+    /** [T-miniapp-id-collision] Aynı milisaniyede art arda ekleme id çakıştırmasın. */
+    private fun uniqueId(prefix: String, existing: Set<String>): String {
+        var n = 0
+        while (true) {
+            val id = prefix + System.currentTimeMillis().toString(36) + (if (n == 0) "" else "_$n")
+            if (id !in existing) return id
+            n++
+        }
+    }
+
     private fun save(context: Context, appId: String, list: List<Script>) {
         runCatching {
             MiniAppStorage.ensure(context, appId)
@@ -87,7 +97,7 @@ object MiniAppScripts {
         if (script.body.length > MAX_BODY) return Result.failure(IllegalArgumentException("Betik çok uzun (en fazla $MAX_BODY)."))
         val cur = load(context, appId)
         if (cur.size >= MAX_SCRIPTS) return Result.failure(IllegalStateException("En fazla $MAX_SCRIPTS betik."))
-        val withId = if (script.id.isBlank()) script.copy(id = "s" + System.currentTimeMillis().toString(36)) else script
+        val withId = if (script.id.isBlank()) script.copy(id = uniqueId("s", cur.map { it.id }.toSet())) else script
         val next = cur.filterNot { it.id == withId.id } + withId
         save(context, appId, next)
         return Result.success(withId)

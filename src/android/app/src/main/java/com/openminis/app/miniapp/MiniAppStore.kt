@@ -114,7 +114,13 @@ object MiniAppStore {
         if (cur.size >= MAX_APPS && cur.none { it.id == app.id }) {
             return Result.failure(IllegalStateException("En fazla $MAX_APPS mini uygulama."))
         }
-        val withId = if (app.id.isBlank()) app.copy(id = "ma" + System.currentTimeMillis().toString(36)) else app
+        val withId = if (app.id.isBlank()) {
+            // [T-miniapp-id-collision] aynı ms'de eklense bile id tekil kalsın
+            var n = 0
+            var id: String
+            do { id = "ma" + System.currentTimeMillis().toString(36) + (if (n == 0) "" else "_$n"); n++ } while (cur.any { it.id == id })
+            app.copy(id = id)
+        } else app
         val next = (cur.filterNot { it.id == withId.id } + withId).sortedBy { it.order }
         _apps.value = next
         persist(context, next)

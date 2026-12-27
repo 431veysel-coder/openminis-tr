@@ -22,12 +22,14 @@ import java.io.File
 class MiniAppScriptsTest {
 
     private lateinit var context: Context
-    private val appId = "app-test"
+
+    /** Her test kendi uygulama klasörünü kullanır (dosya durumu testler arası sızmaz). */
+    private var appId: String = "app-test"
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        File(context.filesDir, "miniapps").deleteRecursively()
+        appId = "app-test-" + System.nanoTime()
     }
 
     @After
@@ -106,7 +108,7 @@ class MiniAppScriptsTest {
     @Test
     fun `script cap 16 is enforced`() {
         var added = 0
-        repeat(25) { if (MiniAppScripts.add(context, appId, script(name = "n$it", body = "x")).isSuccess) added++ }
+        repeat(25) { if (MiniAppScripts.add(context, appId, script(id = "s$it", name = "n$it", body = "x")).isSuccess) added++ }
         assertEquals(16, added)
         assertEquals(16, MiniAppScripts.load(context, appId).size)
     }
