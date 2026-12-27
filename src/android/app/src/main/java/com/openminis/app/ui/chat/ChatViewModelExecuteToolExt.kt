@@ -429,6 +429,8 @@ private suspend fun ChatViewModel.executeToolDispatched(
         com.openminis.app.tools.AppMapTool.NAME -> com.openminis.app.tools.AppMapTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.GitTaskTool.NAME -> com.openminis.app.tools.GitTaskTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.GitPrepTool.NAME -> com.openminis.app.tools.GitPrepTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.MiniAppTool.NAME -> com.openminis.app.tools.MiniAppTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.TmuxTool.NAME -> com.openminis.app.tools.TmuxTool.execute(argsJson, activeSessionId, context)
         // [T-canvas-deepening] Canlı tuval katmanına geri alınabilir düzenleme kuyruklar.
         com.openminis.app.tools.CanvasEditTool.NAME -> com.openminis.app.tools.CanvasEditTool.execute(argsJson, activeSessionId, context)
         // [T-ui-skill-wired] ui_skill had no dispatch branch (calls fell through

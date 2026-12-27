@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BatteryAlert
@@ -173,6 +175,8 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.BatteryAlert
@@ -454,6 +458,8 @@ private val iconPairs: List<Pair<ImageVector, ImageVector>> = listOf(
     Icons.Filled.Assignment to Icons.Outlined.Assignment,
     Icons.Filled.Audiotrack to Icons.Outlined.Audiotrack,
     Icons.Filled.AutoAwesome to Icons.Outlined.AutoAwesome,
+    Icons.Filled.AutoFixHigh to Icons.Outlined.AutoFixHigh,
+    Icons.Filled.Chat to Icons.Outlined.Chat,
     Icons.Filled.Block to Icons.Outlined.Block,
     Icons.Filled.Bolt to Icons.Outlined.Bolt,
     Icons.Filled.Bookmark to Icons.Outlined.Bookmark,
