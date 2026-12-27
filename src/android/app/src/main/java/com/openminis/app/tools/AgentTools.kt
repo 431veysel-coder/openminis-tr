@@ -216,6 +216,8 @@ object AgentTools {
         add(UiPatchTool.definition())
         // [T-app-map-editable] Değiştirilebilir uygulama haritası (oku/düzenle).
         add(AppMapTool.definition())
+        // [T-git-task-desk] Git paneli modeline takipli gorev devri.
+        add(GitTaskTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())
