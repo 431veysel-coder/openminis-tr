@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DeleteSweep
+import com.openminis.app.ui.uipatch.uiText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +59,7 @@ import kotlinx.coroutines.launch
  * stage, commit ...) tetikler ve motor sonuçları modele geri besler. Böylece
  * modelin yaptığı her işlem bu pencerede canlı görünür.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun GitChatScreen(
     sessionId: String,

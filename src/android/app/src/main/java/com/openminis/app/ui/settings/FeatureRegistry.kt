@@ -51,7 +51,7 @@ object FeatureRegistry {
         )
 
     private val dynamic = prefBool(KEY_DYNAMIC_COLOR, false)
-    private val subBar = prefBool(KEY_SHOW_SUB_AGENT_BAR, true)
+    private val subBar = prefBool(KEY_SHOW_SUBAGENT_BAR, true)
     private val floatBar = prefBool(KEY_SHOW_FLOATING_TOOL_BAR, true)
     private val foldProc = prefBool(KEY_FOLD_AI_PROCESS, false)
     private val micBtn = prefBool(KEY_SHOW_MIC_BUTTON, true)
@@ -84,7 +84,7 @@ object FeatureRegistry {
             titleRes = R.string.feature_hub_subagent_bar_title,
             descRes = R.string.feature_hub_subagent_bar_desc,
             category = FeatureCategory.APPEARANCE,
-            key = KEY_SHOW_SUB_AGENT_BAR,
+            key = KEY_SHOW_SUBAGENT_BAR,
             switchable = true,
             isOn = subBar.first,
             setOn = subBar.second,

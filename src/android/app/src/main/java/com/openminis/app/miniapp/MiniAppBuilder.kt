@@ -3,6 +3,7 @@ package com.openminis.app.miniapp
 import android.content.Context
 import com.openminis.app.MinisApp
 import com.openminis.app.data.model.LLMMessage
+import com.openminis.app.data.repository.requestCredential
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.provider.ProviderFactory
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,7 @@ object MiniAppBuilder {
     private const val MAX_TOKENS = 5000
     private const val TIMEOUT_MS = 120_000L
 
-    private const val SYSTEM_PROMPT = """
+    private val SYSTEM_PROMPT = """
         Sen Minis X Ultra içinde çalışan mini uygulamalar üreten bir kıdemli web geliştiricisin.
         Çıktın TEK bir HTML dosyası olacak: CSS ve JS aynı dosyanın içinde (<style> ve <script>).
         Dış bağımlılık (CDN, uzak font, harici script) KULLANMA — çevrimdışı çalışsın.

@@ -5,6 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.openminis.app.data.repository.ProviderRepository
+import com.openminis.app.navigation.Routes
 
 /**
  * [T-feature-routes] Git panel + git chat, feature hub, design mode and the

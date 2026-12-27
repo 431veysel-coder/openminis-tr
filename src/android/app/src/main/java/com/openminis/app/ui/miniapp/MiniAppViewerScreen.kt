@@ -50,6 +50,7 @@ import com.openminis.app.ui.theme.m3Icon
  * - Başlıktaki `</>` düğmesi betik panelini açar (ekle / çalıştır / sil).
  */
 @SuppressLint("SetJavaScriptEnabled")
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun MiniAppViewerScreen(
     appId: String,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -80,7 +81,7 @@ fun GitPanelScreen(
                     // [T-git-chat-panel] Git panelinin ayrı sohbet penceresi.
                     IconButton(onClick = { onOpenChat() }) {
                         Icon(
-                            m3Icon(Icons.AutoMirrored.Filled.Chat),
+                            m3Icon(Icons.Filled.Chat),
                             contentDescription = stringResource(R.string.git_chat_title),
                         )
                     }

@@ -146,7 +146,7 @@ object GitChatEngine {
     }.getOrElse { "durum okunamadı: ${it.message}" }
 
     private fun safeDiff(dir: java.io.File, staged: Boolean): String = runCatching {
-        if (staged) GitHostRepo.stagedDiff(dir) else worktreeDiff(dir)
+        if (staged) GitHostRepoDiff.stagedDiff(dir) else worktreeDiff(dir)
     }.getOrElse { "diff okunamadı: ${it.message}" }.take(4000).ifBlank { "(fark yok)" }
 
     /** Çalışma ağacı farkı: durumdaki ilk 6 dosya için birleştirilmiş `fileDiff`. */
@@ -156,7 +156,7 @@ object GitChatEngine {
         for (e in st.entries.filter { !it.staged }.take(6)) {
             sb.append("--- ").append(e.path).append(" (")
                 .append(e.code).append(") ---\n")
-            sb.append(GitHostRepo.fileDiff(dir, e.path, staged = false, untracked = e.untracked, renameFrom = e.origPath))
+            sb.append(GitHostRepoDiff.fileDiff(dir, e.path, staged = false, untracked = e.untracked, renameFrom = e.origPath))
             sb.append("\n")
             if (sb.length > 3800) break
         }
