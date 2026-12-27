@@ -114,7 +114,9 @@ class MiniAppBridgeTest {
         assertFalse(w.getBoolean("ok"))
         assertTrue(w.getString("error").contains("çok büyük"))
         // doğrudan dosyaya yazıp okumayı dene: 256 KB üstü okuma reddedilir
-        File(MiniAppStorage.appDir(context, appId), "data/big2.txt").writeText("y".repeat(300 * 1024))
+        val big2 = File(MiniAppStorage.appDir(context, appId), "data/big2.txt")
+        big2.parentFile?.mkdirs()
+        big2.writeText("y".repeat(300 * 1024))
         val r = call("files.read", """{"path":"data/big2.txt"}""")
         assertFalse(r.getBoolean("ok"))
         assertTrue(r.getString("error").contains("çok büyük"))
