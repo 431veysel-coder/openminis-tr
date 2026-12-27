@@ -57,6 +57,7 @@ internal val GitHairline = Color(0xFFE5E5EA)
 fun GitPanelScreen(
     viewModel: GitPanelViewModel,
     onBack: () -> Unit,
+    onOpenChat: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showBranchMenu by remember { mutableStateOf(false) }
@@ -76,6 +77,13 @@ fun GitPanelScreen(
                     }
                 },
                 actions = {
+                    // [T-git-chat-panel] Git panelinin ayrı sohbet penceresi.
+                    IconButton(onClick = { onOpenChat() }) {
+                        Icon(
+                            m3Icon(Icons.AutoMirrored.Filled.Chat),
+                            contentDescription = stringResource(R.string.git_chat_title),
+                        )
+                    }
                     // Disabled while a mutation settles — the old always-on
                     // button fired refresh() which silently returned (busy
                     // gate), leaving a tap with zero feedback.
@@ -232,6 +240,7 @@ fun GitPanelRoute(
     sessionId: String,
     providerRepository: com.openminis.app.data.repository.ProviderRepository,
     onBack: () -> Unit,
+    onOpenChat: () -> Unit = {},
 ) {
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
         as android.app.Application
@@ -242,5 +251,5 @@ fun GitPanelRoute(
                 GitPanelViewModel(app, sessionId, providerRepository) as T
         },
     )
-    GitPanelScreen(viewModel = viewModel, onBack = onBack)
+    GitPanelScreen(viewModel = viewModel, onBack = onBack, onOpenChat = onOpenChat)
 }
