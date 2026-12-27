@@ -57,11 +57,15 @@ class AccessibilityFrameSource : FrameSource {
                 jpeg = out.toByteArray()
             }
             val tree = if (includeTree) runCatching { readTree(service) }.getOrNull() else null
+            var secureGuess = false
             val sig = runCatching {
                 val tiny = Bitmap.createScaledBitmap(raw, 32, 32, true)
                 val px = IntArray(32 * 32)
                 tiny.getPixels(px, 0, 32, 0, 0, 32, 32)
                 if (tiny !== raw) tiny.recycle()
+                // [T-live-intervention-secure] FLAG_SECURE penceresi sistem tarafından
+                // siyah kare olarak döner; hepsi siyahsa "güvenli pencere olabilir" işaretle.
+                secureGuess = px.all { (it and 0x00FFFFFF) == 0 }
                 ScreenChangeGate().signatureOf(px, 32, 32)
             }.getOrNull()
             if (scaled !== raw) scaled.recycle()
@@ -73,6 +77,7 @@ class AccessibilityFrameSource : FrameSource {
                 jpeg = jpeg,
                 treeText = tree,
                 signature = sig,
+                secure = secureGuess,
             )
         } finally {
             raw.recycle()

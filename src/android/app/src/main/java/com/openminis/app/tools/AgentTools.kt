@@ -212,6 +212,10 @@ object AgentTools {
         add(LiveScreenTool.definition())
         // [T-live-intervention-v2] Canlı müdahale: gerçek zamanlı ekran + ses oturumu.
         add(LiveInterventionTool.definition())
+        // [T-mini-apps] Mini Uygulamalar Çekmecesi: derlemeden eklenen mini uygulamalar.
+        add(MiniAppTool.definition())
+        // [T-tmux-lanes] tmux benzeri çoklu terminal lane'leri (paralel komut).
+        add(TmuxTool.definition())
         // [T-runtime-ui-patch] Derlemesiz arayüz yaması (sohbet/git ekranına düğme).
         add(UiPatchTool.definition())
         // [T-app-map-editable] Değiştirilebilir uygulama haritası (oku/düzenle).

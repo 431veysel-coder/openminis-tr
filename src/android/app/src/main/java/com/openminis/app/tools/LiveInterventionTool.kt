@@ -33,7 +33,8 @@ object LiveInterventionTool {
             "action=stop → kapatır, action=status → durum, action=say → modele metinle araya gir (text zorunlu), " +
             "action=pause/resume → kullanıcı araya girdiğinde bekle/devam, " +
             "action=lanes → seçili modelin hangi canlı hatta düşeceğini ve neden hazır olmadığını söyler. " +
-            "Uzun TTL'li oturumdur; kullanıcı durdurmadığı sürece çalışır.",
+            "Kullanıcı Ayarlar → Arka plan → 'Canlı müdahale' anahtarını AÇMADAN oturum başlamaz (izin duvarı). " +
+            "Çalışırken kalıcı bildirim + Durdur düğmesi görünür; kullanıcı durdurmadiği sürece süre otomatik yenilenir.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Canlı müdahale'."),
             "action" to AgentToolParam("string", "start, stop, status, say, pause, resume veya lanes."),
@@ -64,7 +65,7 @@ object LiveInterventionTool {
             }
             "status" -> {
                 val s = LiveInterventionEngine.status.value
-                val text = "faz=${s.phase} · model=${s.model} · hat=${s.lane} · kare=${s.framesSent} · " +
+                val text = "faz=${s.phase} · model=${s.model} · hat=${s.lane} · sesliGiris=${if (s.voiceInput) "acik" else "yok (gozlemci)"} · kare=${s.framesSent} · " +
                     "ses=${s.audioChunksSent} · son='${s.caption ?: ""}'" + (s.lastError?.let { " · hata=$it" } ?: "")
                 ToolExecutionResult(text, true, toolTitle = toolTitle)
             }

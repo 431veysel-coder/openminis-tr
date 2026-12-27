@@ -29,6 +29,9 @@ internal fun ChatComposerHeader(
         onResume = { viewModel.viewModelScope.launch { viewModel.resumeSupervisorSession() } },
         onDiscard = { viewModel.viewModelScope.launch { viewModel.discardSupervisorRecovery() } },
     )
+    // [T-live-screen-statusbar] Canlı ekran / canlı müdahale durum şeridi:
+    // kalan süre + Uzat + Durdur, tek bakışta "ekranım paylaşılıyor mu?".
+    LiveScreenStatusBar()
     // [T-live-canvas] Canlı Tuval girişi + [T-chat-quick-access] Ekip / Git /
     // Dosyalar / Terminal / Daha fazla kısayolları: sohbet penceresinden
     // Ayarlar'a girmeden erişilebilir (ChatQuickAccess.kt).

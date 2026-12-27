@@ -95,6 +95,23 @@ object LiveScreenMetrics {
         put("goal", goal)
         put("fps", String.format(Locale.US, "%.1f", fps()).toDouble())
         put("last_action", lastAction)
+        // [T-live-screen-statusbar] Sandbox `minis-live-screen status` için oturum ayrıntısı.
+        val s = LiveScreenSession.state.value
+        put("remaining_sec", if (active) LiveScreenSession.remainingSec() else 0)
+        put("by", if (active) s.by else "")
+        put("ttl_sec", if (active) s.ttlSec else 0)
+    }
+
+    /** [T-live-screen-audit-view] Son oturum olayları (yeniden eskiye) — ayarlardaki
+     *  "son oturumlar" satırı için. Dosya yoksa boş döner, asla fırlatmaz. */
+    fun recentAudit(context: Context, n: Int = 5): List<String> {
+        return runCatching {
+            val dir = File(context.applicationContext.filesDir, "audit")
+            val day = auditDf.format(Date())
+            val file = File(dir, "live-screen-$day.log")
+            if (!file.exists()) return emptyList()
+            file.readLines().takeLast(n).reversed()
+        }.getOrDefault(emptyList())
     }
 
     /** Oturum olayını `files/audit/live-screen-YYYY-MM-DD.log` dosyasına ekler (asla fırlatmaz). */

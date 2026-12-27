@@ -57,9 +57,17 @@ data class UiPatch(
 
     companion object {
         val SCREENS = listOf("chat", "git", "settings", "team", "*")
-        val KINDS = listOf("chip", "banner", "note", "section")
-        val ACTIONS = listOf("prompt", "route", "url", "copy", "none")
-        val ICONS = listOf("spark", "bolt", "star", "code", "bug", "play", "flag", "light", "book", "chat", "check")
+        // [T-ui-patch-icon-catalog] yeni türler: icon (tek başına simge düğmesi), divider (ayraç)
+        val KINDS = listOf("chip", "banner", "note", "section", "icon", "divider")
+        // [T-ui-patch-icon-catalog] miniapp: mini uygulama çekmecesindeki bir uygulamayı başlatır
+        val ACTIONS = listOf("prompt", "route", "url", "copy", "none", "miniapp")
+        // UiPatchIcons.NAMES ile aynı liste (tek kaynak: katalog; burada yalnız izin doğrulaması için)
+        val ICONS = listOf(
+            "spark", "bolt", "star", "code", "bug", "play", "flag", "light", "book", "chat", "check",
+            "close", "delete", "edit", "search", "settings", "build", "widgets", "extension", "folder",
+            "home", "info", "warning", "lock", "person", "palette", "camera", "photo", "share", "upload",
+            "refresh", "timer", "mic", "terminal", "storage", "party", "more", "school", "bell", "eye", "doc",
+        )
         val COLORS = listOf("default", "accent", "success", "warn", "danger")
 
         fun fromJson(o: JSONObject): UiPatch? = runCatching {

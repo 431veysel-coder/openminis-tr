@@ -132,6 +132,39 @@ private fun UiPatchItem(context: Context, p: UiPatch, sessionId: String?) {
                 Text(p.body, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        // [T-ui-patch-icon-catalog] tek başına büyük simge düğmesi (etiket = alt yazı)
+        "icon" -> Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .combinedClickable(
+                    onClick = { if (p.action != "none") runPatchAction(context, p, sessionId) },
+                    onLongClick = { UiPatchStore.remove(context, p.id) },
+                )
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            androidx.compose.material3.Icon(
+                m3Icon(iconFor(p.icon)),
+                contentDescription = p.label,
+                modifier = Modifier.size(26.dp),
+                tint = accent ?: MaterialTheme.colorScheme.primary,
+            )
+            if (p.label.isNotBlank()) {
+                Text(
+                    text = p.label,
+                    fontSize = 10.sp,
+                    color = accent ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        // [T-ui-patch-icon-catalog] yatay ayraç
+        "divider" -> androidx.compose.material3.HorizontalDivider(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .combinedClickable(onClick = {}, onLongClick = { UiPatchStore.remove(context, p.id) }),
+            color = accent ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        )
         else -> Surface(
             shape = RoundedCornerShape(12.dp),
             color = Color.Transparent,
@@ -169,19 +202,9 @@ private fun patchColor(name: String): Color? = when (name) {
     else -> null
 }
 
-private fun iconFor(key: String): ImageVector = when (key) {
-    "bolt" -> Icons.Filled.Bolt
-    "star" -> Icons.Filled.Star
-    "code" -> Icons.Filled.Code
-    "bug" -> Icons.Filled.BugReport
-    "play" -> Icons.Filled.PlayArrow
-    "flag" -> Icons.Filled.Flag
-    "light" -> Icons.Filled.Lightbulb
-    "book" -> Icons.AutoMirrored.Filled.MenuBook
-    "chat" -> Icons.Filled.Chat
-    "check" -> Icons.Filled.Check
-    else -> Icons.Filled.AutoAwesome
-}
+// [T-ui-patch-icon-catalog] 40+ simge: tek kaynak UiPatchIcons kataloğu.
+private fun iconFor(key: String): ImageVector =
+    com.openminis.app.uipatch.UiPatchIcons.forKey(key)
 
 private fun runPatchAction(context: Context, p: UiPatch, sessionId: String?) {
     when (p.action) {
@@ -200,6 +223,8 @@ private fun runPatchAction(context: Context, p: UiPatch, sessionId: String?) {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             cm?.setPrimaryClip(ClipData.newPlainText(p.label, p.value))
         }
+        // [T-mini-apps] derlemesiz eklenen ikon/simgeyi mini uygulamaya bağlar
+        "miniapp" -> com.openminis.app.miniapp.MiniAppRunner.run(context, p.value, sessionId)
     }
 }
 

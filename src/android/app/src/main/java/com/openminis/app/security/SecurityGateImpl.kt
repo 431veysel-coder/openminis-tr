@@ -193,14 +193,14 @@ class SecurityGateImpl : SecurityGate {
             } else {
                 GateCommand(name, toolArgs, Capability.SYSTEM, Reversibility.REVERSIBLE, "Restoring archived memory changes this session's memory")
             }
-        // [T-android-jobs-registry] start/kill = sandbox execution; list/output = reads.
-        "background_job" -> classifyJob(name, toolArgs)
+        "background_job" -> classifyJob(name, toolArgs) // [T-android-jobs-registry] start/kill = sandbox execution; list/output = reads
         "agent_terminal" -> classifyTerminal(name, toolArgs) // PRoot trust domain
         "virtual_screen" -> VirtualScreenGatePolicy.classify(name, toolArgs) // [T-android-vscreen]
-        "live_screen" -> LiveScreenGatePolicy.classify(name, toolArgs) // [T-live-screen-gate]
+        "live_screen", "live_intervention" -> LiveScreenGatePolicy.classify(name, toolArgs) // [T-live-screen-gate][T-live-intervention-policy]
             "present_file" -> GateCommand(name, toolArgs, Capability.FS, Reversibility.REVERSIBLE, "Copies a deliverable into the app-owned shared folder") // [T-android-present-tool]
             "canvas_edit" -> GateCommand(name, toolArgs, Capability.FS, Reversibility.REVERSIBLE, "Queues an undoable live-canvas layer edit") // [T-canvas-deepening]
-            else -> GateCommand(name, toolArgs, Capability.UNKNOWN, Reversibility.IRREVERSIBLE, "未知工具类型，默认不可逆")
+            else -> ExtraToolGatePolicy.classify(name, toolArgs) // [T-work-tool-gate][T-work-tool-gate-2]
+                ?: GateCommand(name, toolArgs, Capability.UNKNOWN, Reversibility.IRREVERSIBLE, "未知工具类型，默认不可逆")
         }
     }
 
@@ -505,7 +505,7 @@ class SecurityGateImpl : SecurityGate {
 
     private fun isLowRisk(cmd: GateCommand, command: String, risk: RiskLevel): Boolean {
         if (risk != RiskLevel.NORMAL) return false
-        if (cmd.toolName in READ_ONLY_TOOLS && !(cmd.toolName == "browser_use" && cmd.reversibility == Reversibility.IRREVERSIBLE)) return true
+        if ((cmd.toolName in READ_ONLY_TOOLS && !(cmd.toolName == "browser_use" && cmd.reversibility == Reversibility.IRREVERSIBLE)) || ExtraToolGatePolicy.isReadOnly(cmd.toolName, cmd.toolArgs)) return true
         if (cmd.toolName in COORDINATOR_TOOLS) return true
         if (cmd.toolName in SHELL_TOOLS) return isSafeReadOnlyCommand(command)
     // [T-android-jobs-registry] job list/output and [T-android-agent-terminal]

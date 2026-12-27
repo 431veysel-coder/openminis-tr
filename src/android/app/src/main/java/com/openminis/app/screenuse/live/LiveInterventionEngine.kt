@@ -37,6 +37,9 @@ object LiveInterventionEngine {
 
     private const val FRAME_TICK_MS = 250L
     private const val TTL_TICK_MS = 1_000L
+    private const val RENEW_BELOW_SEC = 120
+    /** Güvenlik tavanı: oturum en fazla bu kadar açık kalabilir (yenileme bu tavanı aşamaz). */
+    private const val MAX_SESSION_MS = 30 * 60 * 1000L
     private const val TAG_PREFIX = "live-v2"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -50,6 +53,8 @@ object LiveInterventionEngine {
         val audioChunksSent: Int = 0,
         val startedAtMs: Long = 0L,
         val lastError: String? = null,
+        /** Mikrofon/sesli giriş bu oturumda gerçekten açık mı (pipeline hattında hayır). */
+        val voiceInput: Boolean = false,
     )
 
     data class StartOutcome(val ok: Boolean, val message: String)
@@ -86,6 +91,20 @@ object LiveInterventionEngine {
         val ctx = context.applicationContext
         appContext = ctx
         if (isRunning()) return StartOutcome(false, "Canlı oturum zaten açık (${_status.value.phase}).")
+        // [T-live-intervention-enabled] Ayarlardaki anahtar artık gerçekten kapı: kapalıysa oturum açılmaz.
+        if (!LiveScreenSession.hasConsent(ctx)) {
+            return StartOutcome(
+                false,
+                "Kullanıcı canlı ekran paylaşımını henüz onaylamadı. Ayarlar → Arka plan → 'Canlı ekran' " +
+                    "veya 'Canlı müdahale' anahtarını onayladıktan sonra tekrar dene.",
+            )
+        }
+        if (!LiveInterventionPrefs.enabled(ctx)) {
+            return StartOutcome(
+                false,
+                "Canlı müdahale kapalı. Ayarlar → Arka plan → 'Canlı müdahale' anahtarını aç (ya da açıp tekrar dene).",
+            )
+        }
         if (ScreenUseController.isBlocked()) {
             return StartOutcome(false, "Ekran kullanımı duraklatıldı: ${ScreenUseController.blockedMessage()}")
         }
@@ -104,14 +123,17 @@ object LiveInterventionEngine {
             )
         val scale = LiveInterventionPrefs.frameScale(ctx)
         val voice = LiveInterventionPrefs.voiceName(ctx)
-        LiveScreenSession.start(ctx, LiveScreenSession.DEFAULT_TTL_SEC, by = "ai")
+        LiveScreenSession.start(ctx, LiveScreenSession.MAX_TTL_SEC, by = "ai")
         _status.value = LiveStatus(
             phase = LivePhase.STARTING,
             model = resolved.model,
             lane = LiveLane.NATIVE_REALTIME,
+            voiceInput = true,
             startedAtMs = System.currentTimeMillis(),
             lastError = null,
         )
+        // Servis, motorun çalıştığını durumdan okur: önce durum, sonra servis.
+        startSessionUi(ctx)
         speaker = SpeakerStream()
         connectTransport(ctx, resolved.apiKey, resolved.model, voice, scale)
         startTtlWatch(ctx)
@@ -141,19 +163,64 @@ object LiveInterventionEngine {
     /** [T-live-intervention-pipeline] Ekran karesi → görgülü model → kısa yanıt → seslendirme. */
     private fun startPipeline(ctx: Context, c: LivePipelineRunner.Choice): StartOutcome {
         val scale = LiveInterventionPrefs.frameScale(ctx)
-        LiveScreenSession.start(ctx, LiveScreenSession.DEFAULT_TTL_SEC, by = "ai")
+        LiveScreenSession.start(ctx, LiveScreenSession.MAX_TTL_SEC, by = "ai")
+        val canListen = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
         _status.value = LiveStatus(
             phase = LivePhase.STARTING,
             model = c.modelId,
             lane = LiveLane.PIPELINE,
             startedAtMs = System.currentTimeMillis(),
             lastError = null,
+            voiceInput = canListen,
         )
+        startSessionUi(ctx)
         pipelineChoice = c
         ensureTts(ctx)
         startPipelineLoop(ctx, scale)
+        if (canListen) startPipelineMic(ctx) else _status.value = _status.value.copy(
+            lastError = "Mikrofon izni yok — sesli giriş kapalı (gözlemci)."
+        )
         startTtlWatch(ctx)
+        com.openminis.app.screenuse.LiveScreenMetrics.recordAction("intervention-start", c.modelId)
+        com.openminis.app.screenuse.LiveScreenMetrics.audit(
+            ctx, "intervention-start", c.modelId, JSONObject().put("lane", "pipeline"),
+        )
         return StartOutcome(true, "Canlı müdahale (hat: görgülü model) başlıyor: ${c.displayName} · ${c.instanceLabel}")
+    }
+
+    /** [T-live-intervention-asr] Pipeline hattı için sesli giriş: sistem/ASR motoru
+     *  konuşmayı metne çevirir → `say(text)` → son kare + metin modele gider.
+     *  Böylece "sesli asistan" iddiası pipeline'da da doğru olur. */
+    @Volatile private var asrActive = false
+
+    private fun startPipelineMic(ctx: Context) {
+        val mgr = com.openminis.app.speech.SpeechRecognitionManager
+        runCatching { mgr.init(ctx) }
+        asrActive = true
+        armAsr(mgr)
+    }
+
+    private fun armAsr(mgr: com.openminis.app.speech.SpeechRecognitionManager) {
+        if (!asrActive || !isRunning()) return
+        runCatching {
+            mgr.startRecording(
+                onPartialOrFinal = { text, isFinal ->
+                    if (isFinal && text.isNotBlank() && asrActive && isRunning()) {
+                        say(text.trim())
+                        scope.launch { delay(2_500); armAsr(mgr) }
+                    }
+                },
+                onError = { _, _ ->
+                    if (asrActive && isRunning()) scope.launch { delay(2_000); armAsr(mgr) }
+                },
+            )
+        }
+    }
+
+    private fun stopPipelineMic() {
+        asrActive = false
+        runCatching { com.openminis.app.speech.SpeechRecognitionManager.cancelRecording() }
     }
 
     private fun ensureTts(ctx: Context) {
@@ -169,7 +236,25 @@ object LiveInterventionEngine {
         val clean = text.trim()
         if (clean.isEmpty()) return
         ensureTts(ctx)
+        // [T-live-intervention-asr] Pipeline'da TTS konuşurken dinlemeyi kes: aksi
+        // halde mikrofon kendi sesini duyup sonsuz döngüye girer.
+        val pipe = pipelineChoice != null
+        if (pipe) stopPipelineMic()
         runCatching { tts?.speak(clean) }
+        if (pipe) {
+            scope.launch {
+                val deadline = System.currentTimeMillis() + 20_000
+                while (isActive && isRunning() && System.currentTimeMillis() < deadline) {
+                    val speaking = runCatching { tts?.isSpeaking?.value == true }.getOrDefault(false)
+                    if (!speaking) break
+                    delay(300)
+                }
+                delay(600)
+                if (isRunning() && pipelineChoice != null && _status.value.phase != LivePhase.PAUSED_BY_USER) {
+                    startPipelineMic(ctx)
+                }
+            }
+        }
     }
 
     private fun startPipelineLoop(ctx: Context, scale: Float) {
@@ -189,12 +274,15 @@ object LiveInterventionEngine {
                     if (decision.emit) {
                         setPhase(LivePhase.LISTENING)
                         val answer = LivePipelineRunner.ask(
-                            ctx, choice, snap, LivePipelineRunner.SCREEN_PROMPT, SYSTEM_INSTRUCTION,
+                            ctx, choice, snap, LivePipelineRunner.SCREEN_PROMPT, PIPELINE_INSTRUCTION,
                         )
                         if (!answer.isNullOrBlank()) {
                             _status.value = _status.value.copy(
                                 caption = answer,
                                 framesSent = _status.value.framesSent + 1,
+                            )
+                            com.openminis.app.screenuse.LiveScreenMetrics.recordFrame(
+                                0L, snap.jpeg?.size ?: 0, "pipeline",
                             )
                             speak(ctx, answer)
                         }
@@ -297,6 +385,9 @@ object LiveInterventionEngine {
                                 framesSent = _status.value.framesSent + 1,
                                 caption = _status.value.caption,
                             )
+                            com.openminis.app.screenuse.LiveScreenMetrics.recordFrame(
+                                0L, snap.jpeg.size, "live-realtime",
+                            )
                         }
                     }
                 } else {
@@ -328,19 +419,57 @@ object LiveInterventionEngine {
         ttlJob?.cancel()
         ttlJob = scope.launch {
             while (isActive && isRunning()) {
-                if (!LiveScreenSession.isActive()) {
-                    setPhase(LivePhase.STOPPED, "oturum süresi doldu")
+                // [T-live-intervention-ttl] Oturum motor çalıştığı sürece yaşar: süre
+                // dolmadan yenilenir; yalnızca kullanıcı dışarıdan kapatırsa (anahtar /
+                // live_screen stop) motor durur. Eski davranış: 120 sn sonra kendiliğinden
+                // ölüyordu ve araç açıklamasındaki "uzun TTL" iddiası yalan oluyordu.
+                val s = LiveScreenSession.state.value
+                if (!s.active) {
+                    setPhase(LivePhase.STOPPED, "oturum kullanıcı tarafından kapatıldı")
                     stop()
                     break
+                }
+                val started = _status.value.startedAtMs
+                if (started > 0 && System.currentTimeMillis() - started > MAX_SESSION_MS) {
+                    setPhase(LivePhase.STOPPED, "oturum güvenlik tavanına ulaştı (30 dk)")
+                    stop()
+                    break
+                }
+                if (LiveScreenSession.remainingSec() < RENEW_BELOW_SEC) {
+                    LiveScreenSession.start(ctx, LiveScreenSession.MAX_TTL_SEC, by = "ai")
                 }
                 delay(TTL_TICK_MS)
             }
         }
     }
 
+    /** Ön plan servisi + kalıcı bildirim (ekranda durdurma düğmesi + arka planda mikrofon).
+     *  Servis `microphone` FGS tipiyle bildirildi: RECORD_AUDIO yoksa tip doğrulaması
+     *  SecurityException atar → o durumda servisi hiç başlatma (gözlemci modu). */
+    private fun startSessionUi(ctx: Context) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        runCatching {
+            val i = android.content.Intent(ctx, com.openminis.app.service.LiveInterventionService::class.java)
+            i.action = com.openminis.app.service.LiveInterventionService.ACTION_START
+            ContextCompat.startForegroundService(ctx, i)
+        }
+    }
+
+    private fun stopSessionUi(ctx: Context?) {
+        val c = ctx ?: return
+        runCatching {
+            val i = android.content.Intent(c, com.openminis.app.service.LiveInterventionService::class.java)
+            i.action = com.openminis.app.service.LiveInterventionService.ACTION_STOP
+            c.startService(i)
+        }
+    }
+
     fun pauseByUser() {
         if (!isRunning()) return
         mic?.stop()
+        stopPipelineMic()
         speaker?.flush()
         frameJob?.cancel()
         setPhase(LivePhase.PAUSED_BY_USER)
@@ -352,6 +481,7 @@ object LiveInterventionEngine {
         setPhase(LivePhase.WATCHING)
         if (pipelineChoice != null) {
             startPipelineLoop(ctx, LiveInterventionPrefs.frameScale(ctx))
+            if (_status.value.voiceInput) startPipelineMic(ctx)
         } else {
             startFrameLoop(ctx, LiveInterventionPrefs.frameScale(ctx))
             startMic(ctx)
@@ -378,13 +508,24 @@ object LiveInterventionEngine {
     }
 
     fun stop() {
+        val wasRunning = isRunning()
+        val ctx = appContext
         transport?.close()
         cleanup()
-        _status.value = LiveStatus(phase = LivePhase.STOPPED)
+        // Bildirimdeki "Durdur" da stop() çağırır: zaten durmuşsa servise tekrar
+        // startService göndermeyip yineleme döngüsünü kesiyoruz.
+        if (wasRunning) {
+            stopSessionUi(ctx)
+            com.openminis.app.screenuse.LiveScreenMetrics.recordAction("intervention-stop")
+            com.openminis.app.screenuse.LiveScreenMetrics.audit(ctx, "intervention-stop")
+        }
+        // lastError korunur: "neden durdu" (süre doldu / kullanıcı kapattı) kaybolmasın.
+        _status.value = LiveStatus(phase = LivePhase.STOPPED, lastError = _status.value.lastError)
     }
 
     private fun cleanup() {
         frameJob?.cancel()
+        stopPipelineMic()
         ttlJob?.cancel()
         scope.coroutineContext.cancelChildren()
         mic?.stop(); mic = null
@@ -394,9 +535,15 @@ object LiveInterventionEngine {
         tts = null
         pipelineChoice = null
         latestSnapshot = null
-        runCatching { if (LiveScreenSession.isActive()) LiveScreenSession.stop() }
+        runCatching { if (LiveScreenSession.isActive()) { appContext?.let { LiveScreenSession.stop(it) } ?: LiveScreenSession.stop() } }
         _status.value = _status.value.copy(phase = if (_status.value.phase == LivePhase.DEGRADED) LivePhase.DEGRADED else LivePhase.STOPPED)
     }
+
+    internal val PIPELINE_INSTRUCTION: String = """
+        Sen Minis X Ultra'nın ekran gözlemcisisin. Kullanıcının Android ekranının anlık karelerini
+        görüyorsun; sesli giriş YOK, kullanıcı metinle yazar. Kısa, net konuş. Ekranda bir sorun ya da
+        fırsat görürsen tek cümleyle söyle; uzun açıklama yapma.
+    """.trimIndent()
 
     val SYSTEM_INSTRUCTION: String = """
         Sen Minis X Ultra'nın canlı müdahale asistanısın. Kullanıcının Android ekranını canlı görüyorsun

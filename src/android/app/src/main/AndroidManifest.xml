@@ -32,6 +32,10 @@
          enabled; specialUse because no stock type covers "listen for system
          broadcasts". The subtype property documents it for Play review. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- [T-live-intervention-fgs] LiveInterventionService keeps the microphone
+         alive while the user is in another app (Android 11+ blocks background
+         mic access without a microphone-typed FGS). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- T50: PARTIAL_WAKE_LOCK held by AgentForegroundService while sessions
          are streaming so Doze + OEM CPU throttling don't stall long shell
          tools after screen-off. -->
@@ -518,6 +522,18 @@
             android:name=".data.UpdateDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- [T-live-intervention-fgs] Canlı müdahale oturumu ön plan servisi:
+             ekran + mikrofon paylaşımını arka planda ayakta tutar, kalıcı
+             bildirimde durdurma düğmesi sunar. -->
+        <service
+            android:name=".service.LiveInterventionService"
+            android:exported="false"
+            android:foregroundServiceType="microphone">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="live_screen_microphone_stream" />
+        </service>
 
         <!-- Alarm broadcast receiver (also handles BOOT_COMPLETED for re-scheduling)
              [T-android-alarm-receiver-nonexported] exported=false: BOOT_COMPLETED is a

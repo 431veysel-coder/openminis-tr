@@ -38,13 +38,13 @@ object LiveScreenTool {
             "action=start oturumu açar/uzatır (TTL sn), action=stop kapatır. " +
             "action=see → ekran görüntüsünü (JPEG) döndürür; ekran değişmediyse aynı kareyi " +
             "tekrar göndermez (force=true ile zorlanabilir). action=read → ekran ağacı metni. " +
-            "action=see_read → görüntü + metin birlikte (tek çağrı). " +
+            "action=see_read → görüntü + metin birlikte (tek çalış). " +
             "Döngü: start → see_read → ui_action/android-a11y-cli ile bas/yaz → see_read ile doğrula → stop. " +
             "action=config → akış ayarlarını (fps, max_size, bitrate_mbps, codec, fallback_auto, profile) oku/yaz. " +
             "Erişilebilirlik izni gerekir; yoksa yol gösterir.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Ekranı gör' / 'Ekranı oku'."),
-            "action" to AgentToolParam("string", "start, stop, see, read veya see_read. Varsayılan: see."),
+            "action" to AgentToolParam("string", "start, stop, see, read, see_read, config veya status. Varsayılan: see."),
             "display" to AgentToolParam("integer", "Görüntü için ekran kimliği (varsayılan 0 = ana ekran)."),
             "scale" to AgentToolParam("number", "see: 0.05–1.0 ölçek (varsayılan 0.5)."),
             "max_chars" to AgentToolParam("integer", "read: dönülecek en fazla karakter (varsayılan 6000, en çok 12000)."),
@@ -80,15 +80,16 @@ object LiveScreenTool {
         }
         return when (action) {
             "start" -> start(obj, context, toolTitle)
-            "stop" -> stop(toolTitle)
+            "stop" -> stop(toolTitle, context)
             "see" -> see(obj, toolTitle, context)
             "read" -> read(obj, sessionId, toolTitle)
             "see_read" -> seeRead(obj, sessionId, toolTitle, context)
             "config" -> config(obj, context, toolTitle)
+            "status" -> status(toolTitle, context)
             else -> ToolExecutionResult(
-                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read / config)", false,
+                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read / config / status)", false,
                 errorCode = ToolErrorCode.INVALID_ARGUMENTS,
-                recoveryHint = "action=start oturumu açar, see ekran görüntüsü, read ekran metni, config akış ayarları.",
+                recoveryHint = "action=start oturumu açar, see ekran görüntüsü, read ekran metni, status oturum durumu, config akış ayarları.",
                 toolTitle = toolTitle,
             )
         }
@@ -108,6 +109,17 @@ object LiveScreenTool {
                 toolTitle = toolTitle,
             )
         }
+        // [T-live-screen-consent] Kullanıcı ekran paylaşımını bir kez onaylamadan ajan
+        // oturum açamaz (arayüz kapısı ile aynı kural — tutarlılık).
+        if (!LiveScreenSession.hasConsent(ctx)) {
+            return ToolExecutionResult(
+                "Error: Kullanıcı canlı ekran paylaşımını henüz onaylamadı. Ayarlar → Arka plan → " +
+                    "'Canlı ekran' anahtarını bir kez onaylatmasını isteyin.",
+                false, errorCode = ToolErrorCode.PERMISSION_DENIED,
+                recoveryHint = "Ayarlar → Arka plan → Canlı ekran satırından onay al; sonra tekrar dene.",
+                toolTitle = toolTitle,
+            )
+        }
         val ttl = if (obj.has("ttl")) obj.optInt("ttl", LiveScreenSession.DEFAULT_TTL_SEC) else LiveScreenSession.ttlSec(ctx)
         LiveScreenSession.start(ctx, ttl, by = "ai")
         lastFrameHash = null
@@ -121,10 +133,32 @@ object LiveScreenTool {
         )
     }
 
-    private fun stop(toolTitle: String): ToolExecutionResult {
-        LiveScreenSession.stop()
+    /** [T-live-screen-status] Oturumun anlık durumu — gözlemdir, ekrana dokunmaz. */
+    private fun status(toolTitle: String, context: android.content.Context?): ToolExecutionResult {
+        if (context != null) LiveScreenSession.ensureRestored(context)
+        val active = LiveScreenSession.isActive()
+        val s = LiveScreenSession.state.value
+        val text = if (active) {
+            "Canlı ekran oturumu AÇIK: ${LiveScreenSession.remainingSec()} sn kaldı · açan=${s.by.ifBlank { "?" }} · ttl=${s.ttlSec}s"
+        } else {
+            "Canlı ekran oturumu KAPALI. action=start ile aç."
+        }
+        return ToolExecutionResult(text, true, toolTitle = toolTitle)
+    }
+
+    private fun stop(toolTitle: String, context: android.content.Context?): ToolExecutionResult {
+        if (context != null) LiveScreenSession.stop(context) else LiveScreenSession.stop()
+        // Kullanıcı anahtarı da kapansın: sonraki süreçte oturum dirilmesin.
+        if (context != null) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences("live_screen_prefs", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("user_enabled", false).apply()
+            }
+        }
         lastFrameHash = null
         LiveScreenMetrics.recordAction("stop")
+        LiveScreenMetrics.audit(context, "session_stop", "by=ai")
         return ToolExecutionResult("Canlı ekran oturumu kapatıldı.", true, toolTitle = toolTitle)
     }
 
@@ -183,7 +217,8 @@ object LiveScreenTool {
                 LiveScreenMetrics.audit(context, "fallback", reason, JSONObject().put("display", display))
                 return ToolExecutionResult(
                     "Error: ekran görüntüsü alınamadı (${shot.errorCode ?: "TAKE_SCREENSHOT_FAILED"}: " +
-                        "${shot.errorMessage ?: "bilinmeyen"}).",
+                        "${shot.errorMessage ?: "bilinmeyen"})." +
+                        " Ekran korumalı (FLAG_SECURE) ya da sistem kısıtlı olabilir; kullanıcıdan ekranı açmasını isteyin.",
                     false, errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
                 ) to null
             }

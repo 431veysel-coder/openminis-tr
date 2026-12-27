@@ -188,7 +188,7 @@ class MinisApp : Application(), ImageLoaderFactory {
         com.openminis.app.crash.LaunchPhaseProbes.startLaunchScan(this, appCoroutineScopes.io)
         com.openminis.app.crash.LaunchPhaseProbes.startDbVersionProbe(this, appCoroutineScopes.io)
 
-        com.openminis.app.platform.OptionalPackages.probe(this)
+        com.openminis.app.platform.OptionalPackages.probe(this); runCatching { com.openminis.app.screenuse.LiveScreenSession.ensureRestored(this) } // [T-live-screen-session-persist]
         // Chat bridge for debug/headless RPC — via the AppGraph registry.
         AppGraph.installChatBinder(com.openminis.app.ui.chat.ChatViewModelBinder(this))
 

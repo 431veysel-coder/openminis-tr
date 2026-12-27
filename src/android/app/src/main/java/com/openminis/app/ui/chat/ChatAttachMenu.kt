@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -24,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.R
 import com.openminis.app.screenuse.LiveScreenSession
+import com.openminis.app.screenuse.live.LiveInterventionEngine
+import com.openminis.app.screenuse.live.LiveInterventionPrefs
 import com.openminis.app.ui.components.MinisMenuDivider
 import com.openminis.app.ui.components.MinisMenuSectionHeader
 import com.openminis.app.ui.theme.m3Icon
@@ -111,12 +114,57 @@ private fun ChatAttachScreenMenuItems(onDismiss: () -> Unit) {
             val msg = if (LiveScreenSession.isActive()) {
                 LiveScreenSession.setUserEnabled(context, false)
                 context.getString(R.string.chat_attach_live_screen_off)
+            } else if (!LiveScreenSession.hasConsent(context)) {
+                // [T-live-screen-consent] İlk onay ayarlardaki onay diyaloğundan alınır.
+                context.getString(R.string.live_screen_consent_needed)
             } else {
                 LiveScreenSession.setUserEnabled(context, true)
                 context.getString(
                     R.string.chat_attach_live_screen_on,
                     LiveScreenSession.remainingSec(),
                 )
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        },
+    )
+
+    // [T-live-intervention-attach] Canlı Müdahale (beta): gerçek zamanlı ekran + mikrofon oturumu.
+    // Ayarlar'daki anahtarla aynı motoru kullanır; buradan hızlı aç/kapat.
+    val v2Status by LiveInterventionEngine.status.collectAsStateWithLifecycle()
+    val v2Running = v2Status.phase.name != "IDLE" && v2Status.phase.name != "STOPPED"
+    DropdownMenuItem(
+        text = {
+            Column {
+                Text(stringResource(R.string.chat_attach_live_intervention))
+                Text(
+                    text = if (v2Running) {
+                        if (v2Status.voiceInput) stringResource(R.string.chat_attach_live_intervention_on)
+                        else stringResource(R.string.chat_attach_live_intervention_on_observer)
+                    } else {
+                        stringResource(R.string.chat_attach_live_intervention_off)
+                    },
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        leadingIcon = { Icon(m3Icon(Icons.Default.Mic), contentDescription = null) },
+        onClick = {
+            onDismiss()
+            val msg = if (v2Running) {
+                LiveInterventionEngine.stop()
+                LiveInterventionPrefs.setEnabled(context, false)
+                context.getString(R.string.chat_attach_live_intervention_stopped)
+            } else if (!LiveScreenSession.hasConsent(context)) {
+                context.getString(R.string.live_screen_consent_needed)
+            } else {
+                LiveInterventionPrefs.setEnabled(context, true)
+                val out = LiveInterventionEngine.start(context)
+                if (out.ok) context.getString(R.string.chat_attach_live_intervention_on)
+                else {
+                    LiveInterventionPrefs.setEnabled(context, false)
+                    out.message
+                }
             }
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         },

@@ -120,7 +120,9 @@ class QuickActivity : ComponentActivity() {
                 2 -> true
                 else -> isSystemInDarkTheme()
             }
-            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, dynamicColor = dynamicColor) {
+            val themeStyle = appearance.getString(com.openminis.app.ui.settings.KEY_THEME_STYLE, null)
+                ?: com.openminis.app.ui.theme.ThemeCatalog.DEFAULT_ID
+            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, dynamicColor = dynamicColor, themeId = themeStyle) {
                 QuickPanel()
             }
         }
