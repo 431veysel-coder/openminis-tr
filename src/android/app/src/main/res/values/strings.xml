@@ -3472,7 +3472,7 @@
     <string name="feature_hub_floating_toolbar_title">Floating toolbar</string>
     <string name="feature_hub_floating_toolbar_desc">Show the floating tool capsule while the agent works in background.</string>
     <string name="feature_hub_fold_process_title">Fold AI process</string>
-    <string name="feature_hub_fold_process_desc">Collapse the agent's thinking/tool stream into a single card.</string>
+    <string name="feature_hub_fold_process_desc">Collapse the agent\'s thinking/tool stream into a single card.</string>
     <string name="feature_hub_live_screen_title">Live screen</string>
     <string name="feature_hub_live_screen_desc">Let the agent see the screen on demand (time-boxed session).</string>
     <string name="feature_hub_live_intervention_title">Live intervention (beta)</string>
