@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.openminis.app.R
 import com.openminis.app.miniapp.MiniApp
+import com.openminis.app.miniapp.MiniAppBridge
+import com.openminis.app.miniapp.MiniAppJsBridge
 import com.openminis.app.miniapp.MiniAppHtml
 import com.openminis.app.miniapp.MiniAppLiveAssist
 import com.openminis.app.miniapp.MiniAppScripts
@@ -138,6 +140,11 @@ internal fun MiniAppViewerScreen(
                     update = { wv ->
                         if (wv.tag == null) {
                             wv.tag = r
+                            // [T-miniapp-bridge] JS köprüsü uygulama başına açılır (varsayılan kapalı).
+                            val bridgeOn = app != null && MiniAppBridge.enabled(context, app!!.id)
+                            if (bridgeOn) {
+                                wv.addJavascriptInterface(MiniAppJsBridge(context, app!!.id), MiniAppBridge.BRIDGE_NAME)
+                            }
                             // [T-miniapp-webview-hardening] file:// kapalı: içerik yalnızca
                             // WebViewAssetLoader'ın asset kökeninden servis edilir.
                             wv.settings.javaScriptEnabled = true
@@ -156,6 +163,7 @@ internal fun MiniAppViewerScreen(
 
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     super.onPageFinished(view, url)
+                                    if (bridgeOn) runCatching { view.evaluateJavascript(MiniAppBridge.JS_SHIM, null) }
                                     // [T-miniapp-scripts] js betikleri her yüklemede enjekte edilir.
                                     jsToInject.forEach { body ->
                                         runCatching { view.evaluateJavascript(body, null) }

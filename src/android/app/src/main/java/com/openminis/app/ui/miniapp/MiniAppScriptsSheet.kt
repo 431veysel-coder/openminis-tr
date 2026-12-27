@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.miniapp.MiniAppScripts
+import com.openminis.app.miniapp.MiniAppBridge
 import com.openminis.app.miniapp.MiniAppStorage
 import com.openminis.app.service.SessionActivityTracker
 import kotlinx.coroutines.launch
@@ -62,6 +63,8 @@ internal fun MiniAppScriptsSheet(
     var onOpen by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var lastOutput by remember { mutableStateOf<String?>(null) }
+    // [T-miniapp-bridge] JS köprüsü anahtarı — window.minis API'sini açar/kapatır
+    var bridgeOn by remember(appId) { mutableStateOf(MiniAppBridge.enabled(context, appId)) }
 
     val scripts = remember(appId, version) { MiniAppScripts.load(context, appId) }
     val files = remember(appId, version) { MiniAppStorage.list(context, appId) }
@@ -79,6 +82,30 @@ internal fun MiniAppScriptsSheet(
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                // [T-miniapp-bridge] window.minis köprüsü
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.miniapp_bridge_title),
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.miniapp_bridge_desc),
+                            fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = bridgeOn,
+                        onCheckedChange = { on ->
+                            bridgeOn = on
+                            MiniAppBridge.setEnabled(context, appId, on)
+                        },
+                    )
+                }
 
                 if (files.isNotEmpty()) {
                     Text(
