@@ -210,6 +210,8 @@ object AgentTools {
         add(VirtualScreenTool.definition())
         // [T-live-screen] Dijital asistan gözü: telefonun anlık ekranı (see/read).
         add(LiveScreenTool.definition())
+        // [T-live-intervention-v2] Canlı müdahale: gerçek zamanlı ekran + ses oturumu.
+        add(LiveInterventionTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())

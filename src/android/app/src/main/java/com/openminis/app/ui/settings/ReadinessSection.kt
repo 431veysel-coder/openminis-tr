@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.R
 import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.offload.ShizukuManager
@@ -39,6 +40,8 @@ import com.openminis.app.power.PowerOptimizationManager
 import com.openminis.app.screenuse.LiveScreenConfig
 import com.openminis.app.screenuse.LiveScreenSession
 import com.openminis.app.screenuse.ScreenUsePrefs
+import com.openminis.app.screenuse.live.LiveInterventionEngine
+import com.openminis.app.screenuse.live.LiveInterventionPrefs
 
 /**
  * [T-daima-hazir] "Daima Hazır" kontrol listesi + canlı ekran tercihleri.
@@ -191,6 +194,39 @@ internal fun ReadinessSection() {
         // yerine bunu açıkça söyle.
         Text(
             text = stringResource(R.string.live_screen_profile_note),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        )
+
+        // [T-live-intervention-v2] Canlı müdahale: gerçek zamanlı ekran + ses oturumu (Gemini Live).
+        Spacer(Modifier.size(12.dp))
+        Text(
+            text = stringResource(R.string.live_v2_section_title),
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
+        )
+        var v2Preferred by remember { mutableStateOf(LiveInterventionPrefs.enabled(context)) }
+        val v2Status by LiveInterventionEngine.status.collectAsStateWithLifecycle()
+        ReadinessToggleRow(
+            title = stringResource(R.string.live_v2_toggle_title),
+            detail = when (v2Status.phase.name) {
+                "IDLE", "STOPPED" -> if (v2Preferred) {
+                    stringResource(R.string.live_v2_toggle_detail_ready)
+                } else {
+                    stringResource(R.string.live_v2_toggle_detail_off)
+                }
+                else -> stringResource(R.string.live_v2_toggle_detail_running, v2Status.phase.name, v2Status.framesSent.toLong())
+            },
+            checked = v2Preferred,
+            onCheckedChange = {
+                v2Preferred = it
+                LiveInterventionPrefs.setEnabled(context, it)
+            },
+        )
+        Text(
+            text = stringResource(R.string.live_v2_note),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),

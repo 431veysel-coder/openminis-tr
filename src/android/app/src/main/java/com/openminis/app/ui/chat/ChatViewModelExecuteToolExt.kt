@@ -422,9 +422,9 @@ private suspend fun ChatViewModel.executeToolDispatched(
         // (driving goes through the Shizuku shell instead).
         com.openminis.app.tools.VirtualScreenTool.NAME ->
             com.openminis.app.tools.VirtualScreenTool.execute(argsJson, activeSessionId, context)
-        // [T-live-screen] Ekranı gör (screenshot) / oku (a11y metin) — dijital asistan döngüsü.
-        com.openminis.app.tools.LiveScreenTool.NAME ->
-            com.openminis.app.tools.LiveScreenTool.execute(argsJson, activeSessionId, context)
+        // [T-live-screen] Ekranı gör/oku · [T-live-intervention-v2] Canlı müdahale (Gemini Live + ekran + ses).
+        com.openminis.app.tools.LiveScreenTool.NAME -> com.openminis.app.tools.LiveScreenTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.LiveInterventionTool.NAME -> com.openminis.app.tools.LiveInterventionTool.execute(argsJson, activeSessionId, context)
         // [T-canvas-deepening] Canlı tuval katmanına geri alınabilir düzenleme kuyruklar.
         com.openminis.app.tools.CanvasEditTool.NAME -> com.openminis.app.tools.CanvasEditTool.execute(argsJson, activeSessionId, context)
         // [T-ui-skill-wired] ui_skill was REGISTERED in AgentTools (and its
