@@ -1,5 +1,6 @@
 package com.openminis.app.ciseat
 
+import com.openminis.app.git.GitHostRepoDiff
 import android.content.Context
 import com.openminis.app.MinisApp
 import com.openminis.app.data.model.LLMMessage
