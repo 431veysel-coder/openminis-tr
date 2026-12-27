@@ -67,14 +67,14 @@ jobs:
         id: sdk-archive
         uses: actions/cache@v4
         with:
-          path: /home/runner/android-sdk-extra.tar.zst
+          path: /home/runner/android-sdk-extra.tar.gz
           key: android-sdk-extra-${{ runner.os }}-ndk-${{ env.ANDROID_NDK }}-cmake-${{ env.ANDROID_CMAKE }}
 
       - name: Unpack NDK + CMake archive
         if: steps.sdk-archive.outputs.cache-hit == 'true'
         run: |
           sudo mkdir -p /usr/local/lib/android/sdk
-          sudo tar --zstd -xf /home/runner/android-sdk-extra.tar.zst -C /usr/local/lib/android/sdk
+          sudo tar --use-compress-program="gzip -1" -xf /home/runner/android-sdk-extra.tar.gz -C /usr/local/lib/android/sdk
 
       # [T-rolling-apk-blocked] apt 镜像 DNS 故障曾把 #861 挡死在这步：
       # 预装检测优先（零 apt 依赖），真缺才走带重试的 apt 兜底。
@@ -94,7 +94,7 @@ jobs:
 
       - name: Pack NDK + CMake archive (cache miss only)
         if: steps.sdk-archive.outputs.cache-hit != 'true'
-        run: sudo tar --zstd -cf /home/runner/android-sdk-extra.tar.zst -C /usr/local/lib/android/sdk ndk cmake
+        run: sudo tar --use-compress-program="gzip -1" -cf /home/runner/android-sdk-extra.tar.gz -C /usr/local/lib/android/sdk ndk cmake
 
       - name: Restore PRoot build tree
         uses: actions/cache@v4
