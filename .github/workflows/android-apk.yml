@@ -302,16 +302,19 @@ jobs:
       # three-component version the updater compares against.
       - name: Compute rolling version suffix
         if: github.ref == 'refs/heads/main'
-        env:
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          SUFFIX=$(printf '%s\n' "$COMMIT_MSG" \
-            | sed -n 's/.*(#\([0-9][0-9]*\)).*/\1/p' | head -1)
+          # [T-rolling-version-fallback] Direct pushes to main have no "(#N)"
+          # merge subject, so the old PR-number parse produced NO suffix and
+          # every rolling build kept the same 2.1.0 / 300 — the in-app updater
+          # (UpdateVersionLogic.isNewerThanLocal) then saw "up to date" and
+          # never offered the new APK. The workflow run number is strictly
+          # monotonic, so it is a safe fourth component for both paths.
+          SUFFIX="${GITHUB_RUN_NUMBER:-}"
           if [ -n "$SUFFIX" ]; then
             echo "MINIS_VERSION_SUFFIX=$SUFFIX" >> "$GITHUB_ENV"
             echo "rolling version suffix: .$SUFFIX"
           else
-            echo "no merge-PR suffix in the commit subject; keeping the plain version"
+            echo "no run number available; keeping the plain version"
           fi
 
       - name: Assemble release APK

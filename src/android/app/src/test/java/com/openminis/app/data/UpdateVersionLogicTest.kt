@@ -132,6 +132,17 @@ class UpdateVersionLogicTest {
     }
 
     @Test
+    fun `non-version release is ignored by highestPublished`() {
+        // [T-rolling-version-fallback] A release tagged like an artifact name
+        // (sandbox-assets) used to win the pool by string order and surface a
+        // bogus "no APK in release" result.
+        val highest = UpdateVersionLogic.highestPublished(
+            listOf(tagged("sandbox-assets"), tagged("1.16-linux")),
+        )
+        assertEquals("1.16-linux", highest?.tagName)
+    }
+
+    @Test
     fun `rolling tag is excluded from highest semver`() {
         val highest = UpdateVersionLogic.highestPublished(
             listOf(rolling(), tagged("1.16-linux")),

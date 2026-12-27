@@ -155,7 +155,12 @@ object UpdateVersionLogic {
     }
 
     fun highestPublished(candidates: List<ReleaseCandidate>): ReleaseCandidate? {
-        val semver = candidates.filter { !isRollingTag(it.tagName) }
+        // [T-rolling-version-fallback] Releases that are not versions at all
+        // (e.g. the `sandbox-assets` artifact release) used to win this pool
+        // by string order ("s" > "2") and surface as NoApkAsset.
+        val semver = candidates.filter {
+            !isRollingTag(it.tagName) && it.versionName.trim().firstOrNull()?.isDigit() == true
+        }
         val pool = semver.ifEmpty { candidates }
         // Pairwise comparison, NOT a score against "0": ranking everyone
         // against a constant collapses e.g. both "1.0" and "1.0.1" to the
