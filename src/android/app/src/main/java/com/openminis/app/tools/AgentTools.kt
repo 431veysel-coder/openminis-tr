@@ -210,6 +210,16 @@ object AgentTools {
         add(VirtualScreenTool.definition())
         // [T-live-screen] Dijital asistan gözü: telefonun anlık ekranı (see/read).
         add(LiveScreenTool.definition())
+        // [T-live-intervention-v2] Canlı müdahale: gerçek zamanlı ekran + ses oturumu.
+        add(LiveInterventionTool.definition())
+        // [T-runtime-ui-patch] Derlemesiz arayüz yaması (sohbet/git ekranına düğme).
+        add(UiPatchTool.definition())
+        // [T-app-map-editable] Değiştirilebilir uygulama haritası (oku/düzenle).
+        add(AppMapTool.definition())
+        // [T-git-task-desk] Git paneli modeline takipli gorev devri.
+        add(GitTaskTool.definition())
+        // [T-git-prep-status] Git paneli dosya hazirlik durumu + derleme kapisi.
+        add(GitPrepTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())

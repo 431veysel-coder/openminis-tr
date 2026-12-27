@@ -1,6 +1,8 @@
 package com.openminis.app.ui.git
 
 import androidx.compose.foundation.clickable
+import com.openminis.app.ui.uipatch.UiPatchRow
+import com.openminis.app.ui.uipatch.uiText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,7 +65,7 @@ fun GitPanelScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(R.string.git_panel_title))
+                    Text(uiText(R.string.git_panel_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -126,6 +128,7 @@ fun GitPanelScreen(
                                 },
                             )
                         }
+                        UiPatchRow(screen = "git", sessionId = viewModel.sessionId)
                         val changedCount = state.status?.entries?.size ?: 0
                         TabRow(selectedTabIndex = state.tab.ordinal) {
                             Tab(
@@ -133,7 +136,7 @@ fun GitPanelScreen(
                                 onClick = { viewModel.selectTab(GitPanelTab.Changes) },
                                 text = {
                                     Text(
-                                        stringResource(R.string.git_panel_changes) +
+                                        uiText(R.string.git_panel_changes) +
                                             if (changedCount > 0) " ($changedCount)" else "",
                                     )
                                 },
@@ -143,7 +146,7 @@ fun GitPanelScreen(
                                 onClick = { viewModel.selectTab(GitPanelTab.History) },
                                 text = {
                                     Text(
-                                        stringResource(R.string.git_panel_history) +
+                                        uiText(R.string.git_panel_history) +
                                             if (state.log.isNotEmpty()) " (${state.log.size})" else "",
                                     )
                                 },
@@ -152,7 +155,7 @@ fun GitPanelScreen(
                             Tab(
                                 selected = state.tab == GitPanelTab.Build,
                                 onClick = { viewModel.selectTab(GitPanelTab.Build) },
-                                text = { Text(stringResource(R.string.git_tab_build)) },
+                                text = { Text(uiText(R.string.git_tab_build)) },
                             )
                         }
                         state.notice?.let { notice ->

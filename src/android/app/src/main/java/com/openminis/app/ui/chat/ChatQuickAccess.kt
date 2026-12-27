@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import com.openminis.app.R
 import com.openminis.app.navigation.Routes
 import com.openminis.app.ui.canvas.CanvasLaunchBus
+import com.openminis.app.ui.uipatch.UiPatchRow
+import com.openminis.app.ui.uipatch.uiText
 import com.openminis.app.ui.theme.m3Icon
 
 /**
@@ -63,25 +65,26 @@ internal fun ChatQuickAccessBar(sessionId: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        QuickChip(Icons.Default.Brush, stringResource(R.string.canvas_open)) {
+        QuickChip(Icons.Default.Brush, uiText(R.string.canvas_open)) {
             CanvasLaunchBus.open(sessionId)
         }
-        QuickChip(Icons.Default.Groups, stringResource(R.string.fleet_title)) {
+        QuickChip(Icons.Default.Groups, uiText(R.string.fleet_title)) {
             openRoute(context, Routes.FLEET)
         }
-        QuickChip(Icons.AutoMirrored.Filled.Assignment, stringResource(R.string.git_panel_title)) {
+        QuickChip(Icons.AutoMirrored.Filled.Assignment, uiText(R.string.git_panel_title)) {
             openRoute(context, Routes.gitPanel(sessionId))
         }
-        QuickChip(Icons.Default.Folder, stringResource(R.string.chat_menu_browse_chat_files)) {
+        QuickChip(Icons.Default.Folder, uiText(R.string.chat_menu_browse_chat_files)) {
             openRoute(context, Routes.chatFiles(sessionId))
         }
-        QuickChip(Icons.Default.Terminal, stringResource(R.string.chat_menu_open_terminal)) {
+        QuickChip(Icons.Default.Terminal, uiText(R.string.chat_menu_open_terminal)) {
             openRoute(context, Routes.terminal(sessionId = sessionId))
         }
-        QuickChip(Icons.Default.MoreHoriz, stringResource(R.string.chat_quick_more)) {
+        QuickChip(Icons.Default.MoreHoriz, uiText(R.string.chat_quick_more)) {
             showMore = true
         }
     }
+    UiPatchRow(screen = "chat", sessionId = sessionId)
 
     if (showMore) {
         AlertDialog(

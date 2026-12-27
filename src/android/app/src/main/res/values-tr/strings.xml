@@ -3607,4 +3607,12 @@
     <string name="chat_quick_more_title">Daha fazla bölüm</string>
     <string name="turn_interrupted_title">Tur yarıda kesildi</string>
     <string name="turn_interrupted_body">Önceki çalışma yarıda kaldı — sohbeti açıp devam etmek için dokun.</string>
+
+    <!-- [T-live-intervention-v2] Canlı müdahale (Gemini Live: ekran kareleri + ses) -->
+    <string name="live_v2_section_title">CANLI MÜDAHALE (BETA)</string>
+    <string name="live_v2_toggle_title">Canlı müdahale oturumu</string>
+    <string name="live_v2_toggle_detail_ready">Hazır — sohbette \"canlı müdahale başlat\" deyin ya da ajan aracı çağırsın</string>
+    <string name="live_v2_toggle_detail_off">Kapalı</string>
+    <string name="live_v2_toggle_detail_running">Çalışıyor · %1$s · %2$d kare</string>
+    <string name="live_v2_note">Gemini Live oturumu: ekran kareleri yalnızca ekran değişince gönderilir, ses 16 kHz gider, yanıt 24 kHz gelir. Bitirmek için sohbette \"canlı müdahaleyi kapat\" deyin.</string>
 </resources>

@@ -56,18 +56,25 @@ jobs:
       # of the build tree (deps/build/rclone/rclone.aar, deps/proot/src objects)
       # and build_proot.sh aborts in install_asset() when it did not itself produce
       # the binary. Skipping a step on a cache hit would change what gets staged.
-      - name: Restore Android SDK cache
+      # [T-ci-build-speed] Per-file SDK caching was a net LOSS: every restore
+      # failed ("tar: Cannot utime ... Operation not permitted" on ~51k files in
+      # the runner overlay), so actions/cache re-uploaded the whole SDK in its
+      # post step — measured 474 s / 682 s per run. Cache ONE archive instead
+      # (a single file restores reliably). platforms/build-tools/cmdline-tools
+      # already ship on the ubuntu-22.04 runner image; only NDK + CMake are
+      # downloaded by sdkmanager on a miss.
+      - name: Restore NDK + CMake archive
+        id: sdk-archive
         uses: actions/cache@v4
         with:
-          path: |
-            /usr/local/lib/android/sdk/cmdline-tools
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/cmake
-            /usr/local/lib/android/sdk/licenses
-          key: android-sdk-${{ runner.os }}-ndk-${{ env.ANDROID_NDK }}-cmake-${{ env.ANDROID_CMAKE }}-cmdline-${{ env.ANDROID_CMDLINE_TOOLS }}
-          restore-keys: |
-            android-sdk-${{ runner.os }}-ndk-${{ env.ANDROID_NDK }}-cmake-${{ env.ANDROID_CMAKE }}-
-            android-sdk-${{ runner.os }}-ndk-${{ env.ANDROID_NDK }}-
+          path: /home/runner/android-sdk-extra.tar.gz
+          key: android-sdk-extra-${{ runner.os }}-ndk-${{ env.ANDROID_NDK }}-cmake-${{ env.ANDROID_CMAKE }}
+
+      - name: Unpack NDK + CMake archive
+        if: steps.sdk-archive.outputs.cache-hit == 'true'
+        run: |
+          sudo mkdir -p /usr/local/lib/android/sdk
+          sudo tar --use-compress-program="gzip -1" -xf /home/runner/android-sdk-extra.tar.gz -C /usr/local/lib/android/sdk
 
       # [T-rolling-apk-blocked] apt 镜像 DNS 故障曾把 #861 挡死在这步：
       # 预装检测优先（零 apt 依赖），真缺才走带重试的 apt 兜底。
@@ -84,6 +91,10 @@ jobs:
           # Idempotent: when the cache restored the packages, sdkmanager reads
           # package.xml and no-ops instead of re-downloading ~2.4 GB of NDK.
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "ndk;${ANDROID_NDK}" "cmake;${ANDROID_CMAKE}"
+
+      - name: Pack NDK + CMake archive (cache miss only)
+        if: steps.sdk-archive.outputs.cache-hit != 'true'
+        run: sudo tar --use-compress-program="gzip -1" -cf /home/runner/android-sdk-extra.tar.gz -C /usr/local/lib/android/sdk ndk cmake
 
       - name: Restore PRoot build tree
         uses: actions/cache@v4

@@ -1,6 +1,7 @@
 package com.openminis.app.ui.git
 
 import androidx.compose.foundation.background
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
+import com.openminis.app.gitprep.GitPrepStatus
+import com.openminis.app.gitprep.GitPrepStore
 import com.openminis.app.git.GitCli.GitFileEntry
 import com.openminis.app.git.GitCli.GitStashEntry
 import com.openminis.app.git.GitCli.NumStat
@@ -310,6 +313,7 @@ private fun FileEntryRow(
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
+            GitPrepBadge(path = entry.path)
             Text(
                 entry.path.substringAfterLast('/'),
                 style = MaterialTheme.typography.bodyMedium,
@@ -389,4 +393,27 @@ internal fun statusColor(code: Char): Color = when (code.uppercaseChar()) {
     'R', 'C' -> GitHunkBlue // renamed/copied — blue
     '?' -> GitMetaGrey // untracked — gray
     else -> Color(0xFFFF2D55) // conflicts & friends — pink
+}
+
+/**
+ * [T-git-prep-status] Dosyanin hazirlik rozeti: ✓ Hazir · … Hazirlaniyor ·
+ * ! Beklemede · × Yapilmayacak. Durum `git_prep` araciyla yazilir.
+ */
+@Composable
+internal fun GitPrepBadge(path: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(path) { GitPrepStore.ensureLoaded(ctx) }
+    val items by GitPrepStore.items.collectAsStateWithLifecycle()
+    val item = items.firstOrNull { it.path == path } ?: return
+    Text(
+        text = "${item.status.glyph} ${item.status.label}",
+        fontSize = 10.sp,
+        color = when (item.status) {
+            GitPrepStatus.READY -> Color(0xFF22C55E)
+            GitPrepStatus.IN_PROGRESS -> Color(0xFF3B82F6)
+            GitPrepStatus.BLOCKED -> Color(0xFFF59E0B)
+            GitPrepStatus.WONT_DO -> Color(0xFF9CA3AF)
+        },
+        maxLines = 1,
+    )
 }

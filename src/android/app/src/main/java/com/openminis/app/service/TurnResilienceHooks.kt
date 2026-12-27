@@ -24,6 +24,9 @@ object TurnResilienceHooks {
         // yeniden kuyruğa al (RUNNING → QUEUED) ve bekçi turunu çalıştır.
         runCatching { com.openminis.app.fleet.FleetRunner.recoverOnStartup(context) }
             .onFailure { Log.w(TAG, "fleet recovery failed: ${it.message}") }
+        // [T-fleet-auto-driver] Ekip kuyrugu kendi kendine islesin.
+        runCatching { com.openminis.app.fleet.FleetAutoDriver.start(context) }
+            .onFailure { Log.w(TAG, "fleet auto driver failed: ${it.message}") }
     }
 
     fun onBackground(context: Context) {
