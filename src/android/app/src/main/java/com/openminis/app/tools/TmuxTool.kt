@@ -61,6 +61,7 @@ object TmuxTool {
             "Bu araç açık bir oturum gerektirir.", false,
             errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = toolTitle,
         )
+        TerminalLanes.attach(ctx) // [T-tmux-lanes-persist]
         val action = obj.optString("action", "list").lowercase()
         return when (action) {
             "create" -> {

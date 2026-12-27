@@ -14,6 +14,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -181,6 +182,8 @@ fun MinisTheme(
     fontScale: Float = 1f,
     dynamicColor: Boolean = false,
     themeId: String = ThemeCatalog.DEFAULT_ID,
+    /** [T-theme-custom] Özel vurgu tercihi her değiştiğinde artan sayaç (bkz. AppearanceState). */
+    accentTick: Int = 0,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -199,7 +202,7 @@ fun MinisTheme(
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else if (darkTheme) preset.dark else preset.light
     // [T-theme-custom] Kullanıcı özel vurgu rengi seçtiyse paletin üstüne biner.
-    val customAccent = ThemeCustomizer.accent(context)
+    val customAccent = remember(accentTick, darkTheme) { ThemeCustomizer.accent(context) }
     val colorScheme = if (customAccent != null) {
         ThemeCustomizer.applyTo(baseScheme, darkTheme, customAccent)
     } else baseScheme

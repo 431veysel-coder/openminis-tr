@@ -563,7 +563,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, dynamicColor = dynamicColor, themeId = themeStyle) {
+            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, dynamicColor = dynamicColor, themeId = themeStyle, accentTick = accentTick) {
                 val navController = rememberNavController().also { this.navController = it }
 
                 // T166: drive `SessionActivityTracker.setPresent` /

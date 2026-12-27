@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -70,6 +73,95 @@ object TerminalLanes {
     private val runIds = AtomicInteger(0)
     private val pending = ConcurrentHashMap<String, CompletableDeferred<LaneRun>>()
 
+    // [T-tmux-lanes-persist] Lane listesi süreç ölümünden sonra geri yüklenir:
+    // metadata + çıktı kuyruğu `filesDir/terminal_lanes.json` içinde tutulur.
+    // Çalışırken süreç ölürse restore "running" koşuları bitmiş sayar (exit=null).
+    @Volatile private var appContext: Context? = null
+    @Volatile private var restored = false
+
+    private const val PERSIST_FILE = "terminal_lanes.json"
+
+    /** Uygulama bağlamını bağlar ve (ilk çağrıda) diskteki lane'leri geri yükler. */
+    @Synchronized
+    fun attach(context: Context) {
+        val app = context.applicationContext ?: context
+        appContext = app
+        if (restored) return
+        restored = true
+        val f = File(app.filesDir, PERSIST_FILE)
+        if (!f.isFile) return
+        val loaded = runCatching { decodeLanes(f.readText()) }.getOrDefault(emptyList())
+        if (loaded.isNotEmpty()) _lanes.value = loaded
+    }
+
+    private fun persistLocked(list: List<Lane>) {
+        val ctx = appContext ?: return
+        runCatching {
+            val f = File(ctx.filesDir, PERSIST_FILE)
+            f.parentFile?.mkdirs()
+            f.writeText(encodeLanes(list))
+        }
+    }
+
+    internal fun encodeLanes(list: List<Lane>): String {
+        val arr = JSONArray()
+        list.forEach { l ->
+            val runs = JSONArray()
+            l.runs.forEach { r ->
+                runs.put(
+                    JSONObject()
+                        .put("id", r.id).put("command", r.command)
+                        .put("startedAtMs", r.startedAtMs).put("finishedAtMs", r.finishedAtMs)
+                        .put("exitCode", r.exitCode ?: JSONObject.NULL)
+                        .put("outputTail", r.outputTail).put("running", r.running),
+                )
+            }
+            arr.put(
+                JSONObject()
+                    .put("id", l.id).put("label", l.label)
+                    .put("ownerSessionId", l.ownerSessionId)
+                    .put("createdAtMs", l.createdAtMs).put("runs", runs),
+            )
+        }
+        return arr.toString()
+    }
+
+    internal fun decodeLanes(json: String): List<Lane> {
+        val arr = JSONArray(json)
+        val out = ArrayList<Lane>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val runsArr = o.optJSONArray("runs") ?: JSONArray()
+            val runs = ArrayList<LaneRun>(runsArr.length())
+            for (j in 0 until runsArr.length()) {
+                val r = runsArr.optJSONObject(j) ?: continue
+                val exit = if (r.isNull("exitCode")) null else r.optInt("exitCode")
+                runs.add(
+                    LaneRun(
+                        id = r.optInt("id"),
+                        command = r.optString("command"),
+                        startedAtMs = r.optLong("startedAtMs"),
+                        finishedAtMs = r.optLong("finishedAtMs"),
+                        exitCode = exit,
+                        outputTail = r.optString("outputTail"),
+                        // [T-tmux-lanes-persist] süreç öldüyse koşu bitmiştir.
+                        running = false,
+                    ),
+                )
+            }
+            out.add(
+                Lane(
+                    id = o.optString("id"),
+                    label = o.optString("label"),
+                    ownerSessionId = o.optString("ownerSessionId"),
+                    createdAtMs = o.optLong("createdAtMs"),
+                    runs = runs.takeLast(MAX_HISTORY),
+                ),
+            )
+        }
+        return out.take(MAX_LANES)
+    }
+
     /** Lane için ExecutionCoordinator oturum kimliği: subagent:<owner>:tmux-<id>. */
     fun laneSessionId(ownerSessionId: String, laneId: String): String =
         "$PREFIX$ownerSessionId:$LANE_TAG$laneId"
@@ -102,6 +194,7 @@ object TerminalLanes {
         if (cur.any { it.ownerSessionId == owner && it.id == id }) return cur.first { it.ownerSessionId == owner && it.id == id }
         val lane = Lane(id = id, label = label.ifBlank { "terminal $id" }, ownerSessionId = owner, createdAtMs = System.currentTimeMillis())
         _lanes.value = cur + lane
+        persistLocked(_lanes.value)
         return lane
     }
 
@@ -112,6 +205,7 @@ object TerminalLanes {
         if (next.size == cur.size) return false
         _lanes.value = next
         mutexes.remove(laneSessionId(owner, id))
+        persistLocked(next)
         return true
     }
 
@@ -120,6 +214,7 @@ object TerminalLanes {
         val cur = _lanes.value
         if (cur.none { it.ownerSessionId == owner && it.id == id }) return false
         _lanes.value = cur.map { if (it.ownerSessionId == owner && it.id == id) it.copy(label = label.take(40)) else it }
+        persistLocked(_lanes.value)
         return true
     }
 
@@ -135,6 +230,7 @@ object TerminalLanes {
         timeoutMs: Long = 600_000L,
         wait: Boolean = true,
     ): LaneRun {
+        attach(context)
         val sid = laneSessionId(owner, id)
         val mutex = mutexes.computeIfAbsent(sid) { Mutex() }
         val runId = runIds.incrementAndGet()
@@ -169,6 +265,7 @@ object TerminalLanes {
 
     /** Hiç beklemeden arka planda başlatır (tmux penceresi gibi). */
     fun runDetached(context: Context, owner: String, id: String, command: String): LaneRun {
+        attach(context)
         val runId = runIds.incrementAndGet()
         val placeholder = LaneRun(id = runId, command = command, startedAtMs = System.currentTimeMillis())
         updateLane(owner, id) { lane -> lane.copy(runs = (lane.runs + placeholder).takeLast(MAX_HISTORY)) }
@@ -199,11 +296,14 @@ object TerminalLanes {
     private fun updateLane(owner: String, id: String, block: (Lane) -> Lane) {
         synchronized(this) {
             _lanes.value = _lanes.value.map { if (it.ownerSessionId == owner && it.id == id) block(it) else it }
+            persistLocked(_lanes.value)
         }
     }
 
     internal fun resetForTest() {
         _lanes.value = emptyList()
+        appContext = null
+        restored = false
         mutexes.clear()
         pending.clear()
     }
