@@ -81,7 +81,7 @@ object FleetTool {
                 "list" -> list(store)
                 "add_agent" -> addAgent(store, args, now)
                 "remove_agent" -> removeAgent(store, args, now)
-                "enqueue" -> enqueue(store, args, sessionId, now)
+                "enqueue" -> enqueue(context, store, args, sessionId, now)
                 "run" -> run(context, store, args)
                 "status" -> status(store, args)
                 "list_tasks" -> listTasks(store, args)
@@ -187,7 +187,7 @@ object FleetTool {
         return ok("Removed agent $id and its active tasks.")
     }
 
-    private fun enqueue(store: AgentFleetStore, args: JSONObject, sessionId: String, now: Long): ToolExecutionResult {
+    private fun enqueue(context: Context, store: AgentFleetStore, args: JSONObject, sessionId: String, now: Long): ToolExecutionResult {
         val id = resolveAgentId(store, args.optString("agent_id"))
             ?: return err("agent not found: ${args.optString("agent_id")}", ToolErrorCode.NOT_FOUND)
         val prompt = args.optString("prompt").trim()
