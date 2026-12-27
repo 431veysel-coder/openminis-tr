@@ -214,6 +214,8 @@ object AgentTools {
         add(LiveInterventionTool.definition())
         // [T-runtime-ui-patch] Derlemesiz arayüz yaması (sohbet/git ekranına düğme).
         add(UiPatchTool.definition())
+        // [T-app-map-editable] Değiştirilebilir uygulama haritası (oku/düzenle).
+        add(AppMapTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())

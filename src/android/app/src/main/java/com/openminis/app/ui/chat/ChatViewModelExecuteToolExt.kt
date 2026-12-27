@@ -426,13 +426,11 @@ private suspend fun ChatViewModel.executeToolDispatched(
         com.openminis.app.tools.LiveScreenTool.NAME -> com.openminis.app.tools.LiveScreenTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.LiveInterventionTool.NAME -> com.openminis.app.tools.LiveInterventionTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.UiPatchTool.NAME -> com.openminis.app.tools.UiPatchTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.AppMapTool.NAME -> com.openminis.app.tools.AppMapTool.execute(argsJson, activeSessionId, context)
         // [T-canvas-deepening] Canlı tuval katmanına geri alınabilir düzenleme kuyruklar.
         com.openminis.app.tools.CanvasEditTool.NAME -> com.openminis.app.tools.CanvasEditTool.execute(argsJson, activeSessionId, context)
-        // [T-ui-skill-wired] ui_skill was REGISTERED in AgentTools (and its
-        // description even tells the model to prefer it over manual
-        // ui_read+ui_action) but had NO dispatch branch here — every call fell
-        // through to "Unknown tool: ui_skill" (record→match→replay was dead
-        // code). forContext() is a process-wide singleton (see A11ySkillStore).
+        // [T-ui-skill-wired] ui_skill had no dispatch branch (calls fell through
+        // to "Unknown tool") — forContext() is a process-wide singleton.
         com.openminis.app.tools.UiSkillTool.NAME -> {
             // [GH#114] `replay` drives real taps/typing, so it goes through the
             // same per-app gate as ui_action; list/match/record only observe.
