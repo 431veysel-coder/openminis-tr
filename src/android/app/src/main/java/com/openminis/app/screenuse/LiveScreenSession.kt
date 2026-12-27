@@ -132,4 +132,11 @@ object LiveScreenSession {
         val left = s.untilMs - System.currentTimeMillis()
         return if (left <= 0) 0 else ((left + 999) / 1000).toInt()
     }
+
+    /** [T-live-screen-session-test] Testler için: bellek durumu + disk anahtarları sıfırla. */
+    internal fun resetForTest(context: Context) {
+        restored = false
+        _state.value = State()
+        prefs(context).edit().clear().apply()
+    }
 }
