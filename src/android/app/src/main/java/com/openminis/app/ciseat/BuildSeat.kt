@@ -160,6 +160,8 @@ object BuildSeat {
         AppLogger.info(TAG, "run ${run.id} finished ok=$ok")
         // [T-git-task-desk] Kirmizi kosu: acik git gorevini duzeltme turuna al.
         if (!ok) runCatching { GitTaskDesk.feedCiFailure(context, "run ${run.id} ${run.name} basarisiz") }
+        // [T-auto-update-rule] Yesil kosu (main): kural geregi guncellemeyi indir + kur.
+        if (ok) runCatching { AutoUpdateRule.onBuildFinished(context, run.id, true) }
     }
 
     private fun notifyFinished(context: Context, run: CiActionsClient.Run, ok: Boolean) {
