@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.openminis.app.MinisApp
 import com.openminis.app.R
 import com.openminis.app.fleet.AgentFleetStore
+import com.openminis.app.fleet.FleetAutoDriver
 import com.openminis.app.fleet.AgentStatus
 import com.openminis.app.fleet.FleetAgent
 import com.openminis.app.fleet.FleetEvent
@@ -272,6 +273,7 @@ fun FleetScreen(
                     if (p.isNotEmpty()) {
                         scope.launch {
                             withContext(Dispatchers.IO) { store.enqueue(agent.id, p) }
+                            FleetRunnerAutoKick.kick(context)
                             promptFor = null
                             refresh()
                         }
@@ -369,3 +371,10 @@ private fun statusLabel(status: AgentStatus): String =
         AgentStatus.ERROR -> stringResource(R.string.fleet_status_error)
         AgentStatus.COMPLETED -> stringResource(R.string.fleet_status_completed)
     }
+
+/** [T-fleet-auto-driver] Ekip ekrani enqueue sonrasi surucuyu tetikler. */
+private object FleetRunnerAutoKick {
+    fun kick(context: android.content.Context) {
+        runCatching { FleetAutoDriver.kick(context) }
+    }
+}

@@ -173,18 +173,21 @@ object FleetTool {
         if (prompt.isEmpty()) return err("prompt is required", ToolErrorCode.INVALID_ARGUMENTS)
         val task = store.enqueue(id, prompt, originSessionId = sessionId, nowMs = now)
             ?: return err("could not enqueue task", ToolErrorCode.EXECUTION_FAILED)
+        // [T-fleet-auto-driver] Kuyruga giren gorev kendiliginden kosar; sohbet kilitlenmez.
+        runCatching { com.openminis.app.fleet.FleetAutoDriver.kick(context) }
         return ok(JSONObject()
             .put("task_id", task.id)
             .put("agent_id", task.agentId)
             .put("status", task.status.name.lowercase())
-            .put("message", "Task queued. Use action=run with the same agent_id to execute it.")
+            .put("message", "Task queued; the fleet driver starts it in its own session (no chat lock). " +
+                "Use action=status or action=list_tasks to follow it.")
             .toString(2))
     }
 
     private suspend fun run(context: Context, store: AgentFleetStore, args: JSONObject): ToolExecutionResult {
         val id = resolveAgentId(store, args.optString("agent_id"))
             ?: return err("agent not found: ${args.optString("agent_id")}", ToolErrorCode.NOT_FOUND)
-        val wait = args.optBoolean("wait", true)
+        val wait = args.optBoolean("wait", false)
         val before = store.load().tasks.count { it.agentId == id && it.status == com.openminis.app.fleet.TaskStatus.QUEUED }
         if (before == 0) return ok("No queued task for agent $id.")
         val task = FleetRunner.dispatchNext(context, id, waitForCompletion = wait)
