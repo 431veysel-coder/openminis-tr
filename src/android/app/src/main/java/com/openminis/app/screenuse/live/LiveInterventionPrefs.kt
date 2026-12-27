@@ -15,6 +15,7 @@ object LiveInterventionPrefs {
 
     const val DEFAULT_VOICE = "Puck"
     const val DEFAULT_SCALE = 0.45f
+    private const val KEY_PIPELINE = "prefer_pipeline"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -32,6 +33,11 @@ object LiveInterventionPrefs {
         prefs(context).getFloat(KEY_SCALE, DEFAULT_SCALE).coerceIn(0.2f, 1.0f)
     fun setFrameScale(context: Context, scale: Float) =
         prefs(context).edit().putFloat(KEY_SCALE, scale.coerceIn(0.2f, 1.0f)).apply()
+
+    /** Görgülü model hattını (ekran karesi → model → ses) native Gemini Live'a tercih et. */
+    fun preferPipeline(context: Context): Boolean = prefs(context).getBoolean(KEY_PIPELINE, true)
+    fun setPreferPipeline(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean(KEY_PIPELINE, on).apply()
 
     fun modelOverride(context: Context): String =
         prefs(context).getString(KEY_MODEL_OVERRIDE, "") ?: ""

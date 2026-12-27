@@ -105,9 +105,11 @@ object LiveInterventionTool {
             val liveModels = cfg.modelEntries
                 .filter { LiveCapabilityPolicy.looksLikeLiveModel(it.model.id) }
                 .map { it.model.id }
+            val pipe = com.openminis.app.screenuse.live.LivePipelineRunner.resolve(ctx, "")
             return buildString {
                 append("Gemini sağlayıcısı: ").append(if (gemini) "var" else "yok")
                 append(" · canlı modeller: ").append(if (liveModels.isEmpty()) "bulunamadı" else liveModels.joinToString())
+                append(" · görgülü model hattı: ").append(if (pipe == null) "yok" else "${pipe.modelId} (${pipe.instanceLabel})")
             }
         }
         val inst = cfg.instances.firstOrNull { it.id == entry.providerInstanceId }

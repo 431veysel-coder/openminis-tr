@@ -63,6 +63,11 @@ object LiveInterventionEngine {
     private var frameJob: Job? = null
     private var ttlJob: Job? = null
 
+    // [T-live-intervention-pipeline] Görgülü model hattı (Gemini Live faturalandırma istemez).
+    private var pipelineChoice: LivePipelineRunner.Choice? = null
+    private var tts: com.openminis.app.speech.TextToSpeechManager? = null
+    @Volatile private var latestSnapshot: ScreenSnapshot? = null
+
     @Volatile private var appContext: Context? = null
 
     fun isRunning(): Boolean {
@@ -84,10 +89,18 @@ object LiveInterventionEngine {
         if (ScreenUseController.isBlocked()) {
             return StartOutcome(false, "Ekran kullanımı duraklatıldı: ${ScreenUseController.blockedMessage()}")
         }
+        // [T-live-intervention-pipeline] Önce görgülü model hattı: eğer açık bir görgülü
+        // model (ör. qwen3-vl-30b) varsa ve kullanıcı pipeline tercih ettiyse native
+        // Gemini Live'a hiç gerek kalmaz (Live faturalandırma istiyor).
+        val pipe = LivePipelineRunner.resolve(ctx, LiveInterventionPrefs.modelOverride(ctx))
+        if (pipe != null && LiveInterventionPrefs.preferPipeline(ctx)) {
+            return startPipeline(ctx, pipe)
+        }
         val resolved = resolveGemini(ctx)
             ?: return StartOutcome(
                 false,
-                "Google Gemini sağlayıcısı ya da API anahtarı yok. Ayarlar → Sağlayıcılar'dan Gemini ekleyin.",
+                "Görgülü model ya da Gemini anahtarı yok. Ayarlar → Sağlayıcılar'dan görgülü bir model " +
+                    "(ör. qwen3-vl-30b) ya da Gemini ekleyin.",
             )
         val scale = LiveInterventionPrefs.frameScale(ctx)
         val voice = LiveInterventionPrefs.voiceName(ctx)
@@ -123,6 +136,76 @@ object LiveInterventionEngine {
         val model = listOf(override, fromEntries, GeminiLiveProtocol.DEFAULT_MODEL)
             .firstOrNull { !it.isNullOrBlank() }!!
         return Resolved(instance.id, instance.label.ifBlank { instance.id }, key, model)
+    }
+
+    /** [T-live-intervention-pipeline] Ekran karesi → görgülü model → kısa yanıt → seslendirme. */
+    private fun startPipeline(ctx: Context, c: LivePipelineRunner.Choice): StartOutcome {
+        val scale = LiveInterventionPrefs.frameScale(ctx)
+        LiveScreenSession.start(ctx, LiveScreenSession.DEFAULT_TTL_SEC, by = "ai")
+        _status.value = LiveStatus(
+            phase = LivePhase.STARTING,
+            model = c.modelId,
+            lane = LiveLane.PIPELINE,
+            startedAtMs = System.currentTimeMillis(),
+            lastError = null,
+        )
+        pipelineChoice = c
+        ensureTts(ctx)
+        startPipelineLoop(ctx, scale)
+        startTtlWatch(ctx)
+        return StartOutcome(true, "Canlı müdahale (hat: görgülü model) başlıyor: ${c.displayName} · ${c.instanceLabel}")
+    }
+
+    private fun ensureTts(ctx: Context) {
+        if (tts != null) return
+        runCatching {
+            val m = com.openminis.app.speech.TextToSpeechManager()
+            m.init(ctx)
+            tts = m
+        }
+    }
+
+    private fun speak(ctx: Context, text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        ensureTts(ctx)
+        runCatching { tts?.speak(clean) }
+    }
+
+    private fun startPipelineLoop(ctx: Context, scale: Float) {
+        frameJob?.cancel()
+        frameJob = scope.launch {
+            val source: FrameSource = AccessibilityFrameSource()
+            val gate = ScreenChangeGate(activeGapMs = 1_500, quietGapMs = 6_000)
+            setPhase(LivePhase.WATCHING)
+            while (isActive && isRunning()) {
+                val choice = pipelineChoice ?: break
+                val snap = withContext(Dispatchers.IO) {
+                    source.capture(scale = scale, includeJpeg = true, includeTree = true)
+                }
+                if (snap?.jpeg != null) {
+                    latestSnapshot = snap
+                    val decision = gate.decide(SystemClock.elapsedRealtime(), snap.signature ?: IntArray(0))
+                    if (decision.emit) {
+                        setPhase(LivePhase.LISTENING)
+                        val answer = LivePipelineRunner.ask(
+                            ctx, choice, snap, LivePipelineRunner.SCREEN_PROMPT, SYSTEM_INSTRUCTION,
+                        )
+                        if (!answer.isNullOrBlank()) {
+                            _status.value = _status.value.copy(
+                                caption = answer,
+                                framesSent = _status.value.framesSent + 1,
+                            )
+                            speak(ctx, answer)
+                        }
+                        if (isRunning()) setPhase(LivePhase.WATCHING)
+                    }
+                } else {
+                    _status.value = _status.value.copy(lastError = source.lastError ?: "kare alınamadı")
+                }
+                delay(400)
+            }
+        }
     }
 
     private fun connectTransport(ctx: Context, apiKey: String, model: String, voice: String, scale: Float) {
@@ -267,12 +350,29 @@ object LiveInterventionEngine {
         if (_status.value.phase != LivePhase.PAUSED_BY_USER) return
         val ctx = context.applicationContext
         setPhase(LivePhase.WATCHING)
-        startFrameLoop(ctx, LiveInterventionPrefs.frameScale(ctx))
-        startMic(ctx)
+        if (pipelineChoice != null) {
+            startPipelineLoop(ctx, LiveInterventionPrefs.frameScale(ctx))
+        } else {
+            startFrameLoop(ctx, LiveInterventionPrefs.frameScale(ctx))
+            startMic(ctx)
+        }
     }
 
     /** Modelin konuşmasına metinle araya gir (kullanıcının "şunu söyle" komutu). */
     fun say(text: String): Boolean {
+        // [T-live-intervention-pipeline] Görgülü model hattında: son kare + kullanıcı metni → yanıt → ses.
+        val pipe = pipelineChoice
+        if (pipe != null) {
+            val ctx = appContext ?: return false
+            scope.launch {
+                val answer = LivePipelineRunner.ask(ctx, pipe, latestSnapshot, text, SYSTEM_INSTRUCTION)
+                if (!answer.isNullOrBlank()) {
+                    _status.value = _status.value.copy(caption = answer)
+                    speak(ctx, answer)
+                }
+            }
+            return true
+        }
         val t = transport ?: return false
         return t.sendText(text)
     }
@@ -290,6 +390,10 @@ object LiveInterventionEngine {
         mic?.stop(); mic = null
         speaker?.stop(); speaker = null
         transport = null
+        runCatching { tts?.stop() }
+        tts = null
+        pipelineChoice = null
+        latestSnapshot = null
         runCatching { if (LiveScreenSession.isActive()) LiveScreenSession.stop() }
         _status.value = _status.value.copy(phase = if (_status.value.phase == LivePhase.DEGRADED) LivePhase.DEGRADED else LivePhase.STOPPED)
     }
