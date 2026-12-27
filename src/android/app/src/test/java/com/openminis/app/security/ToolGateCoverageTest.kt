@@ -38,8 +38,10 @@ class ToolGateCoverageTest {
         assertTrue(ExtraToolGatePolicy.isReadOnly("check_agent", "{}"))
         assertTrue(ExtraToolGatePolicy.isReadOnly("find_tools", "{}"))
         assertFalse(ExtraToolGatePolicy.isReadOnly("ui_action", "{}"))
-        assertFalse(ExtraToolGatePolicy.isReadOnly("evolution", "{}"))
+        // evolution varsayılan eylemi "status" → salt okunur; yazma eylemleri onay ister.
+        assertTrue(ExtraToolGatePolicy.isReadOnly("evolution", "{}"))
         assertTrue(ExtraToolGatePolicy.isReadOnly("evolution", """{"action":"list"}"""))
+        assertFalse(ExtraToolGatePolicy.isReadOnly("evolution", """{"action":"accept","id":"p1"}"""))
     }
 
     @Test
