@@ -6,6 +6,8 @@ import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.data.repository.requestCredential
+import com.openminis.app.gitprep.GitPrepGate
+import com.openminis.app.gitprep.GitPrepStore
 import com.openminis.app.logging.AppLogger
 import com.openminis.app.provider.ProviderFactory
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +88,13 @@ object GitTaskDesk {
     ): GitTask? {
         ensureLoaded(ctx)
         if (title.isBlank() || brief.isBlank()) return null
+        // [T-git-prep-status] Derleme kapisi: dosyalar HAZIR degilse gorev kuyruga girmez.
+        GitPrepStore.ensureLoaded(ctx)
+        val verdict = GitPrepGate.check(files, GitPrepStore.items.value)
+        if (!verdict.canStart) {
+            AppLogger.info(TAG, "submit rejected: ${verdict.reason}")
+            return null
+        }
         val task = GitTask(
             id = "t" + System.currentTimeMillis().toString(36),
             title = title.trim().take(80),

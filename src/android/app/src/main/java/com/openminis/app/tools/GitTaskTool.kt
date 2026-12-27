@@ -58,7 +58,11 @@ object GitTaskTool {
                     branch = obj.optString("branch", ""),
                     maxAttempts = obj.optInt("max_attempts", 3),
                 )
-                if (t == null) fail("submit icin title ve brief gerekli.", toolTitle)
+                if (t == null) fail(
+                    "submit reddedildi: title/brief bos ya da dosyalar hazir degil " +
+                        "(once git_prep action=set status=READY).",
+                    toolTitle,
+                )
                 else ToolExecutionResult(
                     "Gorev git paneline gonderildi: [${t.id}] ${t.title} (deneme hakki ${t.maxAttempts}). " +
                         "Git paneli modeli kendi basina calisacak; action=list ile takip et.",

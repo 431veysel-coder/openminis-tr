@@ -56,7 +56,7 @@ object AppMapTool {
             "Bu araç uygulama bağlamı gerektirir.", false,
             errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = toolTitle,
         )
-        val owner = runCatching { ExecutionCoordinator.ownerSessionId(sessionId) }.getOrNull()
+        val owner = runCatching { ExecutionCoordinator.ownerSessionId(sessionId.orEmpty()) }.getOrDefault("")
         val workspaceDir = SessionWorkspace.hostDir(ctx.filesDir, owner, "workspace")
         val overrideFile = File(workspaceDir, WORKSPACE_CATALOG)
         val assetJson = runCatching {
@@ -101,8 +101,8 @@ object AppMapTool {
             "edit" -> {
                 val id = obj.optString("id", "")
                 val edit = AppMapDoc.Edit(
-                    title = obj.optString("title", "").ifEmpty { null },
-                    route = obj.optString("route", "").ifEmpty { null },
+                    title = obj.optString("title", "").takeIf { it.isNotEmpty() },
+                    route = obj.optString("route", "").takeIf { it.isNotEmpty() },
                     note = if (obj.has("note")) obj.optString("note") else null,
                     buttons = obj.optJSONArray("buttons")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } },
                     texts = obj.optJSONArray("texts")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } },

@@ -218,6 +218,8 @@ object AgentTools {
         add(AppMapTool.definition())
         // [T-git-task-desk] Git paneli modeline takipli gorev devri.
         add(GitTaskTool.definition())
+        // [T-git-prep-status] Git paneli dosya hazirlik durumu + derleme kapisi.
+        add(GitPrepTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())
