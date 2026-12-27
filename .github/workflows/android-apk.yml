@@ -92,21 +92,10 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: gradle
 
-      - name: Restore Android SDK cache
-        uses: actions/cache@v4
-        with:
-          # Same key family as pr-check.yml's SDK cache (no cmake/ndk — the
-          # JVM suite needs neither), so both workflows share one cache.
-          path: |
-            /usr/local/lib/android/sdk/cmdline-tools
-            /usr/local/lib/android/sdk/platforms
-            /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/licenses
-          key: prcheck-android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-cmdline-${{ env.ANDROID_CMDLINE_TOOLS }}
-          restore-keys: |
-            prcheck-android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-
-            prcheck-android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-
-
+      # [T-ci-build-speed] Per-file SDK cache removed: restores failed every run
+      # (runner overlay utime issue) and the post step re-uploaded the SDK
+      # (measured 682 s). The runner image already carries the platform and
+      # build-tools; sdkmanager below no-ops when they are present.
       - name: Install Android SDK
         run: |
           set -e
@@ -185,28 +174,25 @@ jobs:
         run: |
           bash scripts/ci/ensure-build-tools.sh curl tar unzip make gawk sed file python3 cmake ninja g++ git
 
-      # Every run used to re-download the platform, build-tools, CMake and the
-      # whole NDK (~2.5 GB) even though only the Gradle home was cached. The key
-      # names every pinned component version, so bumping ANDROID_NDK /
-      # ANDROID_BUILD_TOOLS / ANDROID_PLATFORM / ANDROID_CMAKE in `env` misses
-      # instead of restoring a stale toolchain. sdkmanager below stays
-      # unconditional: it is a no-op against restored packages, so the build
-      # semantics are unchanged.
-      - name: Restore Android SDK cache
+      # [T-ci-build-speed] Per-file SDK caching was a net LOSS: every restore
+      # failed ("tar: Cannot utime ... Operation not permitted" on ~51k files in
+      # the runner overlay), so actions/cache re-uploaded the whole SDK in its
+      # post step — measured 474 s / 682 s per run. Cache ONE archive instead
+      # (a single file restores reliably). platforms/build-tools/cmdline-tools
+      # already ship on the ubuntu-22.04 runner image; only NDK + CMake are
+      # downloaded by sdkmanager on a miss.
+      - name: Restore NDK + CMake archive
+        id: sdk-archive
         uses: actions/cache@v4
         with:
-          path: |
-            /usr/local/lib/android/sdk/cmdline-tools
-            /usr/local/lib/android/sdk/platform-tools
-            /usr/local/lib/android/sdk/platforms
-            /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/cmake
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/licenses
-          key: android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-cmake-${{ env.ANDROID_CMAKE }}-ndk-${{ env.ANDROID_NDK }}-cmdline-${{ env.ANDROID_CMDLINE_TOOLS }}
-          restore-keys: |
-            android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-cmake-${{ env.ANDROID_CMAKE }}-ndk-${{ env.ANDROID_NDK }}-
-            android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-
+          path: /home/runner/android-sdk-extra.tar.zst
+          key: android-sdk-extra-${{ runner.os }}-ndk-${{ env.ANDROID_NDK }}-cmake-${{ env.ANDROID_CMAKE }}
+
+      - name: Unpack NDK + CMake archive
+        if: steps.sdk-archive.outputs.cache-hit == 'true'
+        run: |
+          sudo mkdir -p /usr/local/lib/android/sdk
+          sudo tar --zstd -xf /home/runner/android-sdk-extra.tar.zst -C /usr/local/lib/android/sdk
 
       - name: Install Android SDK commandline tools
         run: |
@@ -234,6 +220,10 @@ jobs:
             "ndk;${ANDROID_NDK}"
           echo "ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/${ANDROID_NDK}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=/usr/local/lib/android/sdk/ndk/${ANDROID_NDK}" >> "$GITHUB_ENV"
+
+      - name: Pack NDK + CMake archive (cache miss only)
+        if: steps.sdk-archive.outputs.cache-hit != 'true'
+        run: sudo tar --zstd -cf /home/runner/android-sdk-extra.tar.zst -C /usr/local/lib/android/sdk ndk cmake
 
       - name: Download native dependencies
         uses: actions/download-artifact@v4

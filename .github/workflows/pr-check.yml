@@ -45,41 +45,27 @@ jobs:
           # Full history so the l10n diff against the PR base works.
           fetch-depth: 0
 
+      # [T-ci-build-speed] Cheap static gates run BEFORE the 4-6 minute Kotlin
+      # compile: a broken string ref or policy violation fails the PR in ~20 s
+      # instead of surfacing after compile + the 3-minute unit suite. The same
+      # scripts still run again later as the authoritative gate.
+      - name: Fast static gates (fail fast)
+        run: |
+          set -e
+          for s in check_architecture_policy check_string_refs check_cjk_literals \
+                   check_thinking_displayname_ui check_tool_execution_contract \
+                   check_tool_title_and_budget_contract check_announced_tools \
+                   check_risk_policy_parity check_no_tracked_keystore check_schema_drift; do
+            echo "== $s"
+            python3 "scripts/ci/$s.py"
+          done
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: gradle
-
-      - name: Restore Android SDK cache
-        uses: actions/cache@v4
-        # A corrupt/unrestorable archive must not gate the PR: Install Android
-        # SDK below provisions the full toolchain unconditionally (against a
-        # restored tree sdkmanager no-ops via package.xml), so a failed restore
-        # only costs a fresh download. Empirically: the archive saved
-        # 2026-11-16 16:31 fails every restore with "tar: Cannot utime/change
-        # mode: Operation not permitted" on ~51k files under
-        # /usr/local/lib/android/sdk (runner overlay metadata issue) and failed
-        # 5 consecutive PR runs before any code was compiled.
-        continue-on-error: true
-        with:
-          # setup-java's `cache: gradle` only covers ~/.gradle — the platform and
-          # build-tools were re-downloaded on every PR. Key names both pinned
-          # versions plus the command-line tools build, so a toolchain bump in
-          # `env` misses instead of restoring an outdated SDK.
-          # sdkmanager below stays unconditional: against restored packages it
-          # reads package.xml and no-ops, so nothing about the installed
-          # toolchain changes.
-          path: |
-            /usr/local/lib/android/sdk/cmdline-tools
-            /usr/local/lib/android/sdk/platforms
-            /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/licenses
-          key: prcheck-android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-cmdline-${{ env.ANDROID_CMDLINE_TOOLS }}
-          restore-keys: |
-            prcheck-android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-bt-${{ env.ANDROID_BUILD_TOOLS }}-
-            prcheck-android-sdk-${{ runner.os }}-platform-${{ env.ANDROID_PLATFORM }}-
 
       - name: Install Android SDK
         run: |
