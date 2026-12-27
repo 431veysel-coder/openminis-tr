@@ -3567,7 +3567,8 @@
 
     <!-- [T-miniapp-bridge] window.minis JS köprüsü -->
     <string name="miniapp_bridge_title">JS köprüsü (window.minis)</string>
-    <string name="miniapp_bridge_desc">Mini uygulamanın storage ve files API'lerine erişmesini açar; varsayılan kapalı.</string>    <string name="miniapp_scripts_empty">No scripts yet.</string>
+    <string name="miniapp_bridge_desc">Mini uygulamanın storage ve files API\'lerine erişmesini açar; varsayılan kapalı.</string>
+    <string name="miniapp_scripts_empty">No scripts yet.</string>
     <string name="miniapp_scripts_add">+ Script</string>
     <string name="miniapp_scripts_name">Script name</string>
     <string name="miniapp_scripts_body">Script body (js or shell command)</string>
