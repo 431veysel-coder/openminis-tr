@@ -4,6 +4,7 @@ import android.content.Context
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
 import com.openminis.app.miniapp.MiniApp
+import com.openminis.app.miniapp.MiniAppBridge
 import com.openminis.app.miniapp.MiniAppRunner
 import com.openminis.app.miniapp.MiniAppStore
 import com.openminis.app.uipatch.UiPatchIcons
@@ -19,6 +20,7 @@ import org.json.JSONObject
  * - `enable` / `disable` : açar/kapatır
  * - `run`    : çalıştırır (prompt / route / url / copy / text / miniapp / shell / tool)
  * - `icons`  : seçilebilecek simge adlarını döndürür
+ * - `bridge` : JS köprüsünü (window.minis) açar/kapatır [T-miniapp-bridge]
  *
  * Kullanıcının çekmecesi ile aynı depoyu kullanır — ajan eklediği uygulama
  * kullanıcının ızgarasında anında görünür.
@@ -37,7 +39,7 @@ object MiniAppTool {
             "Kullanıcı çekmecesiyle aynı listeyi paylaşır; eklenen uygulama anında ızgarada görünür.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Mini uygulama ekle'."),
-            "action" to AgentToolParam("string", "list, add, update, remove, enable, disable, run, icons, build, file_write, file_read, file_list, script_add, script_list, script_remove, script_run. Varsayılan: list."),
+            "action" to AgentToolParam("string", "list, add, update, remove, enable, disable, run, icons, build, bridge (value=on|off|status: window.minis köprüsü), file_write, file_read, file_list, script_add, script_list, script_remove, script_run. Varsayılan: list."),
             "id" to AgentToolParam("string", "Hedef mini uygulama kimliği (update/remove/enable/disable/run)."),
             "name" to AgentToolParam("string", "add/update: görünen ad."),
             "desc" to AgentToolParam("string", "add/update: kısa açıklama."),
@@ -167,6 +169,29 @@ object MiniAppTool {
                             ToolExecutionResult("Üretim başarısız: ${e.message}", false, toolTitle = toolTitle)
                         },
                     )
+                }
+            }
+            // [T-miniapp-bridge] JS köprüsü (window.minis): value=on | off | status
+            "bridge" -> {
+                val id = obj.optString("id", "").trim()
+                val app = MiniAppStore.find(ctx, id)
+                if (app == null) {
+                    ToolExecutionResult("Bulunamadı: $id", false, errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = toolTitle)
+                } else {
+                    when (obj.optString("value", "status").lowercase()) {
+                        "on", "true", "1", "aç", "ac" -> {
+                            MiniAppBridge.setEnabled(ctx, app.id, true)
+                            ToolExecutionResult("JS köprüsü açıldı: ${app.name} (window.minis)", true, toolTitle = toolTitle)
+                        }
+                        "off", "false", "0", "kapat" -> {
+                            MiniAppBridge.setEnabled(ctx, app.id, false)
+                            ToolExecutionResult("JS köprüsü kapatıldı: ${app.name}", true, toolTitle = toolTitle)
+                        }
+                        else -> ToolExecutionResult(
+                            "JS köprüsü: ${if (MiniAppBridge.enabled(ctx, app.id)) "açık" else "kapalı"} (${app.id})",
+                            true, toolTitle = toolTitle,
+                        )
+                    }
                 }
             }
             // [T-miniapp-storage] uygulamanın kalıcı dosyaları (assets/ data/ index.html)
