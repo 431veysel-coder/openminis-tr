@@ -713,8 +713,7 @@ fun AppNavigation(
         }
 
 
-        // [T-feature-routes] git panel/chat, feature hub, design mode, mini apps.
-        featureRoutes(navController, providerRepository)
+        featureRoutes(navController, providerRepository) // [T-feature-routes] git panel/chat, feature hub, design mode, mini apps
 
         // [T-memory-center] One entry point for everything persistent; the file
         // manager hangs off it. Extracted to MemoryNavGraph.kt to keep this file

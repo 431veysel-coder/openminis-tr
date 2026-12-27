@@ -69,7 +69,7 @@
     }
   ],
   "forbiddenImportsBaseline": {
-    "src/android/app/src/main/java/com/openminis/app/MainActivity.kt": 17,
+    "src/android/app/src/main/java/com/openminis/app/MainActivity.kt": 14,
     "src/android/app/src/main/java/com/openminis/app/MinisApp.kt": 6,
     "src/android/app/src/main/java/com/openminis/app/browser/BrowserUseManager.kt": 2,
     "src/android/app/src/main/java/com/openminis/app/config/ConfigBuiltins.kt": 7,
@@ -108,7 +108,7 @@
     "src/android/app/src/main/java"
   ],
   "baseline": {
-    "src/android/app/src/main/java/com/openminis/app/MainActivity.kt": 844,
+    "src/android/app/src/main/java/com/openminis/app/MainActivity.kt": 824,
     "src/android/app/src/main/java/com/openminis/app/agent/PersonaPromptLibrary.kt": 834,
     "src/android/app/src/main/java/com/openminis/app/backup/BackupImporter.kt": 1126,
     "src/android/app/src/main/java/com/openminis/app/browser/BrowserTabPool.kt": 1388,
@@ -148,14 +148,13 @@
     "src/android/app/src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt": 1398,
     "src/android/app/src/main/java/com/openminis/app/ui/chat/voice/InlineVoiceInputPanel.kt": 912,
     "src/android/app/src/main/java/com/openminis/app/ui/markdown/MarkdownText.kt": 830,
-    "src/android/app/src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt": 979,
+    "src/android/app/src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt": 967,
     "src/android/app/src/main/java/com/openminis/app/ui/navigation/ChatSplitScaffold.kt": 960,
     "src/android/app/src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt": 1250,
     "src/android/app/src/main/java/com/openminis/app/ui/sandbox/MirrorSettingsScreen.kt": 862,
     "src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListScreen.kt": 3058,
     "src/android/app/src/main/java/com/openminis/app/ui/sessions/SessionListViewModel.kt": 1168,
     "src/android/app/src/main/java/com/openminis/app/ui/settings/AddProviderScreen.kt": 890,
-    "src/android/app/src/main/java/com/openminis/app/ui/settings/AppearanceScreen.kt": 831,
     "src/android/app/src/main/java/com/openminis/app/ui/settings/MCPIntegrationsScreen.kt": 1084,
     "src/android/app/src/main/java/com/openminis/app/ui/settings/ModelGroupsScreen.kt": 945,
     "src/android/app/src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt": 1022,

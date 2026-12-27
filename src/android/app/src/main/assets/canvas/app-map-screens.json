@@ -295,6 +295,26 @@
     ]
   },
   {
+    "id": "designmode",
+    "route": "design_mode",
+    "title": "Edit / design mode",
+    "sourceFile": "ui/settings/DesignModeScreen.kt",
+    "buttons": [
+      "Save",
+      "Cancel"
+    ],
+    "texts": [
+      "design_mode_title",
+      "design_mode_subtitle",
+      "design_mode_screen_chat",
+      "design_mode_screen_git",
+      "design_mode_screen_settings",
+      "design_mode_screen_team",
+      "design_mode_screen_all",
+      "design_mode_add"
+    ]
+  },
+  {
     "id": "environmentvariables",
     "route": "",
     "title": "Environment Variables",
@@ -330,6 +350,19 @@
       "evolution_pending_header",
       "evolution_unavailable",
       "evolution_empty_pending"
+    ]
+  },
+  {
+    "id": "featurehub",
+    "route": "",
+    "title": "Minis X Ultra features",
+    "sourceFile": "ui/settings/FeatureHubScreen.kt",
+    "buttons": [],
+    "texts": [
+      "feature_hub_title",
+      "feature_hub_subtitle",
+      "feature_hub_open",
+      "feature_hub_open_settings"
     ]
   },
   {
@@ -397,6 +430,23 @@
     ]
   },
   {
+    "id": "gitchat",
+    "route": "git_chat/{sessionId}",
+    "title": "Git AI chat",
+    "sourceFile": "ui/git/GitChatScreen.kt",
+    "buttons": [],
+    "texts": [
+      "git_chat_title",
+      "git_chat_model_selected",
+      "git_chat_model_default",
+      "git_panel_back",
+      "git_chat_clear",
+      "git_chat_empty",
+      "git_chat_thinking",
+      "git_chat_hint"
+    ]
+  },
+  {
     "id": "gitpanel",
     "route": "git_panel/{sessionId}",
     "title": "Git",
@@ -405,6 +455,7 @@
     "texts": [
       "git_panel_title",
       "git_panel_back",
+      "git_chat_title",
       "git_panel_refresh",
       "git_panel_changes",
       "git_panel_history",
@@ -570,6 +621,42 @@
       "memory_center_stat_failures",
       "memory_center_stat_sediments",
       "settings_memory_global_header"
+    ]
+  },
+  {
+    "id": "miniappdrawer",
+    "route": "",
+    "title": "Mini apps",
+    "sourceFile": "ui/miniapp/MiniAppDrawerScreen.kt",
+    "buttons": [
+      "Build a mini app with AI",
+      "Save",
+      "Cancel"
+    ],
+    "texts": [
+      "miniapp_drawer_title",
+      "miniapp_ai_title",
+      "miniapp_add",
+      "miniapp_drawer_subtitle",
+      "miniapp_ai_build_button",
+      "miniapp_empty",
+      "miniapp_manage_title",
+      "miniapp_disable"
+    ]
+  },
+  {
+    "id": "miniappviewer",
+    "route": "",
+    "title": "Mini apps",
+    "sourceFile": "ui/miniapp/MiniAppViewerScreen.kt",
+    "buttons": [],
+    "texts": [
+      "miniapp_drawer_title",
+      "miniapp_close",
+      "miniapp_live_title",
+      "miniapp_scripts_title",
+      "miniapp_reload",
+      "miniapp_web_missing"
     ]
   },
   {
