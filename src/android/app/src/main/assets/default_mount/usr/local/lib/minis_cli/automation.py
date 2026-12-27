@@ -1,7 +1,11 @@
 """minis script / recipe / record / replay — .minis betikleri, tarif kütüphanesi, kayıt-oynatma."""
 from __future__ import annotations
 
+import json
 import os
+import signal
+import subprocess
+import time
 import re
 import sys
 import time
@@ -93,6 +97,194 @@ def run_script(path: str, extra_vars: dict | None = None, *, dry_run: bool = Fal
     return {"exit": final, "steps": results, "name": p.name, "vars": variables}
 
 
+
+# ───────────────────────────── [T-script-desk] betik masası: list/show/logs/stop/run --bg ─────────────────────────────
+
+def _scripts_dir() -> Path:
+    return C.subdir("scripts")
+
+
+def _resolve_script(name: str) -> Path | None:
+    """Ad ya da yol: `x`, `x.minis`, tam yol."""
+    if not name:
+        return None
+    cand = Path(name).expanduser()
+    if cand.is_file():
+        return cand
+    for n in (name, name + ".minis"):
+        p = _scripts_dir() / n
+        if p.is_file():
+            return p
+    return None
+
+
+def _runs_file() -> Path:
+    d = C.subdir("scripts")
+    return d / "runs.jsonl"
+
+
+def _append_run(rec: dict) -> None:
+    with _runs_file().open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def _load_runs(limit: int = 50) -> list[dict]:
+    f = _runs_file()
+    if not f.is_file():
+        return []
+    out = []
+    for line in f.read_text(encoding="utf-8", errors="ignore").splitlines()[-limit:]:
+        try:
+            out.append(json.loads(line))
+        except Exception:
+            continue
+    return out
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except Exception:
+        return False
+
+
+def _log_path(run_id: str) -> Path:
+    d = C.subdir("scripts") / "logs"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{run_id}.log"
+
+
+def _run_bg(path: str | None, sets: dict) -> int:
+    p = _resolve_script(path or "")
+    if p is None:
+        print(C.L(f"script not found: {path}", f"betik bulunamadı: {path}"), file=sys.stderr)
+        return 2
+    rid = f"r{int(time.time() * 1000):x}"
+    log = _log_path(rid)
+    argv = [sys.executable, "-m", "minis_cli.main", "script", "run", str(p), "--yes", "--quiet"]
+    for k, v in sets.items():
+        argv += ["--set", f"{k}={v}"]
+    env = dict(os.environ)
+    lib = str(Path(__file__).resolve().parents[1])
+    env["PYTHONPATH"] = lib + (":" + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    with log.open("ab") as out:
+        proc = subprocess.Popen(argv, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                start_new_session=True, env=env)
+    rec = {"id": rid, "script": p.name, "path": str(p), "pid": proc.pid, "log": str(log),
+           "started_ms": C.now_ms(), "status": "running", "exit": None}
+    _append_run(rec)
+    if C.want_json():
+        C.emit(rec)
+    else:
+        print(C.L(f"started {rid} · {p.name} · pid {proc.pid} · log {log}",
+                  f"başladı {rid} · {p.name} · pid {proc.pid} · günlük {log}"))
+    return 0
+
+
+def _cmd_script_desk(sub: str, args: list[str]) -> int | None:
+    """Yeni alt komutlar; tanınmazsa None döner (eski akış devralır)."""
+    if sub == "list":
+        items = []
+        for f in sorted(_scripts_dir().glob("*.minis")):
+            meta, steps = parse_script(f.read_text(encoding="utf-8", errors="ignore"))
+            items.append({"name": f.name, "desc": meta.get("desc", ""), "steps": len(steps), "path": str(f)})
+        if C.want_json():
+            C.emit(items)
+            return 0
+        if not items:
+            print(C.L("no scripts (minis script new <name>)", "betik yok (minis script new <ad>)"))
+        for it in items:
+            print(f"  {it['name']:<24} {it['steps']:>2} adım  {it['desc']}")
+        return 0
+    if sub == "show":
+        p = _resolve_script(args[0] if args else "")
+        if p is None:
+            print(C.L("script not found", "betik bulunamadı"))
+            return 2
+        meta, steps = parse_script(p.read_text(encoding="utf-8"))
+        if C.want_json():
+            C.emit({"path": str(p), "meta": meta, "steps": steps})
+            return 0
+        print(C.c(p.name, "bold") + f"  ({len(steps)} adım)  {p}")
+        for i, st in enumerate(steps, 1):
+            print(f"  {i:>2}. " + (f"[{st['label']}] " if st["label"] else "") + st["cmd"])
+        return 0
+    if sub == "runs" or sub == "status":
+        runs = _load_runs()
+        for r in runs:
+            if r.get("status") == "running" and not _alive(r.get("pid", 0)):
+                r["status"] = "ended"
+            r["alive"] = bool(r.get("pid") and _alive(r["pid"]))
+        if C.want_json():
+            C.emit(runs)
+            return 0
+        if not runs:
+            print(C.L("no script runs yet", "henüz betik koşusu yok"))
+        for r in runs[-20:]:
+            mark = "●" if r.get("alive") or r.get("status") == "running" else "○"
+            print(f"{mark} {r.get('id')} · {r.get('script')} · pid {r.get('pid')} · {r.get('status')}"
+                  + (f" · exit {r.get('exit')}" if r.get("exit") is not None else ""))
+        return 0
+    if sub == "logs":
+        rid = args[0] if args else ""
+        if not rid:
+            print(C.L("usage: minis script logs <run-id> [--follow]", "kullanım: minis script logs <koşu-id> [--follow]"))
+            return 2
+        runs = {r.get("id"): r for r in _load_runs()}
+        rec = runs.get(rid)
+        log = Path(rec["log"]) if rec and rec.get("log") else _log_path(rid)
+        if not log.is_file():
+            print(C.L(f"log not found: {rid}", f"günlük bulunamadı: {rid}"))
+            return 1
+        follow = "--follow" in args or "-f" in args
+        pos = 0
+        while True:
+            data = log.read_bytes()[pos:]
+            if data:
+                sys.stdout.write(data.decode("utf-8", errors="replace"))
+                sys.stdout.flush()
+                pos += len(data)
+            if not follow:
+                break
+            alive = bool(rec and rec.get("pid") and _alive(rec["pid"]))
+            if not alive and log.stat().st_size <= pos:
+                break
+            time.sleep(0.5)
+        return 0
+    if sub == "stop":
+        rid = args[0] if args else ""
+        rec = next((r for r in _load_runs() if r.get("id") == rid), None)
+        if not rec:
+            print(C.L(f"run not found: {rid}", f"koşu bulunamadı: {rid}"))
+            return 1
+        pid = int(rec.get("pid") or 0)
+        stopped = False
+        if pid and _alive(pid):
+            try:
+                os.killpg(os.getpgid(pid), signal.SIGTERM)
+            except Exception:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except Exception:
+                    pass
+            for _ in range(10):
+                if not _alive(pid):
+                    stopped = True
+                    break
+                time.sleep(0.2)
+            if not stopped and _alive(pid):
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                    stopped = True
+                except Exception:
+                    pass
+        _append_run({"id": rid, "script": rec.get("script"), "pid": pid, "status": "stopped",
+                     "exit": None, "started_ms": rec.get("started_ms"), "stopped_ms": C.now_ms()})
+        print(C.L(f"stopped {rid}", f"durduruldu {rid}"))
+        return 0
+    return None
+
 def cmd_script(args: list[str]) -> int:
     sub = args[0] if args else "help"
     if sub in ("-h", "--help", "help"):
@@ -101,15 +293,22 @@ def cmd_script(args: list[str]) -> int:
             "  minis script run <file.minis> [--set K=V]... [--dry-run] [--yes]\n"
             "  minis script check <file.minis>     (parse + list steps)\n"
             "  minis script new <name>             (create a template in ~/.minis/scripts)\n"
+            "  minis script list|show <f>|runs|logs <id> [--follow]|stop <id>   script desk\n"
+            "  minis script run <f> --bg            run in background (pid + log + runs.jsonl)\n"
             "Syntax: one command per line; `# @var K=V`, `# @step label`, `${K:-default}`,\n"
             "line continuation with a trailing backslash, blank/# lines ignored.\n",
             "minis script — .minis betik dosyalarını çalıştır\n\n"
             "  minis script run <dosya.minis> [--set K=V]... [--dry-run] [--yes]\n"
             "  minis script check <dosya.minis>   (ayrıştır + adımları listele)\n"
             "  minis script new <ad>              (~/.minis/scripts altında şablon oluştur)\n"
+            "  minis script list|show <d>|runs|logs <id> [--follow]|stop <id>   betik masası\n"
+            "  minis script run <d> --bg            arka planda çalıştır (pid + günlük + runs.jsonl)\n"
             "Sözdizimi: satır başına bir komut; `# @var K=V`, `# @step etiket`, `${K:-varsayılan}`,\n"
             "satır sonu ters eğik çizgiyle birleştirme, boş/# satırlar yok sayılır.\n"))
         return 0
+    desk = _cmd_script_desk(sub, args[1:] if len(args) > 1 else [])
+    if desk is not None:
+        return desk
     if sub == "new":
         name = (args[1] if len(args) > 1 else "script").replace("/", "_")
         if not name.endswith(".minis"):
@@ -153,8 +352,14 @@ def cmd_script(args: list[str]) -> int:
             if "=" in s:
                 k, v = s.split("=", 1)
                 sets[k] = v
+        if C.pop_flag(args, "--bg", "-b"):
+            return _run_bg(src, sets)
+        started = C.now_ms()
         res = run_script(src, sets, dry_run=C.pop_flag(args, "--dry-run", "-n"),
                          yes=C.pop_flag(args, "--yes", "-y"), quiet=C.pop_flag(args, "--quiet", "-q"))
+        _append_run({"id": f"r{started:x}", "script": Path(src).name, "pid": os.getpid(),
+                     "status": "done", "exit": res.get("exit"), "started_ms": started,
+                     "duration_ms": C.now_ms() - started})
         if C.want_json():
             # stdout alanları büyük olabilir; özet + son çıktılar
             C.emit({"exit": res["exit"], "name": res.get("name"), "error": res.get("error"),

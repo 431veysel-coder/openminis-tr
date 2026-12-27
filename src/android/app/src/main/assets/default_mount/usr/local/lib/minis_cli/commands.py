@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from . import core as C
 from . import (
-    ai, aliases, audit, automation, cron, executor, history, iac, metrics, ops, policy, remote, ui, vault,
+    ai, aliases, audit, automation, cron, executor, history, iac, metrics, ops, policy, remote, ui, uipatch, vault,
 )
 
 
@@ -104,6 +104,12 @@ SPEC: dict[str, dict] = {
                  "tr": "komutu sanal görünümde dene, yan etkileri listele",
                  "examples": ["minis simulate 'rm -rf /var/minis/workspace/tmp && touch ok.txt'"],
                  "mistakes": ["Simulation is static analysis of the shell string; variables are not expanded"], "group": "observability"},
+    "ui": {"fn": uipatch.cmd_ui, "en": "runtime UI patches: screen buttons/cards and text overrides (no rebuild)",
+           "tr": "çalışma zamanı arayüz yamaları: ekran düğmeleri/kartları ve metin geçersiz kılma (derleme yok)",
+           "examples": ["minis ui patch list", "minis ui patch add --screen chat --label 'Özet' --value 'bu oturumu özetle'",
+                        "minis ui text set git_panel_changes 'Değişikliklerim'"],
+           "mistakes": ["The app reads /var/minis/shared/uipatch/patches.json; a patch added for a screen the app is not showing yet appears when that screen is opened"],
+           "group": "smart"},
     "script": {"fn": automation.cmd_script, "en": ".minis script files: run, check, new",
                "tr": ".minis betik dosyaları: run, check, new",
                "examples": ["minis script new demo", "minis script run ~/.minis/scripts/demo.minis --set TARGET=/tmp"],

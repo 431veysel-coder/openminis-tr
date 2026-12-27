@@ -41,6 +41,7 @@ import com.openminis.app.screenuse.LiveScreenConfig
 import com.openminis.app.screenuse.LiveScreenSession
 import com.openminis.app.screenuse.ScreenUsePrefs
 import com.openminis.app.screenuse.live.LiveInterventionEngine
+import com.openminis.app.ui.uipatch.UiPatchRow
 import com.openminis.app.screenuse.live.LiveInterventionPrefs
 
 /**
@@ -231,6 +232,7 @@ internal fun ReadinessSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),
         )
+        UiPatchRow(screen = "settings", sessionId = null)
     }
 }
 

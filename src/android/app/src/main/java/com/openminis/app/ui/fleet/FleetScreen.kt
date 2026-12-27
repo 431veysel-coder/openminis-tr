@@ -27,6 +27,8 @@ import com.openminis.app.MinisApp
 import com.openminis.app.R
 import com.openminis.app.fleet.AgentFleetStore
 import com.openminis.app.fleet.FleetAutoDriver
+import com.openminis.app.ui.uipatch.UiPatchRow
+import com.openminis.app.ui.uipatch.uiText
 import com.openminis.app.fleet.AgentStatus
 import com.openminis.app.fleet.FleetAgent
 import com.openminis.app.fleet.FleetEvent
@@ -89,12 +91,13 @@ fun FleetScreen(
     }
 
     SettingsScaffold(
-        title = stringResource(R.string.fleet_title),
+        title = uiText(R.string.fleet_title),
         onBack = onBack,
         actions = {
             TextButton(onClick = { showAdd = true }) { Text(stringResource(R.string.fleet_add_agent)) }
         },
     ) {
+        UiPatchRow(screen = "team", sessionId = null)
         // Özet şeridi
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
