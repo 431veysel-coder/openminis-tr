@@ -56,7 +56,7 @@ object MiniAppBridge {
     }
 
     /** WebView'a enjekte edilecek JS sarmalayıcı: `window.minis.call(...)`. */
-    const val JS_SHIM: String = """
+    val JS_SHIM: String = """
         (function () {
           if (window.minis) return;
           function raw(method, args) {
