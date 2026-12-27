@@ -29,6 +29,9 @@ internal object WorkToolGatePolicy {
         "tmux" to setOf("list", "output"),
     )
 
+    /** Tek kaynak: [ExtraToolGatePolicy] bu kümeyi doğrudan kullanır. */
+    val NAMES: Set<String> = READ_ACTIONS.keys
+
     private val DEFAULT_ACTION: Map<String, String> = mapOf(
         "git_task" to "list",
         "git_prep" to "status",

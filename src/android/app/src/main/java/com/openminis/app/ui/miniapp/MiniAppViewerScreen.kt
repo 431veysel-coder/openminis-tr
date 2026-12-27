@@ -1,6 +1,7 @@
 package com.openminis.app.ui.miniapp
 
 import android.annotation.SuppressLint
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
@@ -137,13 +138,22 @@ internal fun MiniAppViewerScreen(
                     update = { wv ->
                         if (wv.tag == null) {
                             wv.tag = r
+                            // [T-miniapp-webview-hardening] file:// kapalı: içerik yalnızca
+                            // WebViewAssetLoader'ın asset kökeninden servis edilir.
                             wv.settings.javaScriptEnabled = true
                             wv.settings.domStorageEnabled = true
-                            wv.settings.allowFileAccess = true
-                            wv.settings.allowContentAccess = true
+                            wv.settings.allowFileAccess = false
+                            wv.settings.allowContentAccess = false
                             wv.settings.loadWithOverviewMode = true
                             wv.settings.useWideViewPort = true
+                            val loader = r.assetLoader(context)
                             wv.webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
+                                    loader?.shouldInterceptRequest(request.url)
+
+                                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+                                    !MiniAppHtml.allowNavigation(request.url?.toString())
+
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     super.onPageFinished(view, url)
                                     // [T-miniapp-scripts] js betikleri her yüklemede enjekte edilir.
@@ -152,7 +162,7 @@ internal fun MiniAppViewerScreen(
                                     }
                                 }
                             }
-                            r.loadInto(wv)
+                            r.loadInto(wv, context)
                         }
                     },
                     factory = { ctx -> WebView(ctx).apply { settings.javaScriptEnabled = true } },

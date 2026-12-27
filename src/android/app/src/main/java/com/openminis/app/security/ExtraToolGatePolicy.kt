@@ -4,16 +4,16 @@ package com.openminis.app.security
  * [T-tool-gate-extra] Single dispatch point for the tools whose `classify`
  * branches live outside `SecurityGateImpl`:
  *
- *  - work tools  ([WorkToolGatePolicy]): git_task, git_prep, app_map, ui_patch, miniapp, tmux
+ *  - work tools  ([WorkToolGatePolicy.NAMES]): git_task, git_prep, app_map, ui_patch, miniapp, tmux
  *  - device tools ([DeviceToolGatePolicy]): ui_read, ui_action, ui_skill,
- *    check_agent, evolution, execute_code_js
+ *    check_agent, evolution, execute_code_js, find_tools
  *
  * `SecurityGateImpl` is on the architecture line ceiling, so its `when` ends
  * with a one-line call into [classify]; unknown names keep the old
  * UNKNOWN/IRREVERSIBLE fallback in the caller.
  */
 internal object ExtraToolGatePolicy {
-    private val WORK = setOf("git_task", "git_prep", "app_map", "ui_patch", "miniapp", "tmux")
+    private val WORK: Set<String> = WorkToolGatePolicy.NAMES
 
     fun handles(name: String): Boolean = name in WORK || DeviceToolGatePolicy.handles(name)
 

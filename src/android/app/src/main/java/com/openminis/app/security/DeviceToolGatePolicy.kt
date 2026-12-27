@@ -12,16 +12,19 @@ import org.json.JSONObject
  *   - `check_agent` → alt ajan dalgalarını okur → SYSTEM + REVERSIBLE, otomatik izin
  *   - `evolution` → status/list/show okuma; accept/reject/defer/rollback/harvest yazma
  *   - `execute_code_js` → sandbox JS çalıştırma → SYSTEM + REVERSIBLE, onay sorar
+ *   - `find_tools` (T-tool-gate-extra) → araç keşfi, salt okunur → SYSTEM + REVERSIBLE
  */
 internal object DeviceToolGatePolicy {
-    private val KNOWN = setOf("ui_read", "ui_action", "ui_skill", "check_agent", "evolution", "execute_code_js")
+    val KNOWN: Set<String> = setOf(
+        "ui_read", "ui_action", "ui_skill", "check_agent", "evolution", "execute_code_js", "find_tools",
+    )
 
     private val EVOLUTION_READ = setOf("status", "list", "show")
 
     fun handles(name: String): Boolean = name in KNOWN
 
     fun isReadOnly(name: String, toolArgs: String): Boolean = when (name) {
-        "ui_read", "check_agent" -> true
+        "ui_read", "check_agent", "find_tools" -> true
         "evolution" -> evolutionAction(toolArgs) in EVOLUTION_READ
         else -> false
     }
@@ -37,6 +40,7 @@ internal object DeviceToolGatePolicy {
             "ui_action" -> "Taps/types on the device screen via accessibility"
             "ui_skill" -> "Replays a recorded device-operation skill"
             "check_agent" -> "Read-only sub-agent wave status"
+            "find_tools" -> "Read-only tool discovery"
             "evolution" -> if (read) "Read-only self-evolution query" else "Self-evolution proposal decision"
             else -> "Sandbox JavaScript execution"
         }
