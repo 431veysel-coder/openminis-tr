@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.openminis.app.R
 import com.openminis.app.navigation.Routes
 import com.openminis.app.ui.canvas.CanvasLaunchBus
+import com.openminis.app.ui.uipatch.UiPatchRow
 import com.openminis.app.ui.theme.m3Icon
 
 /**
@@ -82,6 +83,7 @@ internal fun ChatQuickAccessBar(sessionId: String) {
             showMore = true
         }
     }
+    UiPatchRow(screen = "chat", sessionId = sessionId)
 
     if (showMore) {
         AlertDialog(

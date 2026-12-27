@@ -19,7 +19,9 @@ class ScreenChangeGate(
 ) {
     private var lastSignature: IntArray? = null
     private var lastEmitMs: Long = 0
-    private var userInteractionAtMs: Long = Long.MIN_VALUE
+    // 0 = "henüz etkileşim yok". Long.MIN_VALUE kullanmak `now - MIN_VALUE`
+    // taşmasına yol açıyor ve sıcak pencereyi kalıcı olarak açık bırakıyordu.
+    private var userInteractionAtMs: Long = 0
 
     fun markUserInteraction(nowMs: Long) {
         userInteractionAtMs = nowMs
@@ -64,7 +66,8 @@ class ScreenChangeGate(
     fun decide(nowMs: Long, signature: IntArray): Decision {
         val prev = lastSignature
         val diff = if (prev == null) 1f else diffRatio(prev, signature)
-        val hot = nowMs - userInteractionAtMs <= hotWindowMs
+        val hot = userInteractionAtMs > 0 && nowMs >= userInteractionAtMs &&
+            nowMs - userInteractionAtMs <= hotWindowMs
         val gap = if (hot) activeGapMs else quietGapMs
         val since = nowMs - lastEmitMs
         return when {
@@ -84,7 +87,7 @@ class ScreenChangeGate(
     fun reset() {
         lastSignature = null
         lastEmitMs = 0
-        userInteractionAtMs = Long.MIN_VALUE
+        userInteractionAtMs = 0
     }
 
     data class Decision(val emit: Boolean, val changedRatio: Float, val reason: String)

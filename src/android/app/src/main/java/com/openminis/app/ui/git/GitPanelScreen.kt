@@ -1,6 +1,7 @@
 package com.openminis.app.ui.git
 
 import androidx.compose.foundation.clickable
+import com.openminis.app.ui.uipatch.UiPatchRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,6 +127,7 @@ fun GitPanelScreen(
                                 },
                             )
                         }
+                        UiPatchRow(screen = "git", sessionId = viewModel.sessionId)
                         val changedCount = state.status?.entries?.size ?: 0
                         TabRow(selectedTabIndex = state.tab.ordinal) {
                             Tab(

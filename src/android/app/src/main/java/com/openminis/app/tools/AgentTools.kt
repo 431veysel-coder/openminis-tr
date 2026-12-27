@@ -212,6 +212,8 @@ object AgentTools {
         add(LiveScreenTool.definition())
         // [T-live-intervention-v2] Canlı müdahale: gerçek zamanlı ekran + ses oturumu.
         add(LiveInterventionTool.definition())
+        // [T-runtime-ui-patch] Derlemesiz arayüz yaması (sohbet/git ekranına düğme).
+        add(UiPatchTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())
