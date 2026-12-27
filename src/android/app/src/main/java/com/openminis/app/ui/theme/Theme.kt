@@ -180,9 +180,13 @@ fun MinisTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     fontScale: Float = 1f,
     dynamicColor: Boolean = false,
+    themeId: String = ThemeCatalog.DEFAULT_ID,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    // [T-theme-catalog] Seçili tema stili (renk + shapes). Duvar kağıdı (Monet)
+    // açıkken renkler sistem şemasından gelir; stil yine de shapes'i etkiler.
+    val preset = ThemeCatalog.byId(themeId)
     // [T-android-monet-dynamic-color] The framework only carries the system_*
     // color resources on Android 12+, so the gate is a correctness
     // requirement, not a nicety: below S those resources do not resolve.
@@ -191,13 +195,18 @@ fun MinisTheme(
     // surface/onSurface pairs with contrast built in, so the hand-measured
     // WCAG notes on the static palettes do not apply to this branch.
     val dynamicActive = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val colorScheme = if (dynamicActive) {
+    val baseScheme = if (dynamicActive) {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (darkTheme) DarkColorScheme else LightColorScheme
+    } else if (darkTheme) preset.dark else preset.light
+    // [T-theme-custom] Kullanıcı özel vurgu rengi seçtiyse paletin üstüne biner.
+    val customAccent = ThemeCustomizer.accent(context)
+    val colorScheme = if (customAccent != null) {
+        ThemeCustomizer.applyTo(baseScheme, darkTheme, customAccent)
+    } else baseScheme
     // 两套独立的视觉系统：
     //   非动态 → Apple 风格（圆角大、Roboto 字重偏轻、自有 ChatPalette）
     //   动态   → M3 Expressive（官方 Shape tokens、Material You 全套色板+文字）
-    val shapes = if (dynamicActive) M3ExpressiveShapes else AppleShapes
+    val shapes = if (dynamicActive) M3ExpressiveShapes else preset.shapes
     val typography = if (dynamicActive) {
         M3Typography  // M3 官方 Type Scale（Display/Headline/Title/Body/Label）
     } else {
@@ -205,7 +214,9 @@ fun MinisTheme(
     }
     val fallbackChatPalette = if (darkTheme) DarkChatPalette else LightChatPalette
     val chatPalette =
-        if (dynamicActive) {
+        // [T-theme-catalog] Monet ya da seçili tema varsayılan dışıysa sohbet yüzeyleri
+        // de tema şemasından türetilir (aksi halde sohbet teal kalırdı).
+        if (dynamicActive || preset.id != ThemeCatalog.DEFAULT_ID) {
             dynamicChatPalette(colorScheme, fallbackChatPalette)
         } else {
             fallbackChatPalette

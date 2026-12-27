@@ -136,8 +136,8 @@ fun autoExpandThinkingEnabled(context: Context): Boolean = getAppearancePrefs(co
 // [T-android-app-icon-tile-max-width] Upper bound for one icon tile (matches the 192px rasterization; uncapped tiles blurred at ~380dp on tablets).
 private val APP_ICON_TILE_MAX_WIDTH = 192.dp
 
-private val fontScaleLabels = listOf("XS", "Small", "Default", "Medium", "Large", "XL")
-private val fontScaleValues = listOf(-2, -1, 0, 1, 2, 3)
+internal val fontScaleLabels = listOf("XS", "Small", "Default", "Medium", "Large", "XL")
+internal val fontScaleValues = listOf(-2, -1, 0, 1, 2, 3)
 private val fontScaleMultipliers = listOf(0.88f, 0.94f, 1.0f, 1.06f, 1.12f, 1.21f)
 
 private data class LanguageOption(val code: String, val flag: String, val label: String)
@@ -309,6 +309,11 @@ fun AppearanceScreen(
                 showDivider = false,
             )
         }
+
+        // [T-theme-catalog] Tema stili seçici (Teal / Gece Mavisi / Gün Batımı / Orman / OLED).
+        ThemeStyleSection(prefs = { prefs.value })
+        // [T-theme-custom] Özel vurgu rengi seçici.
+        AccentColorSection(prefs = { prefs.value })
 
         // -- Launch Session --
         // Bolt=Auto, History=Last Session, ChatBubble=New Chat, Home=Home.
@@ -772,60 +777,5 @@ fun AppearanceScreen(
         }
 
         Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun FontScaleSliderRow(
-    label: String,
-    level: Int,
-    onLevelChange: (Int) -> Unit,
-    showDivider: Boolean,
-) {
-    val idx = fontScaleValues.indexOf(level).coerceIn(0, fontScaleValues.lastIndex)
-    var sliderPos by remember(level) { mutableFloatStateOf(idx.toFloat()) }
-    val currentLabel = fontScaleLabels.getOrElse(sliderPos.roundToInt()) { "Default" }
-
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                currentLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("A", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Slider(
-                value = sliderPos,
-                onValueChange = { sliderPos = it },
-                onValueChangeFinished = {
-                    val newIdx = sliderPos.roundToInt().coerceIn(0, fontScaleValues.lastIndex)
-                    sliderPos = newIdx.toFloat()
-                    onLevelChange(fontScaleValues[newIdx])
-                },
-                valueRange = 0f..5f,
-                steps = 4,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp),
-            )
-            Text("A", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    if (showDivider) {
-        val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 14.dp)
-                .height(0.5.dp)
-                .background(dividerColor),
-        )
     }
 }

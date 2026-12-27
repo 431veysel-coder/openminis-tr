@@ -143,6 +143,8 @@ object Routes {
     fun chatFiles(sessionId: String) = "chat_files/$sessionId"
     /** [P2-git-panel] Git panel over the session workspace (status / commit / history / diff). */
     const val GIT_PANEL = "git_panel/{sessionId}"
+    // [T-git-chat-panel] Git panelinin ayrı sohbet penceresi.
+    const val GIT_CHAT = "git_chat/{sessionId}"
     fun gitPanel(sessionId: String) = "git_panel/${android.net.Uri.encode(sessionId)}"
     /** [T-memory-center] Memory page (file list); also the deep-link target. */
     const val MEMORY = "memory"
@@ -172,6 +174,14 @@ object Routes {
     /** [T-logcat-panel] In-app live view of this process's logcat stream. */
     const val LOGCAT_PANEL = "logcat_panel"
     const val APPEARANCE = "appearance"
+    // [T-feature-hub] Minis X Ultra Özellikler — eklenen tüm özelliklerin tek listesi.
+    const val FEATURES = "features"
+    // [T-design-mode] Düzenleme / tasarım modu: içerik ekle, düzenle, sırala.
+    const val DESIGN_MODE = "design_mode"
+    // [T-mini-apps] Mini Uygulamalar Çekmecesi — derlemeden eklenen mini uygulamalar.
+    const val MINI_APPS = "mini_apps"
+    // [T-miniapp-library] Mini uygulamayı bir uygulama gibi açan görüntüleyici.
+    const val MINI_APP_WEB = "mini_app_viewer/{appId}"
     const val BACKGROUND = "background"
     const val ABOUT = "about"
     const val ONBOARDING_MODELS = "onboarding_models"
@@ -196,6 +206,8 @@ object Routes {
     fun sessionStorageDetail(sessionId: String) = "session_storage/$sessionId"
     fun memoryFileEdit(fileName: String, isGlobal: Boolean) = "memory_file/$fileName/$isGlobal"
     fun chat(sessionId: String) = "chat/$sessionId"
+    // [T-miniapp-library] Mini uygulamayı tam ekran açan görüntüleyici rotası.
+    fun miniAppViewer(appId: String) = "mini_app_viewer/" + android.net.Uri.encode(appId)
     fun providerDetail(instanceId: String) = "provider/$instanceId"
     fun shadowVoiceDetail(instanceId: String) = "voice_service/$instanceId"
     fun modelGroupDetail(groupId: String) = "model_group/$groupId"

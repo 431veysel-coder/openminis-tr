@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +43,7 @@ import com.openminis.app.accessibility.MinisAccessibilityService
 import com.openminis.app.offload.ShizukuManager
 import com.openminis.app.power.PowerOptimizationManager
 import com.openminis.app.screenuse.LiveScreenConfig
+import com.openminis.app.screenuse.LiveScreenMetrics
 import com.openminis.app.screenuse.LiveScreenSession
 import com.openminis.app.screenuse.ScreenUsePrefs
 import com.openminis.app.screenuse.live.LiveInterventionEngine
@@ -56,6 +62,17 @@ import com.openminis.app.screenuse.live.LiveInterventionPrefs
 internal fun ReadinessSection() {
     val context = LocalContext.current
     var tick by remember { mutableStateOf(0) }
+    // [T-live-intervention-enabled] v2 anahtarı: tercihi yaz + motoru başlat; hata varsa geri al.
+    fun startV2(onError: (String) -> Unit, onPreferred: (Boolean) -> Unit) {
+        LiveInterventionPrefs.setEnabled(context, true)
+        onPreferred(true)
+        val out = LiveInterventionEngine.start(context)
+        if (!out.ok) {
+            LiveInterventionPrefs.setEnabled(context, false)
+            onPreferred(false)
+            onError(out.message)
+        }
+    }
     val ready = remember(tick) { buildReadiness(context) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -123,7 +140,12 @@ internal fun ReadinessSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
         )
-        var liveOn by remember { mutableStateOf(LiveScreenSession.userEnabled(context)) }
+        // [T-live-screen-session-persist] Süreç yeniden başladıysa oturumu geri yükle.
+        var liveOn by remember {
+            LiveScreenSession.ensureRestored(context)
+            mutableStateOf(LiveScreenSession.userEnabled(context))
+        }
+        var showConsent by remember { mutableStateOf(false) }
         val liveActive = remember(tick, liveOn) { LiveScreenSession.isActive() }
         ReadinessToggleRow(
             title = stringResource(R.string.live_screen_toggle_title),
@@ -133,12 +155,119 @@ internal fun ReadinessSection() {
                 else -> stringResource(R.string.live_screen_toggle_detail_off)
             },
             checked = liveOn,
-            onCheckedChange = {
-                liveOn = it
-                LiveScreenSession.setUserEnabled(context, it)
-                tick++
+            onCheckedChange = { want ->
+                // [T-live-screen-consent] İlk açılışta ekranın modele gönderileceğini bir kez onaylat.
+                if (want && !LiveScreenSession.hasConsent(context)) {
+                    showConsent = true
+                } else {
+                    liveOn = want
+                    LiveScreenSession.setUserEnabled(context, want)
+                    tick++
+                }
             },
         )
+        if (showConsent) {
+            AlertDialog(
+                onDismissRequest = { showConsent = false },
+                title = { Text(stringResource(R.string.live_screen_consent_title)) },
+                text = { Text(stringResource(R.string.live_screen_consent_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showConsent = false
+                        LiveScreenSession.grantConsent(context)
+                        liveOn = true
+                        LiveScreenSession.setUserEnabled(context, true)
+                        tick++
+                    }) { Text(stringResource(R.string.live_screen_consent_allow)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConsent = false }) {
+                        Text(stringResource(R.string.live_screen_consent_cancel))
+                    }
+                },
+            )
+        }
+
+        // [T-live-screen-ttl-ui] Oturum süresi seçenekleri (60/120/300/600/900 sn).
+        var liveTtl by remember { mutableStateOf(LiveScreenSession.ttlSec(context)) }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.live_screen_ttl_title),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.live_screen_ttl_detail, liveTtl),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 4.dp),
+            ) {
+                LiveScreenSession.TTL_PRESETS.forEach { sec ->
+                    FilterChip(
+                        selected = liveTtl == sec,
+                        onClick = {
+                            liveTtl = sec
+                            LiveScreenSession.setTtlSec(context, sec)
+                            // Açık oturum varsa yeni süreyle uzanır.
+                            if (LiveScreenSession.isActive()) LiveScreenSession.extend(context, sec)
+                            tick++
+                        },
+                        label = {
+                            Text(
+                                text = if (sec >= 60) "${sec / 60} dk" else "$sec sn",
+                                fontSize = 12.sp,
+                            )
+                        },
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                }
+            }
+        }
+
+        // [T-live-screen-audit-view] Son oturum olayları — "ne zaman kim açtı/kapattı".
+        val recent = remember(tick) { LiveScreenMetrics.recentAudit(context, 5) }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.live_screen_recent_title),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (recent.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.live_screen_recent_empty),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                recent.forEach { line ->
+                    Text(
+                        text = line.take(140),
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         var pauseOff by remember { mutableStateOf(ScreenUsePrefs.pauseOnScreenOff(context)) }
         ReadinessToggleRow(
             title = stringResource(R.string.live_screen_pause_off_title),
@@ -209,23 +338,59 @@ internal fun ReadinessSection() {
             modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
         )
         var v2Preferred by remember { mutableStateOf(LiveInterventionPrefs.enabled(context)) }
+        var v2Error by remember { mutableStateOf<String?>(null) }
+        var showV2Consent by remember { mutableStateOf(false) }
         val v2Status by LiveInterventionEngine.status.collectAsStateWithLifecycle()
+        val v2Running = v2Status.phase.name != "IDLE" && v2Status.phase.name != "STOPPED"
         ReadinessToggleRow(
             title = stringResource(R.string.live_v2_toggle_title),
-            detail = when (v2Status.phase.name) {
-                "IDLE", "STOPPED" -> if (v2Preferred) {
-                    stringResource(R.string.live_v2_toggle_detail_ready)
-                } else {
-                    stringResource(R.string.live_v2_toggle_detail_off)
-                }
-                else -> stringResource(R.string.live_v2_toggle_detail_running, v2Status.phase.name, v2Status.framesSent.toLong())
+            detail = when {
+                v2Running && v2Status.voiceInput ->
+                    stringResource(R.string.live_v2_toggle_detail_running, v2Status.phase.name, v2Status.framesSent.toLong())
+                v2Running ->
+                    stringResource(R.string.live_v2_toggle_detail_running_observer, v2Status.phase.name, v2Status.framesSent.toLong())
+                v2Error != null -> stringResource(R.string.live_v2_toggle_detail_start_failed, v2Error!!)
+                v2Preferred -> stringResource(R.string.live_v2_toggle_detail_ready)
+                else -> stringResource(R.string.live_v2_toggle_detail_off)
             },
-            checked = v2Preferred,
-            onCheckedChange = {
-                v2Preferred = it
-                LiveInterventionPrefs.setEnabled(context, it)
+            checked = v2Running || v2Preferred,
+            onCheckedChange = { on ->
+                // [T-live-intervention-enabled] Anahtar artık gerçekten iş yapar:
+                // aç → tercih kaydedilir + oturum başlatılır; kapat → oturum durur.
+                // [T-live-screen-consent] Onay yoksa önce onay diyaloğu.
+                v2Error = null
+                if (on) {
+                    if (!LiveScreenSession.hasConsent(context)) {
+                        showV2Consent = true
+                    } else {
+                        startV2(onError = { e -> v2Error = e }, onPreferred = { v2Preferred = it })
+                    }
+                } else {
+                    LiveInterventionEngine.stop()
+                    LiveInterventionPrefs.setEnabled(context, false)
+                    v2Preferred = false
+                }
             },
         )
+        if (showV2Consent) {
+            AlertDialog(
+                onDismissRequest = { showV2Consent = false },
+                title = { Text(stringResource(R.string.live_screen_consent_title)) },
+                text = { Text(stringResource(R.string.live_screen_consent_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showV2Consent = false
+                        LiveScreenSession.grantConsent(context)
+                        startV2(onError = { e -> v2Error = e }, onPreferred = { v2Preferred = it })
+                    }) { Text(stringResource(R.string.live_screen_consent_allow)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showV2Consent = false }) {
+                        Text(stringResource(R.string.live_screen_consent_cancel))
+                    }
+                },
+            )
+        }
         Text(
             text = stringResource(R.string.live_v2_note),
             fontSize = 11.sp,

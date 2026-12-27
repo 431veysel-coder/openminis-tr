@@ -1,0 +1,166 @@
+package com.openminis.app.ui.settings
+
+import android.net.Uri
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.openminis.app.R
+
+/**
+ * [T-feature-hub] "Minis X Ultra Özellikler" — tek ekranda tüm özellikler.
+ *
+ * Amaç: eklenen her özelliği (canlı ekran, canlı müdahale, ekip, git paneli,
+ * tema, evrim motoru ...) buradan tek bakışta görmek, açıp kapatmak, ilgili
+ * ekranına tek dokunuşla gitmek. Gerçek durum `FeatureRegistry`'deki tercih
+ * anahtarlarından okunur; burada kopya tutulmaz.
+ */
+@Composable
+internal fun FeatureHubScreen(
+    onBack: () -> Unit,
+    onOpenRoute: (String) -> Unit = {},
+) {
+    val context = LocalContext.current
+    var version by remember { mutableIntStateOf(0) }
+
+    SettingsScaffold(title = stringResource(R.string.feature_hub_title), onBack = onBack) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.feature_hub_subtitle),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+            )
+
+            FeatureCategory.entries.forEach { cat ->
+                val items = remember(version, cat) { FeatureRegistry.byCategory(cat) }
+                if (items.isEmpty()) return@forEach
+                Text(
+                    text = stringResource(cat.labelRes),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp),
+                )
+                items.forEach { feature ->
+                    val on = remember(version) { runCatching { feature.isOn(context) }.getOrDefault(false) }
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (feature.switchable) {
+                                        runCatching { feature.setOn(context, !on) }
+                                        version++
+                                    } else {
+                                        feature.route?.let { onOpenRoute(it) }
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(feature.titleRes),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(feature.descRes),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (feature.switchable) {
+                                Switch(
+                                    checked = on,
+                                    onCheckedChange = { want ->
+                                        runCatching { feature.setOn(context, want) }
+                                        version++
+                                    },
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.feature_hub_open),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                    if (feature.route != null && feature.switchable) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 8.dp, bottom = 4.dp)
+                                .clickable { onOpenRoute(feature.route!!) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Spacer(Modifier.width(2.dp))
+                            Text(
+                                text = stringResource(R.string.feature_hub_open_settings),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** `minis://route/<route>` deep link'i ile rota açar (ChatQuickAccess.openRoute ile aynı yol). */
+internal fun openFeatureRoute(context: android.content.Context, route: String) {
+    runCatching {
+        val uri = Uri.parse("minis://route/" + Uri.encode(route))
+        val intent = Intent(Intent.ACTION_VIEW, uri)
+            .setPackage(context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        context.startActivity(intent)
+    }
+}

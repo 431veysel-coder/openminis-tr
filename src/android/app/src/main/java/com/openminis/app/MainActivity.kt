@@ -42,12 +42,8 @@ import com.openminis.app.ui.navigation.AppNavigation
 import com.openminis.app.navigation.Routes
 import com.openminis.app.ui.navigation.safeNavigate
 import com.openminis.app.ui.NewerDatabaseGuidanceScreen
-import com.openminis.app.ui.settings.KEY_DYNAMIC_COLOR
-import com.openminis.app.ui.settings.KEY_FONT_APP_BASE
-import com.openminis.app.ui.settings.KEY_KEEP_SCREEN_AWAKE
 import com.openminis.app.config.KEY_LANGUAGE
 import com.openminis.app.ui.settings.KEY_LAUNCH_SESSION
-import com.openminis.app.ui.settings.KEY_THEME_MODE
 import com.openminis.app.config.PREF_APPEARANCE
 import com.openminis.app.ui.settings.getAppearancePrefs
 import com.openminis.app.ui.settings.fontScaleForLevel
@@ -537,28 +533,12 @@ class MainActivity : ComponentActivity() {
                     onDismiss = { pendingDbReport = null },
                 )
             }
-            // [T-android-prefs-double-read] Same instance as onStart's
-            // `appearancePrefs` (one SharedPreferences handle per Activity,
-            // not one per reader).
-            val prefs = appearancePrefs
-            var themeMode by remember { mutableIntStateOf(prefs.getInt(KEY_THEME_MODE, 0)) }
-            var appBaseLevel by remember { mutableIntStateOf(prefs.getInt(KEY_FONT_APP_BASE, 0)) }
-            var dynamicColor by remember { mutableStateOf(prefs.getBoolean(KEY_DYNAMIC_COLOR, false)) }
-
-            DisposableEffect(prefs) {
-                val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
-                    when (key) {
-                        KEY_THEME_MODE -> themeMode = sp.getInt(KEY_THEME_MODE, 0)
-                        KEY_FONT_APP_BASE -> appBaseLevel = sp.getInt(KEY_FONT_APP_BASE, 0)
-                        KEY_DYNAMIC_COLOR -> dynamicColor = sp.getBoolean(KEY_DYNAMIC_COLOR, false)
-                        KEY_KEEP_SCREEN_AWAKE -> applyKeepScreenAwakeFlag(
-                            SessionActivityTracker.activeSessions.value.isNotEmpty()
-                        )
-                    }
+            // [T-android-prefs-double-read] Appearance prefs are observed in
+            // ui/settings/AppearanceState.kt (single handle, same as onStart's).
+            val (themeMode, themeStyle, appBaseLevel, dynamicColor, accentTick) =
+                com.openminis.app.ui.settings.rememberAppearanceState {
+                    applyKeepScreenAwakeFlag(SessionActivityTracker.activeSessions.value.isNotEmpty())
                 }
-                prefs.registerOnSharedPreferenceChangeListener(listener)
-                onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-            }
 
             val darkTheme = when (themeMode) {
                 1 -> false
@@ -583,7 +563,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, dynamicColor = dynamicColor) {
+            MinisTheme(darkTheme = darkTheme, fontScale = fontScale, dynamicColor = dynamicColor, themeId = themeStyle) {
                 val navController = rememberNavController().also { this.navController = it }
 
                 // T166: drive `SessionActivityTracker.setPresent` /

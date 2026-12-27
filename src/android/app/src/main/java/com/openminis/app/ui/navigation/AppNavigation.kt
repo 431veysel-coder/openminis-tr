@@ -477,6 +477,9 @@ fun AppNavigation(
                 onPermissionsClick = { navController.safeNavigate(Routes.PERMISSIONS) },
                 onUsageClick = { navController.safeNavigate(Routes.USAGE_STATS) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
+                onFeaturesClick = { navController.safeNavigate(Routes.FEATURES) },
+                onDesignModeClick = { navController.safeNavigate(Routes.DESIGN_MODE) },
+                onMiniAppsClick = { navController.safeNavigate(Routes.MINI_APPS) },
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onWebSearchClick = { navController.safeNavigate(Routes.WEB_SEARCH) },
                 // [GH#131] Lifecycle hooks settings.
@@ -709,24 +712,9 @@ fun AppNavigation(
             )
         }
 
-        // [P2-git-panel] Session workspace Git panel: changes / commit with
-        // AI-generated message / history / diff viewer.
-        composable(
-            Routes.GIT_PANEL,
-            arguments = listOf(
-                androidx.navigation.navArgument("sessionId") {
-                    type = androidx.navigation.NavType.StringType
-                },
-            ),
-        ) { backStackEntry ->
-            val gitSessionId = backStackEntry.arguments?.getString("sessionId")
-                ?: return@composable
-            com.openminis.app.ui.git.GitPanelRoute(
-                sessionId = gitSessionId,
-                providerRepository = providerRepository,
-                onBack = { navController.safePopBackStack() },
-            )
-        }
+
+        // [T-feature-routes] git panel/chat, feature hub, design mode, mini apps.
+        featureRoutes(navController, providerRepository)
 
         // [T-memory-center] One entry point for everything persistent; the file
         // manager hangs off it. Extracted to MemoryNavGraph.kt to keep this file
@@ -828,6 +816,7 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
             )
         }
+
 
         composable(Routes.WEB_SEARCH) {
             com.openminis.app.ui.settings.WebSearchSettingsScreen(

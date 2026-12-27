@@ -1,0 +1,90 @@
+package com.openminis.app.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.openminis.app.data.repository.ProviderRepository
+
+/**
+ * [T-feature-routes] Git panel + git chat, feature hub, design mode and the
+ * mini app drawer/viewer destinations. Extracted from AppNavigation.kt so that
+ * file stays inside its architecture line ceiling.
+ */
+fun NavGraphBuilder.featureRoutes(navController: NavController, providerRepository: ProviderRepository) {
+    // [P2-git-panel] Session workspace Git panel: changes / commit with
+    // AI-generated message / history / diff viewer.
+    composable(
+        Routes.GIT_PANEL,
+        arguments = listOf(
+            androidx.navigation.navArgument("sessionId") {
+                type = androidx.navigation.NavType.StringType
+            },
+        ),
+    ) { backStackEntry ->
+        val gitSessionId = backStackEntry.arguments?.getString("sessionId")
+            ?: return@composable
+        com.openminis.app.ui.git.GitPanelRoute(
+            sessionId = gitSessionId,
+            providerRepository = providerRepository,
+            onBack = { navController.safePopBackStack() },
+            onOpenChat = {
+                navController.safeNavigate("git_chat/" + android.net.Uri.encode(gitSessionId))
+            },
+        )
+    }
+
+    // [T-git-chat-panel] Git panelinin ayrı sohbet penceresi (kendi modeliyle).
+    composable(
+        Routes.GIT_CHAT,
+        arguments = listOf(
+            androidx.navigation.navArgument("sessionId") {
+                type = androidx.navigation.NavType.StringType
+            },
+        ),
+    ) { backStackEntry ->
+        val chatSessionId = backStackEntry.arguments?.getString("sessionId") ?: return@composable
+        com.openminis.app.ui.git.GitChatScreen(
+            sessionId = chatSessionId,
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+
+    // [T-feature-hub] Minis X Ultra Özellikler: tüm özellikler tek listede.
+    composable(Routes.FEATURES) {
+        com.openminis.app.ui.settings.FeatureHubScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenRoute = { route ->
+                navController.safeNavigate(route)
+            },
+        )
+    }
+
+    // [T-design-mode] Düzenleme / tasarım modu.
+    composable(Routes.DESIGN_MODE) {
+        com.openminis.app.ui.settings.DesignModeScreen(
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+
+    // [T-mini-apps] Mini Uygulamalar Çekmecesi.
+    composable(Routes.MINI_APPS) {
+        com.openminis.app.ui.miniapp.MiniAppDrawerScreen(
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+
+    // [T-miniapp-library] Mini uygulama görüntüleyici (web/HTML uygulama gibi).
+    composable(
+        Routes.MINI_APP_WEB,
+        arguments = listOf(
+            androidx.navigation.navArgument("appId") { type = androidx.navigation.NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val viewerId = backStackEntry.arguments?.getString("appId") ?: return@composable
+        com.openminis.app.ui.miniapp.MiniAppViewerScreen(
+            appId = android.net.Uri.decode(viewerId),
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+}

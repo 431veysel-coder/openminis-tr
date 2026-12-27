@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material.icons.outlined.DesignServices
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Dns
@@ -113,6 +115,12 @@ fun SettingsScreen(
     onPermissionsClick: () -> Unit = {},
     onUsageClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
+    // [T-feature-hub] Minis X Ultra Özellikler: eklenen tüm özellikler tek listede.
+    onFeaturesClick: () -> Unit = {},
+    // [T-design-mode] Düzenleme / tasarım modu.
+    onDesignModeClick: () -> Unit = {},
+    // [T-mini-apps] Mini Uygulamalar Çekmecesi.
+    onMiniAppsClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     // T219-2: Mount External Folders entry. Default no-op for any caller
     // that hasn't wired the route yet.
@@ -181,6 +189,30 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_section_appearance),
                     subtitle = stringResource(R.string.settings_appearance_subtitle),
                     onClick = onAppearanceClick,
+                )
+                // [T-feature-hub] Eklenen tüm özelliklerin tek merkezi.
+                SettingsRow(
+                    icon = Icons.Outlined.Widgets,
+                    iconColor = IosTeal,
+                    title = stringResource(R.string.feature_hub_title),
+                    subtitle = stringResource(R.string.feature_hub_subtitle),
+                    onClick = onFeaturesClick,
+                )
+                // [T-design-mode] Düzenleme / tasarım modu.
+                SettingsRow(
+                    icon = Icons.Outlined.DesignServices,
+                    iconColor = IosOrange,
+                    title = stringResource(R.string.design_mode_title),
+                    subtitle = stringResource(R.string.design_mode_short_subtitle),
+                    onClick = onDesignModeClick,
+                )
+                // [T-mini-apps] Mini Uygulamalar Çekmecesi.
+                SettingsRow(
+                    icon = Icons.Outlined.Extension,
+                    iconColor = IosTeal,
+                    title = stringResource(R.string.miniapp_drawer_title),
+                    subtitle = stringResource(R.string.miniapp_drawer_subtitle),
+                    onClick = onMiniAppsClick,
                     showDivider = false,
                 )
             }
