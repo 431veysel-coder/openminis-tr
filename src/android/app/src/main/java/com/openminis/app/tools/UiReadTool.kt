@@ -46,14 +46,11 @@ object UiReadTool {
         // "no accessibility service" and "dump failed" indistinguishable from a
         // real (empty) screen, so the GUI loop's read-again-to-verify treated
         // dead reads as observations. The CLI's exit status now decides.
-        val script = """
-            if [ -x /usr/local/bin/android-a11y-cli ]; then
-              android-a11y-cli read-screen 2>&1 | head -c $cap
-            else
-              echo "android-a11y-cli not available in sandbox; use su_exec to reach host tools"
-              exit 127
-            fi
-        """.trimIndent()
+        // [T-ui-read-dump] The CLI has no `read-screen` subcommand anymore — the
+        // a11y tree comes from `ui dump` as a JSON envelope. A tiny python3
+        // filter turns it back into the human text snapshot the agent expects
+        // (indented label @x,y [tıkla/yaz/seçili]).
+        val script = A11yDumpText.script(cap)
         // [T-a11y-host-shell] Was ProcessBuilder("/bin/bash","-c",script) on the
         // host — stock Android has no /bin/bash host-side and the CLI stub lives
         // in the guest rootfs, so every real device saw "Error: Cannot run

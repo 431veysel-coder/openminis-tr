@@ -46,13 +46,7 @@ internal fun uiTools(deps: McpToolDeps): List<McpToolSpec> = listOf(
 )
 
 private fun uiRead(deps: McpToolDeps): McpServerCore.CallResult {
-    val command = """
-        if [ -x /usr/local/bin/android-a11y-cli ]; then
-          android-a11y-cli read-screen 2>&1 | head -c 6000 || true
-        else
-          echo "android-a11y-cli not available in sandbox"
-        fi
-    """.trimIndent()
+    val command = com.openminis.app.tools.A11yDumpText.script(6000)
     return McpToolShared.gateAndRun(deps, "ui_read", command) {
         McpToolShared.executeInGuest(command, 30)
     }
