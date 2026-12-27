@@ -57,12 +57,13 @@ object FleetTool {
             "max_runtime_minutes" to AgentToolParam("integer", "For add_agent: stale cutoff in minutes (default 60)."),
             "limit" to AgentToolParam("integer", "For events: number of events (default 20)."),
             "task_status" to AgentToolParam("string", "For list_tasks: optional filter (queued/running/done/failed/cancelled/waiting_input)."),
+            "goal" to AgentToolParam("string", "delegate: lidere bolunecek hedef."),
         ),
         required = listOf("tool_title", "action"),
         propertyOrdering = listOf(
             "tool_title", "action", "agent_id", "agent_name", "model_entry_id", "role",
             "prompt", "task_id", "wait", "max_retries", "backoff_ms", "auto_resume",
-            "max_runtime_minutes", "limit", "task_status",
+            "max_runtime_minutes", "limit", "task_status", "goal",
         ),
     )
 
@@ -89,8 +90,9 @@ object FleetTool {
                 "set_model" -> setModel(store, args, now)
                 "events" -> events(store, args)
                 "tick" -> tick(context, store, now)
+                "delegate" -> delegate(context, args, sessionId)
                 else -> ToolExecutionResult(
-                    "Error: action must be one of list, add_agent, remove_agent, enqueue, run, status, list_tasks, resume, cancel, set_model, events, tick",
+                    "Error: action must be one of list, add_agent, remove_agent, enqueue, run, delegate, status, list_tasks, resume, cancel, set_model, events, tick",
                     false, ToolErrorCode.INVALID_ARGUMENTS,
                 )
             }
@@ -100,6 +102,25 @@ object FleetTool {
     }
 
     // ---------------------------------------------------------------- aksiyonlar
+
+    /**
+     * [T-fleet-leader-delegation] Hedefi lider modeline boler, uye gorevlerini
+     * kuyruga ekler ve HEMEN doner — sohbet kilitlenmez.
+     */
+    private fun delegate(context: Context, args: JSONObject, sessionId: String?): ToolExecutionResult {
+        val goal = args.optString("goal").ifBlank { args.optString("prompt") }.trim()
+        if (goal.isEmpty()) {
+            return ToolExecutionResult("Error: delegate requires goal", false, ToolErrorCode.INVALID_ARGUMENTS)
+        }
+        val started = com.openminis.app.fleet.FleetDelegationService.delegateAsync(context, goal, sessionId)
+        return ToolExecutionResult(
+            if (started)
+                "Delegasyon arka planda basladi; sohbet serbest. Lider plani uyelere bolup kuyruga ekleyince " +
+                    "fleet action=list_tasks ile gorebilirsin."
+            else "Error: delegasyon baslatilamadi",
+            started, toolTitle = args.optString("tool_title", "Ekip delegasyonu"),
+        )
+    }
 
     private fun list(store: AgentFleetStore): ToolExecutionResult {
         val st = store.load()
