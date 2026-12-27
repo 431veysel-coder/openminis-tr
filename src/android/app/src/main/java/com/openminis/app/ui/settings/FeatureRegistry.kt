@@ -213,6 +213,18 @@ object FeatureRegistry {
             setOn = { _, _ -> },
             route = "mini_apps",
         ),
+        // [T-tmux-lanes-screen] Terminal lane'leri ekranına kısayol.
+        Feature(
+            id = "terminal_lanes",
+            titleRes = R.string.feature_hub_lanes_title,
+            descRes = R.string.feature_hub_lanes_desc,
+            category = FeatureCategory.WORKFLOW,
+            key = "route/terminal_lanes",
+            switchable = false,
+            isOn = { true },
+            setOn = { _, _ -> },
+            route = "terminal_lanes",
+        ),
         Feature(
             id = "design_mode",
             titleRes = R.string.feature_hub_design_mode_title,

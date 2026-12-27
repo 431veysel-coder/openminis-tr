@@ -88,4 +88,21 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
             onBack = { navController.safePopBackStack() },
         )
     }
+
+    // [T-tmux-lanes-screen] tmux benzeri terminal lane'leri ekranı.
+    composable(
+        Routes.TERMINAL_LANES_SESSION,
+        arguments = listOf(
+            androidx.navigation.navArgument("sessionId") {
+                type = androidx.navigation.NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+        ),
+    ) { backStackEntry ->
+        com.openminis.app.ui.sandbox.TerminalLanesScreen(
+            sessionId = backStackEntry.arguments?.getString("sessionId"),
+            onBack = { navController.safePopBackStack() },
+        )
+    }
 }

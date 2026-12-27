@@ -3543,6 +3543,9 @@
     <string name="miniapp_delete">Delete</string>
     <string name="miniapp_enable">On</string>
     <string name="miniapp_disable">Off</string>
+    <!-- [T-tmux-lanes-screen] -->
+    <string name="feature_hub_lanes_title">Terminal lane\'leri</string>
+    <string name="feature_hub_lanes_desc">Uzun süreli komutları ayrı lane\'lerde çalıştır ve çıktılarını izle.</string>
     <string name="feature_hub_miniapp_title">Mini apps drawer</string>
     <string name="feature_hub_miniapp_desc">Small no-build apps: tap to run, add and edit.</string>
     <string name="design_mode_texts_title">Text overrides (uiText)</string>
@@ -3566,6 +3569,20 @@
     <string name="miniapp_scripts_hint">Scripts for %1$s: js is injected when the page loads, shell runs in the sandbox.</string>
 
     <!-- [T-miniapp-bridge] window.minis JS köprüsü -->
+    <!-- [T-tmux-lanes-screen] Terminal lane'leri ekranı -->
+    <string name="terminal_lanes_title">Terminal lane\'leri</string>
+    <string name="terminal_lanes_new">Yeni lane</string>
+    <string name="terminal_lanes_subtitle">Uzun süreli komutları lane\'lerde arka planda koştur; çıktıyı buradan izle.</string>
+    <string name="terminal_lanes_empty">Henüz lane yok. + ile yeni lane aç.</string>
+    <string name="terminal_lanes_idle">boş</string>
+    <string name="terminal_lanes_select">Seç</string>
+    <string name="terminal_lanes_selected">Seçili</string>
+    <string name="terminal_lanes_stop">Kes</string>
+    <string name="terminal_lanes_close">Kapat</string>
+    <string name="terminal_lanes_command_for">%1$s lane\'ine komut</string>
+    <string name="terminal_lanes_command_hint">ör. ls -la</string>
+    <string name="terminal_lanes_run">Çalıştır</string>
+    <string name="terminal_lanes_output_empty">Henüz çıktı yok.</string>
     <string name="miniapp_bridge_title">JS köprüsü (window.minis)</string>
     <string name="miniapp_bridge_desc">Mini uygulamanın storage ve files API\'lerine erişmesini açar; varsayılan kapalı.</string>
     <string name="miniapp_scripts_empty">No scripts yet.</string>
