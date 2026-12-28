@@ -172,6 +172,56 @@ check("filter blank", filter_history(log, ""), log)
 check("filter blank spaces", filter_history(log, "   "), log)
 check("filter no match", filter_history(log, "zzz"), [])
 
+# ---------------------------------------------------------- partitionChanges
+def partition_changes(entries):
+    """Mirror of GitPanelState.partitionChanges: entries are
+    (path, staged, untracked) tuples."""
+    staged = [e for e in entries if e[1]]
+    changes = [e for e in entries if not e[1] and not e[2]]
+    untracked = [e for e in entries if e[2]]
+    return staged, changes, untracked
+
+_entries = [("a.txt", True, False), ("b.txt", False, False),
+            ("new.txt", False, True), ("c.txt", True, False)]
+_s, _c, _u = partition_changes(_entries)
+check("partition staged", [e[0] for e in _s], ["a.txt", "c.txt"])
+check("partition changes", [e[0] for e in _c], ["b.txt"])
+check("partition untracked", [e[0] for e in _u], ["new.txt"])
+check("partition total", len(_s) + len(_c) + len(_u), len(_entries))
+check("partition empty", partition_changes([]), ([], [], []))
+
+# ------------------------------------------------------- error classify mirror
+ERR_RULES = [
+    ("DISK_FULL", ["no space left on device", "enospc"]),
+    ("LOCKED", ["index.lock", "another git process seems to be running", "file exists"]),
+    ("NOT_REPO", ["not a git repository"]),
+    ("NO_UPSTREAM", ["no upstream", "has no upstream branch", "no tracking information"]),
+    ("AUTH", ["authentication failed", "could not read username", "permission denied (publickey)",
+              "invalid username or password"]),
+    ("NON_FAST_FORWARD", ["non-fast-forward", "fetch first", "updates were rejected"]),
+    ("CONFLICT", ["conflict", "would be overwritten", "your local changes"]),
+    ("NETWORK", ["could not resolve host", "connection timed out", "failed to connect"]),
+    ("EMPTY_MESSAGE", ["empty commit message", "aborting commit due to empty"]),
+    ("NOTHING_TO_COMMIT", ["nothing to commit", "no local changes to save"]),
+    ("PERMISSION", ["permission denied", "read-only file system", "operation not permitted"]),
+]
+
+def classify_error(raw):
+    text = (raw or "").lower().strip()
+    if not text:
+        return None
+    for kind, needles in ERR_RULES:
+        if any(n in text for n in needles):
+            return kind
+    return None
+
+check("err auth", classify_error("fatal: could not read Username for 'https://x'"), "AUTH")
+check("err network", classify_error("Could not resolve host: github.com"), "NETWORK")
+check("err non-ff", classify_error("! [rejected] main -> main (non-fast-forward)"), "NON_FAST_FORWARD")
+check("err nothing", classify_error("nothing to commit, working tree clean"), "NOTHING_TO_COMMIT")
+check("err unknown", classify_error("some brand new failure"), None)
+check("err blank", classify_error(""), None)
+
 # ------------------------------------------------------- splitRename / remote
 
 def split_rename(path):

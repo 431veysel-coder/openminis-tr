@@ -3591,4 +3591,20 @@
     <string name="chat_quick_more_title">Другие разделы</string>
     <string name="turn_interrupted_title">Выполнение прервано</string>
     <string name="turn_interrupted_body">Предыдущий запуск прервался на полпути — нажмите, чтобы открыть чат и продолжить.</string>
+    <string name="git_panel_untracked_section">Неотслеживаемые</string>
+    <string name="git_panel_stash_create">Спрятать в stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Копировать сводку</string>
+    <string name="git_panel_copy_summary_done">Сводка репозитория скопирована в JSON</string>
+    <string name="git_panel_err_auth">Ошибка аутентификации — проверьте учётные данные для удалённого репозитория.</string>
+    <string name="git_panel_err_network">Нет сети — проверьте подключение и попробуйте снова.</string>
+    <string name="git_panel_err_non_fast_forward">В удалённом репозитории есть новые коммиты — сначала pull, затем push.</string>
+    <string name="git_panel_err_no_upstream">У этой ветки нет upstream — выполните push, чтобы задать его.</string>
+    <string name="git_panel_err_conflict">Локальные изменения конфликтуют — сначала сделайте commit или stash.</string>
+    <string name="git_panel_err_nothing_to_commit">Нечего коммитить — сначала добавьте изменения в индекс.</string>
+    <string name="git_panel_err_empty_message">Сообщение коммита пустое.</string>
+    <string name="git_panel_err_disk_full">Хранилище заполнено — освободите место и попробуйте снова.</string>
+    <string name="git_panel_err_permission">Доступ запрещён — файл или репозиторий только для чтения.</string>
+    <string name="git_panel_err_not_repo">Эта папка не является Git-репозиторием.</string>
+    <string name="git_panel_err_locked">Выполняется другая операция Git — попробуйте через мгновение.</string>
 </resources>

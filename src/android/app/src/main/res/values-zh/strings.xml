@@ -3212,4 +3212,20 @@
     <string name="chat_quick_more_title">更多板块</string>
     <string name="turn_interrupted_title">执行被中断</string>
     <string name="turn_interrupted_body">上一次运行中途被中断——点按打开对话并继续。</string>
+    <string name="git_panel_untracked_section">未跟踪</string>
+    <string name="git_panel_stash_create">暂存改动 (stash)</string>
+    <string name="git_panel_stash_pop">弹出</string>
+    <string name="git_panel_copy_summary">复制摘要</string>
+    <string name="git_panel_copy_summary_done">已以 JSON 复制仓库摘要</string>
+    <string name="git_panel_err_auth">认证失败 — 请检查远程仓库的凭据。</string>
+    <string name="git_panel_err_network">网络不可用 — 请检查连接后重试。</string>
+    <string name="git_panel_err_non_fast_forward">远程有新的提交 — 请先 pull 再 push。</string>
+    <string name="git_panel_err_no_upstream">此分支没有上游 — 先 push 一次以设置上游。</string>
+    <string name="git_panel_err_conflict">本地更改与该操作冲突 — 请先提交或储藏。</string>
+    <string name="git_panel_err_nothing_to_commit">没有可提交的内容 — 请先暂存一些更改。</string>
+    <string name="git_panel_err_empty_message">提交信息为空。</string>
+    <string name="git_panel_err_disk_full">存储空间已满 — 请清理空间后重试。</string>
+    <string name="git_panel_err_permission">权限被拒绝 — 文件或仓库为只读。</string>
+    <string name="git_panel_err_not_repo">此文件夹不是 Git 仓库。</string>
+    <string name="git_panel_err_locked">另一个 Git 操作正在进行 — 请稍后重试。</string>
 </resources>

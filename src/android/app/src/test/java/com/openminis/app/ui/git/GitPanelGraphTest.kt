@@ -172,4 +172,28 @@ class GitPanelGraphTest {
     fun `filter can drop everything`() {
         assertTrue(filterHistory(listOf(commit("a")), "zzz-no-match").isEmpty())
     }
+
+    // -------------------------------------------------------- partitionChanges
+
+    @Test
+    fun `partition splits staged changes and untracked into three sections`() {
+        val entries = listOf(
+            GitFileEntry("a.txt", "a.txt", 'M', staged = true),
+            GitFileEntry("b.txt", "b.txt", 'M', staged = false),
+            GitFileEntry("new.txt", "new.txt", '?', staged = false, untracked = true),
+            GitFileEntry("c.txt", "old/c.txt", 'R', staged = true),
+        )
+        val g = partitionChanges(entries)
+        assertEquals(listOf("a.txt", "c.txt"), g.staged.map { it.path })
+        assertEquals(listOf("b.txt"), g.changes.map { it.path })
+        assertEquals(listOf("new.txt"), g.untracked.map { it.path })
+        // Every entry lands in exactly one section — no duplicates, no drops.
+        assertEquals(entries.size, g.staged.size + g.changes.size + g.untracked.size)
+    }
+
+    @Test
+    fun `partition tolerates an empty list`() {
+        val g = partitionChanges(emptyList())
+        assertTrue(g.staged.isEmpty() && g.changes.isEmpty() && g.untracked.isEmpty())
+    }
 }
