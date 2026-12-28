@@ -15,13 +15,20 @@ name: PR Checks
 on:
   pull_request:
     branches: [main]
+  # [T-merge-queue] Merge queue builds test the merge_group commit (PR head
+  # merged with everything ahead in the queue). Without this trigger the
+  # queue reports no status check and every queue entry stalls/fails.
+  merge_group:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  # One run per PR (pull_request) or per merge group (merge_group): the
+  # merge-group ref is unique per queue entry, so cancel-in-progress never
+  # cancels a queued build for a different entry.
+  group: pr-check-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.ref }}
   cancel-in-progress: true
 
 env:
