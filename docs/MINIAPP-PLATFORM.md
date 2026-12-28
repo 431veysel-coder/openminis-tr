@@ -29,8 +29,10 @@ Tek kaynak `miniapp/platform/MiniAppApiCatalog.kt`; `minis` aracının
 - `info()`, `permissions.granted()`
 - `storage.get/set/remove/keys/clear` — kota: 500 anahtar, 64 KB/değer, 256 KB toplam
 - `files.list/read/write/delete/exists/mkdir/info` — yalnız uygulamanın kendi klasörü
-- `net.fetch({url, method, headers, body, timeoutMs})` — yalnız `https://`; `allowedHosts` manifest alanıyla sınırlanır; 1–30 sn zaman aşımı
-- `device.call(op, args)` — `info | battery | network | clipboard.get | clipboard.set | notification | vibrate | alarm | location`
+- `net.fetch({url, method, headers, body, timeoutMs, id})` — yalnız `https://`; `allowedHosts` manifest alanıyla sınırlanır; 1–30 sn zaman aşımı; `id` verilirse `net.abort({id})` ile uçuş halindeki istek `Call.cancel()` ile kesilir
+- `device.call(op, args)` — `info | battery | network | wifi | clipboard.get | clipboard.set | notification | vibrate | alarm | location | bluetooth | nfc | sound | speak | camera | camera.torch | contacts | calendar` (sistem izni gerektirenlerde izin yoksa anlamlı hata döner)
+- `i18n.t({key, fallback})` — manifest `i18n` sözlüğünden cihaz diline göre çeviri; layout'ta `"@anahtar"` metinleri render öncesi çevrilir
+- `background.start({minutes})` / `background.stop()` — manifest `background:true` + `background` izniyle AlarmManager periyodik tetikleme; `onBackground()` kancasını headless Rhino'da koşar
 - `ui.setLayout(layout)`, `ui.getLayout()`, `ui.patch(...)`, `ui.unpatch(id)`, `ui.toast(text)`
 - `events.on/off/poll` — sistem olayları (`system.battery`, `system.screen`, `system.time`, `system.network`) ve `bus` mesajları
 - `bus.publish({topic, payload, to})` — diğer MiniApp'lere (`to`) veya ajana (`to:"agent"`) yayın
@@ -112,14 +114,34 @@ Manifest `tests` listesi: `test('ad', function(){ ... })`, `assert`,
 `assertEqual`. `MiniAppTestRunner` main.js'i sahte köprüyle (storage/files/net/
 device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 
-## 11. Kalan eksikler
+## 11. Ek özellikler (tur 2)
 
-- Kamera/Bluetooth/NFC/ses kaydı: izin anahtarları var, gerçek cihaz
-  köprüleri henüz yok (sistem izni + native çağrı gerekir).
-- Arka plan görevleri: `background` izni ve olay dinleme var; WebView kapalıyken
-  gerçek arka plan işi (WorkManager) henüz yok.
-- Cihazlar arası senkron: `.mpkg` taşınabilir; veri senkronizasyonu yok.
-- Gerçek ana ekran widget'ı: `widget.set` metni saklıyor; widget sağlayıcıdan
-  okuma ayrı iş.
-- Web modunda hot reload: viewer yeniden yüklemesi var, dosya izleme yok.
-- Çoklu dil: manifest'te i18n sözlüğü yok; örneklerde metinler tek dilde.
+- **Ağ iptali:** `MiniAppNet` uçuş halindeki `Call`'ları tutar; `net.abort(id)`
+  gerçekten keser, kesilen istek `"istek iptal edildi"` döner.
+- **Cihaz köprüleri:** wifi, bluetooth, nfc, sound (ToneGenerator beep), speak
+  (TextToSpeech), camera (bilgi + flaş), contacts (ilk N), calendar (yaklaşanlar).
+  Hepsi sistem iznini dener, izin yoksa `SecurityException` mesajıyla döner.
+- **Arka plan:** `MiniAppBackgroundScheduler` + `MiniAppBackgroundReceiver`;
+  `onBackground()` kancası periyodik AlarmManager ile koşar (WorkManager
+  bağımlılığı eklenmedi), izin/kapalılık her tetikte yeniden denetlenir.
+- **Widget:** `MiniappWidgetProvider` (2×1) en son `widget.set` gönderen
+  MiniApp'in başlık/metnini gösterir; dokununca `minis://miniapp/<id>` açar.
+- **Hot reload:** layout ve web ekranları uygulama klasörünü izler (mtime +
+  boyut); `main.js`/`index.html` değişince host/WebView yeniden yüklenir.
+- **i18n:** manifest `i18n` sözlüğü (en fazla 20 dil), `minis.i18n.t`,
+  layout `"@anahtar"` yerelleştirme.
+- **Veri taşıma:** `miniapp_platform export_data/import_data` (veya
+  `MiniAppBackgroundRuntime`) `data/` klasörünü JSON paketle cihazlar arası
+  taşır; kullanıcı onayıyla.
+- **Ajan aracı:** `export_data`, `import_data`, `run_background` eklendi.
+
+## 12. Kalan eksikler
+
+- Ses kaydı / medya oynatma / foto seçme: izin anahtarları var, gerçek
+  kayıt/oynatma köprüsü yok (uygulama içi medya ayrı iş).
+- Cihazlar arası otomatik senkron (bulut hesabı) yok; veri paketi elle taşınır.
+- MiniApp başına birden fazla widget örneği/konfigürasyon ekranı yok; tek
+  widget en son göndereni gösterir.
+- Arka plan görevleri periyodik (en az 15 dk); sürekli/olay tabanlı arka plan
+  için WorkManager entegrasyonu gerekir.
+- Çökme sonrası otomatik yeniden başlatma yok (hata ekranı + metrik var).

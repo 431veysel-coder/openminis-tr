@@ -193,10 +193,90 @@ class MiniAppPlatformTest {
     }
 
     @Test
+    fun `i18n translates and localizes layout text`() {
+        val m = MiniAppManifest.parse(manifestJson())!!
+        val withLang = MiniAppI18n.withI18n(m, mapOf(
+            "en" to mapOf("hello" to "Hello", "add" to "Add"),
+            "tr" to mapOf("hello" to "Merhaba"),
+        ))
+        assertTrue(withLang.validate().isEmpty())
+        MiniAppPlatformStore.install(context, withLang, mapOf("main.js" to ""), "test")
+        // cihaz dili tr/en olabilir; iki durumda da beklenen değer döner
+        val h = MiniAppI18n.translate(context, "test.app", "hello")
+        assertTrue(h == "Merhaba" || h == "Hello")
+        assertEquals("Add", MiniAppI18n.translate(context, "test.app", "add"))
+        assertEquals("yok", MiniAppI18n.translate(context, "test.app", "missing", "yok"))
+        val layout = JSONObject("""{"title":"@hello","body":[{"type":"button","id":"b","label":"@add"}]}""")
+        val loc = MiniAppI18n.localizeJson(context, "test.app", layout)
+        assertTrue(loc.getString("title") != "@hello")
+        assertEquals("Add", loc.getJSONArray("body").getJSONObject(0).getString("label"))
+    }
+
+    @Test
+    fun `background scheduler starts stops and enforces permission`() {
+        MiniAppPlatformStore.install(context, MiniAppManifest.parse(manifestJson())!!, mapOf("main.js" to ""), "test")
+        MiniAppBackgroundScheduler.resetForTest(context)
+        assertEquals(0, MiniAppBackgroundScheduler.intervalMinutes(context, "test.app"))
+        val denied = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "background.start", """{"minutes":15}"""))
+        assertFalse(denied.getBoolean("ok"))
+        MiniAppPermissionStore.grant(context, "test.app", listOf("background"))
+        val ok = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "background.start", """{"minutes":15}"""))
+        assertTrue(ok.getBoolean("ok"))
+        assertEquals(15, MiniAppBackgroundScheduler.intervalMinutes(context, "test.app"))
+        MiniAppBackgroundScheduler.stop(context, "test.app")
+        assertEquals(0, MiniAppBackgroundScheduler.intervalMinutes(context, "test.app"))
+    }
+
+    @Test
+    fun `background tick runs onBackground hook and data bundle round trips`() {
+        val main = """
+var n = 0;
+function onBackground(){ var cur = parseInt(minis.storage.get('bg') || '0', 10); minis.storage.set('bg', String(cur + 1)); }
+"""
+        val m = MiniAppManifest.parse("""{"id":"bg.tick","name":"BG","ui":"layout","permissions":["storage","background","ui.layout"],"background":true}""")!!
+        MiniAppPlatformStore.install(context, m, mapOf("main.js" to main), "test", approvePermissions = true)
+        MiniAppRuntimeHost.runBackgroundTick(context, "bg.tick")
+        val got = JSONObject(MiniAppBridgeV2.dispatch(context, "bg.tick", "storage.get", """{"key":"bg"}"""))
+        assertEquals("1", got.getJSONObject("data").getString("value"))
+
+        MiniAppBridgeV2.dispatch(context, "bg.tick", "files.write", """{"path":"data/not.txt","body":"kalıcı"}""")
+        MiniAppPermissionStore.grant(context, "bg.tick", listOf("files.read", "files.write"))
+        MiniAppBridgeV2.dispatch(context, "bg.tick", "files.write", """{"path":"data/not.txt","body":"kalıcı"}""")
+        val bundle = MiniAppBackgroundRuntime.exportData(context, "bg.tick")
+        assertEquals("kalıcı", bundle.getJSONObject("files").getString("data/not.txt"))
+        MiniAppPlatformStore.clearData(context, "bg.tick")
+        assertEquals(1, MiniAppBackgroundRuntime.importData(context, "bg.tick", bundle))
+        assertTrue(JSONObject(MiniAppBridgeV2.dispatch(context, "bg.tick", "files.exists", """{"path":"data/not.txt"}"""))
+            .getJSONObject("data").getBoolean("exists"))
+    }
+
+    @Test
+    fun `net abort registry and widget store refresh`() {
+        val netManifest = MiniAppManifest.parse("""{"id":"test.app","name":"Test","version":"1.0.0","versionCode":1,"ui":"layout","permissions":["storage","ui.layout","net.http","widget"],"allowedHosts":["api.open-meteo.com"]}""")!!
+        MiniAppPlatformStore.install(context, netManifest, mapOf("main.js" to ""), "test", approvePermissions = true)
+        val r = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "net.abort", """{"id":"yok"}"""))
+        assertTrue(r.getBoolean("ok"))
+        assertFalse(r.getJSONObject("data").getBoolean("aborted"))
+        val net = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "net.fetch", """{"url":"http://example.com"}"""))
+        assertFalse(net.getBoolean("ok"))
+        assertTrue(net.getString("error").contains("https"))
+        val host = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "net.fetch", """{"url":"https://example.org/x"}"""))
+        assertFalse(host.getBoolean("ok"))
+        assertTrue(host.getString("error").contains("host"))
+
+        val w = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "widget.set", """{"title":"Notlar","text":"3 not"}"""))
+        assertTrue(w.getBoolean("ok"))
+        val stored = MiniAppWidgetStore.get(context, "test.app")
+        assertEquals("3 not", stored?.getString("text"))
+        assertEquals("test.app", context.getSharedPreferences("miniapp_widgets", Context.MODE_PRIVATE).getString("__latest", null))
+    }
+
+    @Test
     fun `api catalog documents every dispatchable method`() {
         assertTrue(MiniAppApiCatalog.apis.size >= 25)
         val doc = MiniAppApiCatalog.markdown()
         assertTrue(doc.contains("storage.set") && doc.contains("net.fetch") && doc.contains("ui.patch"))
+        assertTrue(doc.contains("net.abort") && doc.contains("i18n.t") && doc.contains("background.start"))
         assertEquals("device.clipboard", MiniAppApiCatalog.permissionFor("device.call", mapOf("op" to "clipboard.get")))
     }
 }

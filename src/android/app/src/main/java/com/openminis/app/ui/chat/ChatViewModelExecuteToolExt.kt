@@ -272,7 +272,6 @@ private suspend fun ChatViewModel.executeToolDispatched(
         }
     }
 
-
     // [T-find-tools] On-demand tool discovery: resolve the query against the
     // full registry and enable matches for subsequent turns in this session.
     if (canonical == com.openminis.app.tools.FindTools.NAME) {

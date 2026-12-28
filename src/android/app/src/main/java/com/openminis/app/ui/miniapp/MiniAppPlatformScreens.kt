@@ -32,7 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +66,7 @@ fun MiniAppManagerScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(tick) { MiniAppPlatformStore.ensureLoaded(context) }
-    val apps by MiniAppPlatformStore.apps.collectAsState()
+    val apps by MiniAppPlatformStore.apps.collectAsStateWithLifecycle()
     var lastTest by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
@@ -271,14 +271,34 @@ fun MiniAppPermissionScreen(appId: String, onBack: () -> Unit) {
 @Composable
 fun MiniAppLayoutScreen(appId: String, onBack: () -> Unit) {
     val context = LocalContext.current
-    val layouts by MiniAppLayoutStore.layouts.collectAsState()
+    val layouts by MiniAppLayoutStore.layouts.collectAsStateWithLifecycle()
     val manifest = remember(appId) { MiniAppPlatformStore.manifest(context, appId) }
     var error by remember { mutableStateOf<String?>(null) }
     var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(appId) {
+    var reloadTick by remember { mutableStateOf(0) }
+    LaunchedEffect(appId, reloadTick) {
         val host = MiniAppRuntimeHost.open(context, appId)
         error = if (host == null) "Uygulama açılamadı (devre dışı olabilir ya da main.js hatalı)" else host.lastError
         ready = true
+    }
+    // [T-miniapp-platform] hot reload: main.js / manifest.json değişince uygulamayı yeniden yükle.
+    LaunchedEffect(appId) {
+        fun stamp(): Long {
+            val dir = com.openminis.app.miniapp.MiniAppStorage.appDir(context, appId)
+            val entry = com.openminis.app.miniapp.MiniAppStorage.appDir(context, appId)
+            return listOf(java.io.File(dir, "manifest.json"), java.io.File(entry, "main.js"))
+                .sumOf { it.lastModified() * 31 + it.length() }
+        }
+        var last = stamp()
+        while (true) {
+            kotlinx.coroutines.delay(1200)
+            val now = stamp()
+            if (now != last) {
+                last = now
+                MiniAppRuntimeHost.close(context, appId)
+                reloadTick++
+            }
+        }
     }
     Scaffold(
         topBar = {
@@ -297,7 +317,7 @@ fun MiniAppLayoutScreen(appId: String, onBack: () -> Unit) {
             when {
                 error != null -> Text("Hata: $error", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                 layout == null -> Text(if (ready) "Arayüz hazırlanıyor…" else "Yükleniyor…", Modifier.padding(16.dp))
-                else -> MiniAppLayoutRenderer(layout, Modifier.fillMaxSize()) { id, value ->
+                else -> MiniAppLayoutRenderer(layout, Modifier.fillMaxSize(), appId = appId) { id, value ->
                     MiniAppRuntimeHost.dispatchAction(context, appId, id, value)
                 }
             }

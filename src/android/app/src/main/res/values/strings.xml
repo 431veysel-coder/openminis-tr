@@ -3547,6 +3547,8 @@
     <string name="feature_hub_lanes_title">Terminal lane\'leri</string>
     <string name="feature_hub_lanes_desc">Uzun süreli komutları ayrı lane\'lerde çalıştır ve çıktılarını izle.</string>
     <string name="feature_hub_miniapp_title">Mini apps drawer</string>
+    <string name="widget_miniapp_empty">MiniApp widget metni</string>
+    <string name="widget_miniapp_description">MiniApp widget — en son gönderilen başlık/metin</string>
     <string name="feature_hub_miniapp_manager_title">MiniApp Manager</string>
     <string name="feature_hub_miniapp_manager_desc">Installed MiniApps: permissions, usage, storage, tests, export, uninstall</string>
     <string name="feature_hub_miniapp_store_title">MiniApp Store</string>

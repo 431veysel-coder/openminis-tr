@@ -16,14 +16,9 @@ import android.os.Vibrator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 /** [T-miniapp-platform] Uygulama başına son layout (Compose renderer bunu izler). */
 object MiniAppLayoutStore {
@@ -51,7 +46,11 @@ object MiniAppWidgetStore {
 
     fun set(context: Context, appId: String, title: String, text: String) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(appId, JSONObject().put("title", title).put("text", text).toString()).apply()
+            .edit()
+            .putString(appId, JSONObject().put("title", title.ifBlank { appId }).put("text", text).toString())
+            .putString("__latest", appId)
+            .apply()
+        runCatching { com.openminis.app.widget.MiniappWidgetProvider.refresh(context) }
     }
 
     fun get(context: Context, appId: String): JSONObject? = runCatching {
@@ -76,15 +75,7 @@ object MiniAppBridgeV2 {
     private const val MAX_KV_TOTAL = 256 * 1024
     private const val MAX_READ = 512 * 1024
     private const val MAX_WRITE = 512 * 1024
-    private const val MAX_NET_BODY = 2 * 1024 * 1024
 
-    private val http: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .callTimeout(30, TimeUnit.SECONDS)
-            .build()
-    }
 
     fun dispatch(context: Context, appId: String, method: String, argsJson: String): String {
         val args = runCatching { JSONObject(argsJson.ifBlank { "{}" }) }.getOrElse { JSONObject() }
@@ -180,7 +171,12 @@ object MiniAppBridgeV2 {
                 }
 
                 // ---- ağ ----
-                "net.fetch" -> netFetch(context, appId, args)
+                "net.fetch" -> return MiniAppNet.fetch(context, appId, args)
+                "net.abort" -> {
+                    val id = args.optString("id").trim()
+                    if (id.isEmpty()) throw IllegalArgumentException("id gerekli")
+                    ok(JSONObject().put("aborted", MiniAppNet.abort(context, appId, id)))
+                }
 
                 // ---- cihaz ----
                 "device.call" -> deviceCall(context, appId, args)
@@ -260,6 +256,17 @@ object MiniAppBridgeV2 {
                 }
 
                 // ---- yönetim ----
+                "i18n.t" -> {
+                    val key = args.optString("key")
+                    ok(JSONObject().put("text", MiniAppI18n.translate(context, appId, key, args.optString("fallback").ifBlank { null }))
+                        .put("lang", MiniAppI18n.deviceLang()))
+                }
+                "background.start" -> {
+                    val mins = args.optInt("minutes", 15).coerceIn(15, 1440)
+                    MiniAppBackgroundScheduler.start(context, appId, mins)
+                    ok(JSONObject().put("started", mins))
+                }
+                "background.stop" -> { MiniAppBackgroundScheduler.stop(context, appId); ok(JSONObject().put("stopped", true)) }
                 "log" -> {
                     val lvl = args.optString("level", "info")
                     val msg = args.optString("message").take(500)
@@ -307,42 +314,6 @@ object MiniAppBridgeV2 {
 
     private fun fileExists(context: Context, appId: String, rel: String): Boolean =
         safeFile(context, appId, rel)?.exists() == true
-
-    private fun netFetch(context: Context, appId: String, args: JSONObject): String {
-        val url = args.optString("url").trim()
-        if (url.isEmpty()) throw IllegalArgumentException("url gerekli")
-        if (!url.startsWith("https://")) throw IllegalArgumentException("yalnızca https:// izinli")
-        val host = url.removePrefix("https://").substringBefore('/').substringBefore('?').substringBefore('#')
-            .substringAfterLast('@').substringBefore(':')
-        if (host.isEmpty() || host == "localhost" || host == "127.0.0.1" || host.endsWith(".local")) {
-            throw IllegalArgumentException("host reddedildi: $host")
-        }
-        val allowed = MiniAppPlatformStore.manifest(context, appId)?.allowedHosts ?: emptyList()
-        if (allowed.isNotEmpty() && allowed.none { host == it || host.endsWith(".$it") }) {
-            throw IllegalArgumentException("host manifest izin listesinde değil: $host")
-        }
-        val method = args.optString("method", "GET").uppercase()
-        val timeout = args.optInt("timeoutMs", 15000).coerceIn(1000, 30000).toLong()
-        val builder = Request.Builder().url(url)
-        args.optJSONObject("headers")?.let { h ->
-            h.keys().forEach { k -> runCatching { builder.header(k, h.optString(k)) } }
-        }
-        val body = args.optString("body", "")
-        val reqBody = when (method) {
-            "GET", "HEAD" -> null
-            else -> body.toRequestBody((args.optString("contentType", "application/json")).toMediaTypeOrNull())
-        }
-        builder.method(method, reqBody)
-        val client = http.newBuilder().callTimeout(timeout, TimeUnit.MILLISECONDS).build()
-        client.newCall(builder.build()).execute().use { resp ->
-            val text = resp.body?.string() ?: ""
-            if (text.length > MAX_NET_BODY) throw IllegalArgumentException("yanıt çok büyük")
-            val h = JSONObject()
-            resp.headers.forEach { (k, v) -> h.put(k, v) }
-            MiniAppAudit.record(context, appId, "net", "$method $host ${resp.code}")
-            return ok(JSONObject().put("status", resp.code).put("body", text).put("headers", h))
-        }
-    }
 
     private fun deviceCall(context: Context, appId: String, args: JSONObject): String {
         val op = args.optString("op").trim()
@@ -400,6 +371,8 @@ object MiniAppBridgeV2 {
                 JSONObject().put("lat", last.latitude).put("lon", last.longitude)
                     .put("accuracy", last.accuracy).put("ts", last.time)
             }
+            "wifi", "bluetooth", "nfc", "sound", "speak", "camera", "camera.torch", "contacts", "calendar" ->
+                MiniAppDeviceOps.call(context, op, args)
             else -> throw IllegalArgumentException("bilinmeyen cihaz işlemi: $op")
         }
         return ok(data)

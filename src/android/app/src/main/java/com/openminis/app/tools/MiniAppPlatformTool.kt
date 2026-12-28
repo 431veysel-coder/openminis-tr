@@ -4,6 +4,8 @@ import android.content.Context
 import com.openminis.app.data.model.AgentToolDefinition
 import com.openminis.app.data.model.AgentToolParam
 import com.openminis.app.miniapp.platform.MiniAppApiCatalog
+import com.openminis.app.miniapp.platform.MiniAppBackgroundRuntime
+import com.openminis.app.miniapp.platform.MiniAppBackgroundScheduler
 import com.openminis.app.miniapp.platform.MiniAppAudit
 import com.openminis.app.miniapp.platform.MiniAppEventBus
 import com.openminis.app.miniapp.platform.MiniAppManifest
@@ -52,6 +54,8 @@ object MiniAppPlatformTool {
             "perm" to AgentToolParam("string", "permissions: izin anahtarı."),
             "approve" to AgentToolParam("boolean", "permissions/grant veya install: izinleri kullanıcı adına onayla (yalnız kullanıcı istediyse true)."),
             "allow_unsigned" to AgentToolParam("boolean", "install: imzasız pakete izin ver (kullanıcı onayı)."),
+            "bundle" to AgentToolParam("string", "import_data: dışa aktarılmış veri JSON'u (veya path kullanın)."),
+            "minutes" to AgentToolParam("integer", "create: arka plan aralığı (dakika)."),
         ),
         required = listOf("tool_title"),
         propertyOrdering = listOf("tool_title", "action", "id", "name", "desc", "template", "permissions", "source", "html", "path", "perm", "approve", "allow_unsigned"),
@@ -121,6 +125,31 @@ object MiniAppPlatformTool {
                     ToolExecutionResult(JSONArray(arr.map { it.toString() }).toString(2), true, toolTitle = title)
                 }
                 "samples" -> ToolExecutionResult("Kurulan örnek: ${MiniAppSamples.installAll(ctx)}", true, toolTitle = title)
+                "export_data" -> {
+                    val id = obj.optString("id")
+                    val bundle = MiniAppBackgroundRuntime.exportData(ctx, id)
+                    val outPath = obj.optString("path")
+                    if (outPath.isNotBlank()) {
+                        File(outPath).parentFile?.mkdirs()
+                        File(outPath).writeText(bundle.toString())
+                        ToolExecutionResult("Veri paketi: $outPath (${bundle.optJSONObject("files")?.length() ?: 0} dosya)", true, toolTitle = title)
+                    } else {
+                        ToolExecutionResult(bundle.toString(2), true, toolTitle = title)
+                    }
+                }
+                "import_data" -> {
+                    val id = obj.optString("id")
+                    val raw = obj.optString("bundle").ifBlank { obj.optString("path").takeIf { it.isNotBlank() }?.let { File(it).readText() } ?: "" }
+                    if (raw.isBlank()) return ToolExecutionResult("bundle veya path gerekli", false, toolTitle = title)
+                    val n = MiniAppBackgroundRuntime.importData(ctx, id, JSONObject(raw))
+                    ToolExecutionResult("İçe alınan dosya: $n", true, toolTitle = title)
+                }
+                "run_background" -> {
+                    val id = obj.optString("id")
+                    MiniAppRuntimeHost.runBackgroundTick(ctx, id)
+                    if (obj.has("minutes")) MiniAppBackgroundScheduler.start(ctx, id, obj.optInt("minutes", 15))
+                    ToolExecutionResult("onBackground koştu: $id (aralık: ${MiniAppBackgroundScheduler.intervalMinutes(ctx, id)} dk)", true, toolTitle = title)
+                }
                 else -> ToolExecutionResult("Bilinmeyen eylem: $action", false, errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = title)
             }
         } catch (e: Exception) {

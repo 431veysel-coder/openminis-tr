@@ -101,6 +101,11 @@ object MiniAppRuntimeHost {
         } finally { h.close() }
     }
 
+    /** Arka plan tetiklemesi: main.js'i ayrı headless host'ta koşup `onBackground()` çağırır. */
+    fun runBackgroundTick(context: Context, appId: String) {
+        MiniAppBackgroundRuntime.tick(context, appId)
+    }
+
     fun closeAll() {
         for (id in hosts.keys.toList()) hosts.remove(id)?.close()
     }

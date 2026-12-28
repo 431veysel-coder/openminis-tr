@@ -37,6 +37,8 @@ data class MiniAppManifest(
     val allowedHosts: List<String> = emptyList(),
     /** Asset dosyaları (paket içindeki göreli yollar). */
     val assets: List<String> = emptyList(),
+    /** Dil kodu → anahtar/değer sözlüğü (i18n). */
+    val i18n: JSONObject = JSONObject(),
     val createdAtMs: Long = 0L,
 ) {
     fun toJson(): JSONObject {
@@ -50,6 +52,7 @@ data class MiniAppManifest(
             .put("allowedHosts", JSONArray(allowedHosts))
             .put("assets", JSONArray(assets))
             .put("createdAtMs", createdAtMs)
+        if (i18n.length() > 0) o.put("i18n", i18n)
         if (migrations.isNotEmpty()) {
             val m = JSONObject()
             migrations.toSortedMap().forEach { (k, v) -> m.put(k.toString(), v) }
@@ -79,6 +82,7 @@ data class MiniAppManifest(
         if (ui == UI_WEB && html.isBlank()) errs += "web ui için html girişi gerekli"
         if (description.length > 500) errs += "description 500 karakteri aşamaz"
         if (tests.size > 50) errs += "test sayısı 50'yi aşamaz"
+        if (i18n.length() > 20) errs += "i18n dil sayısı 20'yi aşamaz"
         return errs
     }
 
@@ -130,6 +134,7 @@ data class MiniAppManifest(
                 tests = tests,
                 allowedHosts = hosts,
                 assets = assets,
+                i18n = o.optJSONObject("i18n") ?: JSONObject(),
                 createdAtMs = o.optLong("createdAtMs", 0L),
             )
         }

@@ -59,6 +59,20 @@ import org.json.JSONObject
 fun MiniAppLayoutRenderer(
     layout: JSONObject,
     modifier: Modifier = Modifier,
+    appId: String = "",
+    onAction: (String, Any?) -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val localized = remember(layout, appId) {
+        if (appId.isEmpty()) layout else com.openminis.app.miniapp.platform.MiniAppI18n.localizeJson(context, appId, layout)
+    }
+    MiniAppLayoutBody(localized, modifier, onAction)
+}
+
+@Composable
+private fun MiniAppLayoutBody(
+    layout: JSONObject,
+    modifier: Modifier = Modifier,
     onAction: (String, Any?) -> Unit,
 ) {
     val title = layout.optString("title", "")

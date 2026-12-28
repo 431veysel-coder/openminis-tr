@@ -55,9 +55,24 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
     val webViewRef = remember { arrayOfNulls<WebView>(1) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    var reloadKey by remember { mutableStateOf(0) }
     LaunchedEffect(appId) {
         if (record != null && (!record.enabled || record.suspended)) {
             error = "Uygulama devre dışı veya askıda — yöneticiden açın."
+        }
+    }
+    // [T-miniapp-platform] hot reload: index.html / main.js değişince WebView'ı yenile.
+    LaunchedEffect(appId) {
+        fun stamp(): Long {
+            val dir = com.openminis.app.miniapp.MiniAppStorage.appDir(context, appId)
+            return dir.walkTopDown().filter { it.isFile && !it.path.contains("/data/") }
+                .sumOf { it.lastModified() * 31 + it.length() }
+        }
+        var last = stamp()
+        while (true) {
+            kotlinx.coroutines.delay(1500)
+            val now = stamp()
+            if (now != last) { last = now; reloadKey++ }
         }
     }
 
@@ -89,6 +104,7 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
             if (error != null) {
                 Text(error!!, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
             } else {
+                androidx.compose.runtime.key(reloadKey) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
@@ -140,6 +156,7 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
                         wv
                     },
                 )
+                }
             }
         }
     }

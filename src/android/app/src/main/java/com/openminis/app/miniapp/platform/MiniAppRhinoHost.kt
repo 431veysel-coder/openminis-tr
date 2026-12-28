@@ -121,6 +121,8 @@ object MiniAppJsShim {
     log: wrap('log'),
     state: { save: wrap('state.save'), load: wrap('state.load') },
     crash: wrap('crash.report'),
+    i18n: { t: wrap('i18n.t') },
+    background: { start: wrap('background.start'), stop: wrap('background.stop') },
     setTimeout: function(fn, ms){ return setTimeout(fn, ms); },
     setInterval: function(fn, ms){ return setInterval(fn, ms); },
     clearTimeout: function(id){ clearTimeout(id); },
@@ -199,6 +201,8 @@ var minis = {
   widget: { set: function(text, title){ return __m('widget.set', {text:text, title:title||''}); } },
   state: { save: function(s){ return __m('state.save', {state:s}); }, load: function(){ var s = __m('state.load', {}).state; return s === null ? undefined : s; } },
   crash: function(m){ return __m('crash.report', {message:String(m)}); },
+  i18n: { t: function(key, fallback){ return __m('i18n.t', {key:key, fallback: fallback||''}).text; } },
+  background: { start: function(minutes){ return __m('background.start', {minutes: minutes||15}); }, stop: function(){ return __m('background.stop', {}); } },
   log: function(msg, level){ return __m('log', {level: level||'info', message: String(msg)}); }
 };
     """.trimIndent()
