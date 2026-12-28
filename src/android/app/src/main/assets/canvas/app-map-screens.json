@@ -456,11 +456,11 @@
       "git_panel_title",
       "git_panel_back",
       "git_chat_title",
+      "git_panel_copy_summary_done",
+      "git_panel_copy_summary",
       "git_panel_refresh",
       "git_panel_changes",
-      "git_panel_history",
-      "git_tab_build",
-      "git_panel_not_repo"
+      "git_panel_history"
     ]
   },
   {
@@ -1440,6 +1440,23 @@
       "common_close",
       "terminal_title",
       "terminal_clear"
+    ]
+  },
+  {
+    "id": "terminallanes",
+    "route": "terminal_lanes",
+    "title": "Terminal lane\\'leri",
+    "sourceFile": "ui/sandbox/TerminalLanesScreen.kt",
+    "buttons": [],
+    "texts": [
+      "terminal_lanes_title",
+      "terminal_lanes_new",
+      "terminal_lanes_subtitle",
+      "terminal_lanes_empty",
+      "terminal_lanes_idle",
+      "terminal_lanes_selected",
+      "terminal_lanes_select",
+      "terminal_lanes_stop"
     ]
   },
   {
