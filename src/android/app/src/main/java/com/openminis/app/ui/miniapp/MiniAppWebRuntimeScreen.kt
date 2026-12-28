@@ -1,9 +1,14 @@
 package com.openminis.app.ui.miniapp
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -53,6 +58,13 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
     val record = remember(appId) { MiniAppPlatformStore.get(context, appId) }
     var error by remember { mutableStateOf<String?>(null) }
     val webViewRef = remember { arrayOfNulls<WebView>(1) }
+    // [T-miniapp-platform] <input type="file"> için dosya seçici.
+    val pendingFileCallback = remember { arrayOfNulls<ValueCallback<Array<Uri>>>(1) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val cb = pendingFileCallback[0]
+        pendingFileCallback[0] = null
+        cb?.onReceiveValue(if (uri != null) arrayOf(uri) else emptyArray())
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var reloadKey by remember { mutableStateOf(0) }
@@ -113,6 +125,23 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
                         wv.settings.domStorageEnabled = true
                         wv.settings.allowFileAccess = false
                         wv.settings.allowContentAccess = false
+                        wv.webChromeClient = object : WebChromeClient() {
+                            override fun onShowFileChooser(
+                                webView: WebView?,
+                                filePathCallback: ValueCallback<Array<Uri>>?,
+                                fileChooserParams: FileChooserParams?,
+                            ): Boolean {
+                                pendingFileCallback[0]?.onReceiveValue(null)
+                                pendingFileCallback[0] = filePathCallback
+                                return runCatching {
+                                    filePicker.launch(fileChooserParams?.acceptTypes?.firstOrNull()?.takeIf { it.contains("/") } ?: "*/*")
+                                    true
+                                }.getOrElse {
+                                    pendingFileCallback[0] = null
+                                    false
+                                }
+                            }
+                        }
                         wv.webViewClient = object : WebViewClient() {
                             override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
                                 com.openminis.app.miniapp.platform.MiniAppAudit.onCrash(context, appId, "webview render süreci öldü")

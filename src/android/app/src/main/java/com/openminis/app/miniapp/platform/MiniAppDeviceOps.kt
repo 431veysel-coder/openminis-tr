@@ -27,7 +27,7 @@ import java.util.Locale
  */
 object MiniAppDeviceOps {
 
-    fun call(context: Context, op: String, args: JSONObject): JSONObject = when (op) {
+    fun call(context: Context, appId: String, op: String, args: JSONObject): JSONObject = when (op) {
         "wifi", "network" -> wifi(context)
         "bluetooth" -> bluetooth()
         "nfc" -> nfc(context)
@@ -37,6 +37,11 @@ object MiniAppDeviceOps {
         "camera.torch" -> torch(context, args.optBoolean("on", true))
         "contacts" -> contacts(context, args.optInt("limit", 20).coerceIn(1, 100))
         "calendar" -> calendar(context, args.optInt("limit", 10).coerceIn(1, 50))
+        "record.start" -> MiniAppMediaOps.recordStart(context, appId, args)
+        "record.stop" -> MiniAppMediaOps.recordStop(context, appId)
+        "audio.play" -> MiniAppMediaOps.audioPlay(context, appId, args)
+        "audio.stop" -> MiniAppMediaOps.audioStop()
+        "photos" -> MiniAppMediaOps.photos(context, args)
         else -> throw IllegalArgumentException("bilinmeyen cihaz işlemi: $op")
     }
 

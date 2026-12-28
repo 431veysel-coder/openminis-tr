@@ -88,8 +88,8 @@ class MiniAppBackgroundReceiver : BroadcastReceiver() {
 
 /** [T-miniapp-platform] Arka plan kancası + veri senkronizasyon yardımcıları. */
 object MiniAppBackgroundRuntime {
-    /** main.js'i yükler ve `onBackground()` kancasını çağırır (headless). */
-    fun tick(context: Context, appId: String) {
+    /** main.js'i yükler ve `onBackground(trigger?)` kancasını çağırır (headless). */
+    fun tick(context: Context, appId: String, trigger: String? = null) {
         val host = MiniAppRhinoHost(context, appId, call = { method, args ->
             MiniAppBridgeV2.dispatch(context, appId, method, args)
         })
@@ -99,9 +99,9 @@ object MiniAppBackgroundRuntime {
                 return
             }
             if (!host.hasFunction("onBackground")) return
-            host.hook("onBackground")
+            if (trigger != null) host.hook("onBackground", trigger) else host.hook("onBackground")
             host.lastError?.let { MiniAppAudit.onCrash(context, appId, "arka plan: $it") }
-            MiniAppAudit.record(context, appId, "background", "onBackground koştu")
+            MiniAppAudit.record(context, appId, "background", "onBackground koştu" + (trigger?.let { " ($it)" } ?: ""))
         } finally {
             host.close()
         }

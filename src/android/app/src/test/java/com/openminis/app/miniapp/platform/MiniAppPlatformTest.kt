@@ -369,12 +369,77 @@ function onBackground(){ var cur = parseInt(minis.storage.get('bg') || '0', 10);
     }
 
     @Test
+    fun `background triggers validate and dispatch to eligible apps only`() {
+        val m = MiniAppManifest.parse("""{"id":"trig.app","name":"T","ui":"layout","background":true,"backgroundTriggers":["screen.on","power.connected"],"permissions":["storage","background","ui.layout"]}""")!!
+        assertTrue(m.validate().isEmpty())
+        val bad = MiniAppManifest.parse("""{"id":"trig.bad","name":"T","ui":"layout","background":true,"backgroundTriggers":["teleport"],"permissions":["storage","background","ui.layout"]}""")!!
+        assertTrue(bad.validate().any { it.contains("bilinmeyen arka plan tetikleyicisi") })
+        val noBg = MiniAppManifest.parse("""{"id":"trig.nobg","name":"T","ui":"layout","backgroundTriggers":["screen.on"],"permissions":["storage","ui.layout"]}""")!!
+        assertTrue(noBg.validate().any { it.contains("background=true") })
+
+        val main = """
+var hits = 0;
+function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storage.get('hit') || '0', 10)) + 1)); minis.storage.set('lastTrigger', String(t)); }
+"""
+        MiniAppPlatformStore.install(context, m, mapOf("main.js" to main), "test", approvePermissions = false)
+        MiniAppTriggerRegistry.dispatch(context, "screen.on")
+        // izin yok → tetiklenmez
+        assertTrue(JSONObject(MiniAppBridgeV2.dispatch(context, "trig.app", "storage.get", """{"key":"hit"}""")).getJSONObject("data").isNull("value"))
+        MiniAppPermissionStore.grant(context, "trig.app", listOf("background"))
+        MiniAppTriggerRegistry.dispatch(context, "screen.on")
+        val hit = JSONObject(MiniAppBridgeV2.dispatch(context, "trig.app", "storage.get", """{"key":"hit"}""")).getJSONObject("data").getString("value")
+        assertEquals("1", hit)
+        val last = JSONObject(MiniAppBridgeV2.dispatch(context, "trig.app", "storage.get", """{"key":"lastTrigger"}""")).getJSONObject("data").getString("value")
+        assertEquals("screen.on", last)
+        MiniAppTriggerRegistry.dispatch(context, "screen.off") // listede yok → tetiklenmez
+        assertEquals("1", JSONObject(MiniAppBridgeV2.dispatch(context, "trig.app", "storage.get", """{"key":"hit"}""")).getJSONObject("data").getString("value"))
+    }
+
+    @Test
+    fun `media ops enforce permissions and safe paths`() {
+        val m = MiniAppManifest.parse("""{"id":"media.app","name":"M","ui":"layout","permissions":["storage","ui.layout","device.record","device.audio","device.photos"]}""")!!
+        MiniAppPlatformStore.install(context, m, mapOf("main.js" to ""), "test", approvePermissions = false)
+        // izin yok → red
+        val denied = JSONObject(MiniAppBridgeV2.dispatch(context, "media.app", "device.call", """{"op":"photos"}"""))
+        assertFalse(denied.getBoolean("ok"))
+        assertTrue(denied.getString("error").contains("izin reddedildi"))
+        MiniAppPermissionStore.grant(context, "media.app", listOf("device.audio", "device.photos"))
+        // audio.play yol kaçışı engelli
+        val badPath = JSONObject(MiniAppBridgeV2.dispatch(context, "media.app", "device.call", """{"op":"audio.play","path":"../gizli.mp3"}"""))
+        assertFalse(badPath.getBoolean("ok"))
+        val missing = JSONObject(MiniAppBridgeV2.dispatch(context, "media.app", "device.call", """{"op":"audio.play","path":"data/yok.mp3"}"""))
+        assertFalse(missing.getBoolean("ok"))
+        // photos: izinli, sistem izni olmasa da hata yerine boş liste/ret döner
+        val photos = JSONObject(MiniAppBridgeV2.dispatch(context, "media.app", "device.call", """{"op":"photos","limit":3}"""))
+        assertTrue(photos.has("ok"))
+    }
+
+    @Test
+    fun `widget binding per widget id and stale crash marker recovery`() {
+        MiniAppWidgetStore.set(context, "a.app", "A", "a metni")
+        com.openminis.app.widget.MiniappWidgetProvider.bind(context, 77, "a.app")
+        assertEquals("a.app", com.openminis.app.widget.MiniappWidgetProvider.boundApp(context, 77))
+        com.openminis.app.widget.MiniappWidgetProvider.bind(context, 77, null)
+        assertNull(com.openminis.app.widget.MiniappWidgetProvider.boundApp(context, 77))
+
+        // süreç ölümü: açık kalan işaret dosyası sonraki açılışta çökme olarak raporlanır
+        val m = MiniAppManifest.parse(manifestJson())!!
+        MiniAppPlatformStore.install(context, m, mapOf("main.js" to "function onStart(){}"), "test", approvePermissions = true)
+        val marker = File(File(context.filesDir, "miniapp_platform"), "test.app.running")
+        marker.parentFile?.mkdirs(); marker.writeText("1")
+        MiniAppRuntimeHost.recoverCrashedSessions(context)
+        assertTrue(MiniAppAudit.recent(context, "test.app").any { it.kind == "crash" && it.detail.contains("süreç ölümü") })
+        assertFalse(marker.exists())
+    }
+
+    @Test
     fun `api catalog documents every dispatchable method`() {
         assertTrue(MiniAppApiCatalog.apis.size >= 25)
         val doc = MiniAppApiCatalog.markdown()
         assertTrue(doc.contains("storage.set") && doc.contains("net.fetch") && doc.contains("ui.patch"))
         assertTrue(doc.contains("net.abort") && doc.contains("i18n.t") && doc.contains("background.start"))
         assertTrue(doc.contains("permissions.has") && doc.contains("ui.theme") && doc.contains("timer.after") && doc.contains("timer.every"))
+        assertTrue(doc.contains("record.start") && doc.contains("photos"))
         assertEquals("device.clipboard", MiniAppApiCatalog.permissionFor("device.call", mapOf("op" to "clipboard.get")))
     }
 }

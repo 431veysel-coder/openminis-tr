@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
+        <!-- [T-miniapp-platform] MiniApp kod + veri: cihazlar arası senkron (kullanıcı onayı: Android yedekleme). -->
+        <include domain="file" path="miniapps/web" />
+        <include domain="sharedpref" path="miniapp_permissions.xml" />
+        <include domain="sharedpref" path="miniapp_widgets.xml" />
         <include domain="database" path="minis.db" />
         <include domain="database" path="skills.db" />
         <include domain="database" path="mcp.db" />
@@ -21,6 +25,9 @@
         <include domain="sharedpref" path="offload_permissions.xml" />
     </cloud-backup>
     <device-transfer>
+        <include domain="file" path="miniapps/web" />
+        <include domain="sharedpref" path="miniapp_permissions.xml" />
+        <include domain="sharedpref" path="miniapp_widgets.xml" />
         <include domain="database" path="minis.db" />
         <include domain="database" path="skills.db" />
         <include domain="database" path="mcp.db" />

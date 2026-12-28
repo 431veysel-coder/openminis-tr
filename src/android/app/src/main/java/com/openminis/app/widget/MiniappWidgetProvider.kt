@@ -22,7 +22,13 @@ import org.json.JSONObject
 class MiniappWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        val latest = latestWidget(context)
+        for (id in appWidgetIds) render(context, appWidgetManager, id)
+    }
+
+    private fun render(context: Context, appWidgetManager: AppWidgetManager, widgetId: Int) {
+        // Widget'a bağlı MiniApp varsa onun verisi, yoksa en son gönderen.
+        val bound = boundApp(context, widgetId)
+        val latest = bound?.let { it to MiniAppWidgetStore.get(context, it) } ?: latestWidget(context)
         val appId = latest?.first
         val data = latest?.second
         val intent = if (appId != null) {
@@ -39,13 +45,11 @@ class MiniappWidgetProvider : AppWidgetProvider() {
         val pending = PendingIntent.getActivity(
             context, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        for (id in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_miniapp)
-            views.setTextViewText(R.id.widget_miniapp_title, data?.optString("title")?.ifBlank { null } ?: "MiniApp")
-            views.setTextViewText(R.id.widget_miniapp_text, data?.optString("text")?.ifBlank { null } ?: "MiniApp'ten widget metni gönderin")
-            views.setOnClickPendingIntent(R.id.widget_miniapp_root, pending)
-            appWidgetManager.updateAppWidget(id, views)
-        }
+        val views = RemoteViews(context.packageName, R.layout.widget_miniapp)
+        views.setTextViewText(R.id.widget_miniapp_title, data?.optString("title")?.ifBlank { null } ?: "MiniApp")
+        views.setTextViewText(R.id.widget_miniapp_text, data?.optString("text")?.ifBlank { null } ?: "MiniApp'ten widget metni gönderin")
+        views.setOnClickPendingIntent(R.id.widget_miniapp_root, pending)
+        appWidgetManager.updateAppWidget(widgetId, views)
     }
 
     companion object {
@@ -55,6 +59,20 @@ class MiniappWidgetProvider : AppWidgetProvider() {
             val ids = mgr.getAppWidgetIds(ComponentName(context, MiniappWidgetProvider::class.java))
             if (ids.isEmpty()) return
             MiniappWidgetProvider().onUpdate(context, mgr, ids)
+        }
+
+        private const val PREFS = "miniapp_widget_bind"
+
+        /** Widget id → bağlı MiniApp id (null = "en son gönderen"). */
+        fun boundApp(context: Context, widgetId: Int): String? =
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(widgetId.toString(), null)
+
+        fun bind(context: Context, widgetId: Int, appId: String?) {
+            val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (appId == null) p.edit().remove(widgetId.toString()).apply()
+            else p.edit().putString(widgetId.toString(), appId).apply()
+            refresh(context)
         }
 
         private fun latestWidget(context: Context): Pair<String, JSONObject>? {

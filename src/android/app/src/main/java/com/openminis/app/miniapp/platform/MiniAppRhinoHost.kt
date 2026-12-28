@@ -154,7 +154,12 @@ object MiniAppJsShim {
     storage: { get: wrap('storage.get'), set: wrap('storage.set'), remove: wrap('storage.remove'), keys: wrap('storage.keys'), clear: wrap('storage.clear') },
     files: { list: wrap('files.list'), read: wrap('files.read'), write: wrap('files.write'), delete: wrap('files.delete'), exists: wrap('files.exists'), mkdir: wrap('files.mkdir'), info: wrap('files.info') },
     net: { fetch: wrap('net.fetch'), abort: wrap('net.abort') },
-    device: { call: wrap('device.call') },
+    device: {
+      call: wrap('device.call'),
+      record: { start: function(a){ return wrap('device.call')(Object.assign({op:'record.start'}, a||{})); }, stop: function(){ return wrap('device.call')({op:'record.stop'}); } },
+      audio: { play: function(p){ return wrap('device.call')({op:'audio.play', path:p}); }, stop: function(){ return wrap('device.call')({op:'audio.stop'}); } },
+      photos: function(a){ return wrap('device.call')(Object.assign({op:'photos'}, a||{})); }
+    },
     ui: { setLayout: wrap('ui.setLayout'), getLayout: wrap('ui.getLayout'), patch: wrap('ui.patch'), unpatch: wrap('ui.unpatch'), toast: wrap('ui.toast'), theme: wrap('ui.theme') },
     events: {
       on: function(topic, fn){ listeners[topic] = listeners[topic] || []; listeners[topic].push(fn); return wrap('events.on')({topic:topic}); },
@@ -232,7 +237,12 @@ var minis = {
     info: function(p){ return __m('files.info', {path:p}); }
   },
   net: { fetch: function(o){ return __m('net.fetch', o); } },
-  device: { call: function(op, a){ a = a || {}; a.op = op; return __m('device.call', a); } },
+  device: {
+    call: function(op, a){ a = a || {}; a.op = op; return __m('device.call', a); },
+    record: { start: function(a){ a = a || {}; a.op = 'record.start'; return __m('device.call', a); }, stop: function(){ return __m('device.call', {op:'record.stop'}); } },
+    audio: { play: function(p){ return __m('device.call', {op:'audio.play', path:p}); }, stop: function(){ return __m('device.call', {op:'audio.stop'}); } },
+    photos: function(a){ a = a || {}; a.op = 'photos'; return __m('device.call', a); }
+  },
   ui: {
     setLayout: function(layout){ return __m('ui.setLayout', {layout: (typeof layout === 'string' ? layout : JSON.stringify(layout))}); },
     getLayout: function(){ return __m('ui.getLayout', {}).layout; },

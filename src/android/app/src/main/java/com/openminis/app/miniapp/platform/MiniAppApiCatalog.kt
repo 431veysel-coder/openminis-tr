@@ -39,7 +39,7 @@ object MiniAppApiCatalog {
         Api("net.fetch", "net.http", "HTTPS isteği atar (zaman aşımı, iptal, host sınırı)", "url, method?, headers?, body?, timeoutMs?, id?", "{ status, body, headers }"),
         Api("net.abort", "net.http", "Uçuş halindeki isteği iptal eder", "id", "{ aborted }"),
         // cihaz
-        Api("device.call", "device.*", "Cihaz aracı çağırır (op: info|battery|network|wifi|clipboard.get|clipboard.set|notification|vibrate|alarm|location|bluetooth|nfc|sound|speak|camera|camera.torch|contacts|calendar)", "op, ...args", "{ ok, ... }"),
+        Api("device.call", "device.*", "Cihaz aracı çağırır (op: info|battery|network|wifi|clipboard.get|clipboard.set|notification|vibrate|alarm|location|bluetooth|nfc|sound|speak|camera|camera.torch|contacts|calendar|record.start|record.stop|audio.play|audio.stop|photos)", "op, ...args", "{ ok, ... }"),
         Api("i18n.t", "", "Çoklu dil çevirisi", "key, fallback?", "{ text, lang }"),
         Api("background.start", "background", "Arka plan görevini başlatır (dakika)", "minutes", "{ started }"),
         Api("background.stop", "background", "Arka plan görevini durdurur", "", "{ stopped }"),

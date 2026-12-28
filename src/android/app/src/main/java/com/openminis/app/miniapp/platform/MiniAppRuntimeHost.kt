@@ -30,6 +30,11 @@ object MiniAppRuntimeHost {
         val rec = MiniAppPlatformStore.get(context, appId) ?: return null
         if (!rec.enabled || rec.suspended) return null
         hosts[appId]?.let { return it }
+        // Stale marker (bu süreçte açık değil ama dosya duruyor) → süreç ölümü çökmesi.
+        if (appId !in runningInProcess && crashMarker(context, appId).isFile) {
+            MiniAppAudit.onCrash(context, appId, "önceki oturum düzgün kapanmadan sona erdi (süreç ölümü)")
+            runCatching { crashMarker(context, appId).delete() }
+        }
         var lastErr: String? = null
         // İlk deneme + çökme sonrası bir otomatik yeniden başlatma.
         for (attempt in 0 until 2) {
@@ -53,6 +58,8 @@ object MiniAppRuntimeHost {
                     MiniAppAudit.onStarted(context, appId, System.currentTimeMillis() - t0)
                     openErrors.remove(appId)
                     hosts[appId] = host
+                    runningInProcess.add(appId)
+                    runCatching { crashMarker(context, appId).writeText(System.currentTimeMillis().toString()) }
                     return host
                 }
                 lastErr = host.lastError
@@ -134,10 +141,28 @@ object MiniAppRuntimeHost {
         } finally { h.close() }
     }
 
-    /** Arka plan tetiklemesi: main.js'i ayrı headless host'ta koşup `onBackground()` çağırır. */
-    fun runBackgroundTick(context: Context, appId: String) {
-        MiniAppBackgroundRuntime.tick(context, appId)
+    /** Arka plan tetiklemesi: main.js'i ayrı headless host'ta koşup `onBackground(trigger?)` çağırır. */
+    fun runBackgroundTick(context: Context, appId: String, trigger: String? = null) {
+        MiniAppBackgroundRuntime.tick(context, appId, trigger)
     }
+
+    /** Süreç ölümü işareti: açık kalan uygulamaları çökme olarak raporla. */
+    fun recoverCrashedSessions(context: Context) {
+        val dir = crashMarkerDir(context)
+        val files = dir.listFiles() ?: return
+        for (f in files) {
+            val appId = f.name.removeSuffix(".running")
+            if (appId.isEmpty() || appId in runningInProcess) continue
+            MiniAppAudit.onCrash(context, appId, "önceki oturum düzgün kapanmadan sona erdi (süreç ölümü)")
+            runCatching { f.delete() }
+        }
+    }
+
+    private fun crashMarkerDir(context: Context) = java.io.File(context.applicationContext.filesDir, "miniapp_platform").apply { mkdirs() }
+
+    private fun crashMarker(context: Context, appId: String) = java.io.File(crashMarkerDir(context), "$appId.running")
+
+    private val runningInProcess = ConcurrentHashMap.newKeySet<String>()
 
     fun closeAll() {
         for (id in hosts.keys.toList()) hosts.remove(id)?.close()

@@ -414,8 +414,9 @@ object MiniAppBridgeV2 {
                 JSONObject().put("lat", last.latitude).put("lon", last.longitude)
                     .put("accuracy", last.accuracy).put("ts", last.time)
             }
-            "wifi", "bluetooth", "nfc", "sound", "speak", "camera", "camera.torch", "contacts", "calendar" ->
-                MiniAppDeviceOps.call(context, op, args)
+            "wifi", "bluetooth", "nfc", "sound", "speak", "camera", "camera.torch", "contacts", "calendar",
+            "record.start", "record.stop", "audio.play", "audio.stop", "photos" ->
+                MiniAppDeviceOps.call(context, appId, op, args)
             else -> throw IllegalArgumentException("bilinmeyen cihaz işlemi: $op")
         }
         return ok(data)

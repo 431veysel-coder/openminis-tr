@@ -139,6 +139,12 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 - **Günlük ekranı:** Yönetici → "Günlük" (`Routes.MINIAPP_LOGS`): ağ/cihaz çağrıları, izin redleri, çökme kayıtları; "Raporu paylaş" metin raporu paylaşım sayfası açar.
 - **Animasyon:** layout düğümünde `"animate": "fade" | "slide" | "scale"` giriş animasyonu.
 - **Tema değişkenleri:** `minis.ui.theme()` (renkler, radius, spacing, typography) — MiniApp kendi arayüzünü cihaz temasına uyarlar.
+- **Olay tabanlı arka plan:** manifest `backgroundTriggers` (`boot`, `screen.on`, `screen.off`, `power.connected`, `power.disconnected`, `time.tick`, `network.change`; en fazla 8); `MiniAppTriggerRegistry` sistem yayınını `onBackground(trigger)` kancasına iletir, `MiniAppTriggerBootReceiver` boot'u süreç ölüyken de işler. İzin/kapalılık her tetikte denetlenir.
+- **Medya:** `device.call("record.start"|"record.stop")` (mic kaydı → `data/recordings/<ad>.m4a`, `RECORD_AUDIO` sistem izni gerekir), `audio.play`/`audio.stop` (kendi klasöründeki ses), `photos` (MediaStore son fotoğraflar). Kısayollar: `minis.device.record.start/stop`, `minis.device.audio.play/stop`, `minis.device.photos`.
+- **WebView dosya seçimi:** `web` MiniApp'lerinde `<input type="file">` `WebChromeClient.onShowFileChooser` ile sistem dosya seçicisine bağlanır.
+- **Süreç ölümü işareti:** açık uygulama `miniapp_platform/<id>.running` yazar; süreç ölünce dosya kalır ve bir sonraki açılışta (`MiniAppPlatformBoot.ensure` / `recoverCrashedSessions`) "önceki oturum düzgün kapanmadan sona erdi" çökmesi olarak raporlanır.
+- **Çoklu widget:** `MiniappWidgetConfigActivity` widget başına MiniApp seçtirir (`MiniappWidgetProvider.bind/boundApp`); bağlı değilse "en son gönderen".
+- **Cihazlar arası senkron:** `backup_rules.xml` + `data_extraction_rules.xml` içine `miniapps/web` kod+veri, `miniapp_permissions`, `miniapp_widgets` eklendi (Android yedekleme/cihaz aktarımı); paket taşıma `.mpkg`, veri taşıma `export_data/import_data` ile devam eder.
 - **Çökme kurtarma:** `MiniAppRuntimeHost.open` bir kez otomatik yeniden dener;
   60 sn içinde 3 çökmede döngü koruması devreye girer ve kullanıcıya anlamlı hata
   (`MiniAppRuntimeHost.lastOpenError`) gösterilir; "Yeniden başlat" düğmesi
@@ -147,11 +153,8 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 
 ## 12. Kalan eksikler
 
-- Ses kaydı / medya oynatma / foto seçme: izin anahtarları var, gerçek
-  kayıt/oynatma köprüsü yok (uygulama içi medya ayrı iş).
-- Cihazlar arası otomatik senkron (bulut hesabı) yok; veri paketi elle taşınır.
-- MiniApp başına birden fazla widget örneği/konfigürasyon ekranı yok; tek
-  widget en son göndereni gösterir.
-- Arka plan görevleri periyodik (en az 15 dk); sürekli/olay tabanlı arka plan
-  için WorkManager entegrasyonu gerekir.
+- Otomatik bulut senkronu yerine Android yedekleme/cihaz aktarımı kullanılır; hesap tabanlı gerçek zamanlı senkron yok.
+- Arka plan: periyodik (en az 15 dk) + olay tetikleyicileri; sürekli (dakikadan sık) arka plan için WorkManager gerekir.
+- Foto seçme köprüsü galeri listesi (metadata) verir; fotoğrafın kendisini uygulama klasörüne kopyalama (`device.photo.copy`) henüz yok.
+- Kayıt/oynatma yalnız uygulama içi dosyalarla; arka planda kayıt devam etmez (uygulama açıkken çalışır).
 - Çökme sonrası tek otomatik yeniden başlatma, 3 çökme/dk döngü koruması, "Yeniden başlat" düğmesi ve WebView `onRenderProcessGone` kurtarması eklendi.

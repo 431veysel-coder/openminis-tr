@@ -667,6 +667,14 @@
         <receiver
             android:name=".miniapp.platform.MiniAppBackgroundReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".miniapp.platform.MiniAppTriggerBootReceiver"
+            android:exported="true"
+            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".widget.MiniappWidgetProvider"
@@ -679,6 +687,15 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/miniapp_widget_info" />
         </receiver>
+
+        <activity
+            android:name=".widget.MiniappWidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_miniapp_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".widget.MinisChatWidgetProvider"

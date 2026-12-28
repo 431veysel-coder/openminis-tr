@@ -29,6 +29,8 @@ data class MiniAppManifest(
     val permissions: List<String> = emptyList(),
     /** Arka planda çalışma izni (izin listesinde "background" da olmalı). */
     val background: Boolean = false,
+    /** Olay tabanlı arka plan tetikleyicileri (ör. "screen.on", "power.connected", "boot", "time.tick", "network.change"). */
+    val backgroundTriggers: List<String> = emptyList(),
     /** versionCode artışında sırayla çalışacak JS migration parçaları. */
     val migrations: Map<Int, String> = emptyMap(),
     /** Uygulama içi testler: ad → JS kodu (Rhino ile headless koşar). */
@@ -49,6 +51,7 @@ data class MiniAppManifest(
             .put("html", html).put("icon", icon).put("category", category)
             .put("permissions", JSONArray(permissions))
             .put("background", background)
+            .put("backgroundTriggers", JSONArray(backgroundTriggers))
             .put("allowedHosts", JSONArray(allowedHosts))
             .put("assets", JSONArray(assets))
             .put("createdAtMs", createdAtMs)
@@ -79,6 +82,9 @@ data class MiniAppManifest(
             errs += "bilinmeyen izin: $it"
         }
         if (background && "background" !in permissions) errs += "background=true için 'background' izni gerekli"
+        backgroundTriggers.firstOrNull { it !in TRIGGERS }?.let { errs += "bilinmeyen arka plan tetikleyicisi: $it" }
+        if (backgroundTriggers.isNotEmpty() && !background) errs += "backgroundTriggers için background=true gerekli"
+        if (backgroundTriggers.size > 8) errs += "en fazla 8 tetikleyici"
         if (ui == UI_WEB && html.isBlank()) errs += "web ui için html girişi gerekli"
         if (description.length > 500) errs += "description 500 karakteri aşamaz"
         if (tests.size > 50) errs += "test sayısı 50'yi aşamaz"
@@ -92,6 +98,11 @@ data class MiniAppManifest(
         const val UI_LAYOUT = "layout"
         const val UI_WEB = "web"
         val UIS = listOf(UI_LAYOUT, UI_WEB)
+        /** Olay tabanlı arka plan tetikleyicileri (manifest `backgroundTriggers`). */
+        val TRIGGERS = listOf(
+            "boot", "screen.on", "screen.off", "power.connected", "power.disconnected",
+            "time.tick", "network.change",
+        )
         private val ID_RE = Regex("^[a-z0-9][a-z0-9._-]{1,47}$")
         private val VERSION_RE = Regex("^\\d+\\.\\d+\\.\\d+$")
         private val SHARED_VOCAB = listOf("mini", "app")
@@ -105,6 +116,8 @@ data class MiniAppManifest(
             o.optJSONArray("allowedHosts")?.let { a -> for (i in 0 until a.length()) hosts += a.optString(i) }
             val assets = ArrayList<String>()
             o.optJSONArray("assets")?.let { a -> for (i in 0 until a.length()) assets += a.optString(i) }
+            val triggers = ArrayList<String>()
+            o.optJSONArray("backgroundTriggers")?.let { a -> for (i in 0 until a.length()) triggers += a.optString(i) }
             val tests = ArrayList<MiniAppTestCase>()
             o.optJSONArray("tests")?.let { a ->
                 for (i in 0 until a.length()) {
@@ -130,6 +143,7 @@ data class MiniAppManifest(
                 category = o.optString("category", "Genel"),
                 permissions = perms,
                 background = o.optBoolean("background", false),
+                backgroundTriggers = triggers,
                 migrations = migrations,
                 tests = tests,
                 allowedHosts = hosts,
