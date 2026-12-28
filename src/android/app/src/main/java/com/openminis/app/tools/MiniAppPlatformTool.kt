@@ -12,6 +12,7 @@ import com.openminis.app.miniapp.platform.MiniAppManifest
 import com.openminis.app.miniapp.platform.MiniAppPackage
 import com.openminis.app.miniapp.platform.MiniAppPermissionStore
 import com.openminis.app.miniapp.platform.MiniAppPlatformStore
+import com.openminis.app.miniapp.platform.MiniAppProduction
 import com.openminis.app.miniapp.platform.MiniAppRuntimeHost
 import com.openminis.app.miniapp.platform.MiniAppSamples
 import com.openminis.app.miniapp.platform.MiniAppTemplates
@@ -135,6 +136,27 @@ object MiniAppPlatformTool {
                     ToolExecutionResult(JSONArray(arr.map { it.toString() }).toString(2), true, toolTitle = title)
                 }
                 "samples" -> ToolExecutionResult("Kurulan örnek: ${MiniAppSamples.installAll(ctx)}", true, toolTitle = title)
+                "production" -> {
+                    val builds = org.json.JSONArray()
+                    MiniAppProduction.listBuilds(ctx, 50).forEach { b ->
+                        builds.put(JSONObject().put("name", b.name).put("path", "shared/builds/${b.relPath}")
+                            .put("bytes", b.bytes).put("kind", b.kind))
+                    }
+                    val linux = org.json.JSONArray()
+                    MiniAppProduction.listLinuxApps(ctx).forEach { a ->
+                        linux.put(JSONObject().put("id", a.id).put("name", a.name).put("command", a.command).put("desc", a.desc))
+                    }
+                    ToolExecutionResult(JSONObject().put("builds", builds).put("linuxApps", linux).toString(2),
+                        true, toolTitle = title)
+                }
+                "desktop" -> {
+                    val st = com.openminis.app.desktop.DesktopAccessController.state(ctx)
+                    ToolExecutionResult(JSONObject()
+                        .put("aiView", st.aiView).put("aiControl", st.aiControl)
+                        .put("concurrent", st.concurrent).put("mirror", st.mirror).put("liveGate", st.liveGate)
+                        .put("canAiView", st.canAiView).put("canAiControl", st.canAiControl)
+                        .toString(2), true, toolTitle = title)
+                }
                 "export_data" -> {
                     val id = obj.optString("id")
                     val bundle = MiniAppBackgroundRuntime.exportData(ctx, id)

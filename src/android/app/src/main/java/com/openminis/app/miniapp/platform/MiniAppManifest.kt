@@ -29,6 +29,8 @@ data class MiniAppManifest(
     val permissions: List<String> = emptyList(),
     /** Arka planda çalışma izni (izin listesinde "background" da olmalı). */
     val background: Boolean = false,
+    /** Uygulamaya göre kaynak kotası (varsayılan: klasik mini uygulama). */
+    val quota: MiniAppQuota = MiniAppQuota(),
     /** Olay tabanlı arka plan tetikleyicileri (ör. "screen.on", "power.connected", "boot", "time.tick", "network.change"). */
     val backgroundTriggers: List<String> = emptyList(),
     /** versionCode artışında sırayla çalışacak JS migration parçaları. */
@@ -56,6 +58,7 @@ data class MiniAppManifest(
             .put("assets", JSONArray(assets))
             .put("createdAtMs", createdAtMs)
         if (i18n.length() > 0) o.put("i18n", i18n)
+        if (!quota.isDefault()) o.put("quota", quota.toJson())
         if (migrations.isNotEmpty()) {
             val m = JSONObject()
             migrations.toSortedMap().forEach { (k, v) -> m.put(k.toString(), v) }
@@ -89,6 +92,7 @@ data class MiniAppManifest(
         if (description.length > 500) errs += "description 500 karakteri aşamaz"
         if (tests.size > 50) errs += "test sayısı 50'yi aşamaz"
         if (i18n.length() > 20) errs += "i18n dil sayısı 20'yi aşamaz"
+        errs += MiniAppQuota.parse(if (quota.isDefault()) null else quota.toJson()).second
         return errs
     }
 
@@ -149,6 +153,7 @@ data class MiniAppManifest(
                 allowedHosts = hosts,
                 assets = assets,
                 i18n = o.optJSONObject("i18n") ?: JSONObject(),
+                quota = MiniAppQuota.parse(o.optJSONObject("quota")).first,
                 createdAtMs = o.optLong("createdAtMs", 0L),
             )
         }

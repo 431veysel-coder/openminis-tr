@@ -188,6 +188,10 @@ object Routes {
     const val MINIAPP_PERMS = "miniapp_perms/{appId}"
     const val MINIAPP_LAYOUT = "miniapp_layout/{appId}"
     const val MINIAPP_LOGS = "miniapp_logs/{appId}"
+    const val MINIAPP_HUB = "miniapp_hub"
+    const val MINIAPP_CREATE = "miniapp_create"
+    const val MINIAPP_PRODUCTION = "miniapp_production"
+    const val DESKTOP = "desktop"
     fun miniAppPerms(appId: String) = "miniapp_perms/" + android.net.Uri.encode(appId)
     fun miniAppLayout(appId: String) = "miniapp_layout/" + android.net.Uri.encode(appId)
     fun miniAppLogs(appId: String) = "miniapp_logs/" + android.net.Uri.encode(appId)

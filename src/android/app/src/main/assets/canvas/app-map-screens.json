@@ -315,6 +315,21 @@
     ]
   },
   {
+    "id": "desktop",
+    "route": "desktop",
+    "title": "Masaüstü",
+    "sourceFile": "ui/desktop/DesktopScreen.kt",
+    "buttons": [],
+    "texts": [
+      "desktop_title",
+      "desktop_ai_view",
+      "desktop_ai_control",
+      "desktop_concurrent",
+      "desktop_mirror",
+      "desktop_live_gate"
+    ]
+  },
+  {
     "id": "environmentvariables",
     "route": "",
     "title": "Environment Variables",
@@ -624,6 +639,16 @@
     ]
   },
   {
+    "id": "miniappcreate",
+    "route": "miniapp_create",
+    "title": "Uygulama üret",
+    "sourceFile": "ui/miniapp/MiniAppCreateScreen.kt",
+    "buttons": [],
+    "texts": [
+      "miniapp_create_title"
+    ]
+  },
+  {
     "id": "miniappdrawer",
     "route": "",
     "title": "Mini apps",
@@ -645,12 +670,37 @@
     ]
   },
   {
+    "id": "miniapphub",
+    "route": "miniapp_hub",
+    "title": "Uygulamalarım",
+    "sourceFile": "ui/miniapp/MiniAppHubScreen.kt",
+    "buttons": [],
+    "texts": [
+      "miniapp_hub_title",
+      "miniapp_hub_subtitle",
+      "miniapp_hub_create",
+      "miniapp_hub_store",
+      "miniapp_hub_manager",
+      "miniapp_hub_production"
+    ]
+  },
+  {
     "id": "miniapplogs",
     "route": "miniapp_logs/{appId}",
     "title": "MiniAppLogs",
     "sourceFile": "ui/miniapp/MiniAppLogsScreen.kt",
     "buttons": [],
     "texts": []
+  },
+  {
+    "id": "miniappproduction",
+    "route": "miniapp_production",
+    "title": "Üretim",
+    "sourceFile": "ui/miniapp/MiniAppProductionScreen.kt",
+    "buttons": [],
+    "texts": [
+      "miniapp_production_title"
+    ]
   },
   {
     "id": "miniappviewer",

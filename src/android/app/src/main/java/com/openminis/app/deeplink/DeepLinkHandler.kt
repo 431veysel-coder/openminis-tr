@@ -148,6 +148,20 @@ object DeepLinkHandler {
             "canvas" -> parseCanvasLink(uri.getQueryParameter("session"))
             // [T-agent-fleet] minis://fleet — Ekip Çalışma Alanı ekranı.
             "fleet" -> DeepLinkAction.OpenSettingsScreen(Routes.FLEET)
+            // [T-miniapp-platform] Uygulamalarım / Masaüstü / Üretim + kısayol hedefleri.
+            "apps" -> DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_HUB)
+            "desktop" -> DeepLinkAction.OpenSettingsScreen(Routes.DESKTOP)
+            "production" -> DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_PRODUCTION)
+            "miniapp" -> {
+                val id = Uri.decode(path.removePrefix("/").trim('/'))
+                if (id.isBlank()) DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_HUB)
+                else DeepLinkAction.OpenSettingsScreen(Routes.miniAppViewer(id))
+            }
+            "linuxapp" -> {
+                val id = Uri.decode(path.removePrefix("/").trim('/')).filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
+                if (id.isBlank()) DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_PRODUCTION)
+                else DeepLinkAction.OpenTerminal(initCommand = "bash /var/minis/shared/linux-apps/$id/run.sh")
+            }
             // [T-chat-quick-access] minis://route/<routeId> — sohbet kısayolları
             // (git_panel/<sid>, chat_files/<sid>, terminal?sessionId=…).
             "route" -> {

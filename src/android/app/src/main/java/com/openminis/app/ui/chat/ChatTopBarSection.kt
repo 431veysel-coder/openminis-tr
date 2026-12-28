@@ -379,6 +379,7 @@ internal fun ChatTopBarActions(
                     // the menu's 快捷 section carries them on phones). Same
                     // handlers as the menu items — one funnel per action.
                     if (shouldShowTopBarQuickActions()) {
+                        ChatAppsQuickActions()
                         IconButton(onClick = onOpenTerminal) {
                             Icon(m3Icon(Icons.Default.Terminal), contentDescription = stringResource(R.string.chat_menu_open_terminal))
                         }
@@ -408,6 +409,7 @@ internal fun ChatTopBarActions(
                             // 菜单里不再重复；窄屏由本节承载。
                             if (!shouldShowTopBarQuickActions()) {
                                 MinisMenuSectionHeader(stringResource(R.string.chat_menu_section_quick))
+                                ChatAppsMenuItems(onDismiss = { showChatMenu.value = false })
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.chat_menu_open_terminal)) },
                                     onClick = {
