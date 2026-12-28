@@ -1,13 +1,13 @@
 package com.openminis.app.miniapp.platform
 
-import com.openminis.app.miniapp.MiniAppStorage
-
 import android.content.Context
+import org.mozilla.javascript.BaseFunction
+import org.mozilla.javascript.ClassShutter
 import org.mozilla.javascript.Context as JsContext
+import org.mozilla.javascript.ContextFactory
 import org.mozilla.javascript.Function
 import org.mozilla.javascript.Scriptable
 import org.mozilla.javascript.ScriptableObject
-import org.json.JSONObject
 
 /**
  * [T-miniapp-platform] Rhino tabanlı headless JS çalışma zamanı.
@@ -17,33 +17,82 @@ import org.json.JSONObject
  *     ile buraya gelir; main.js senkron `minis.*` API'siyle state/layout günceller.
  *  2. [MiniAppTestRunner]: main.js'i sahte köprüyle koşup testleri doğrular.
  *
- * İzolasyon: her uygulamanın kendi Rhino kapsamı vardır; `Packages`/`java` erişimi
- * kapatılır (ClassShutter), sonsuz döngü instruction observer ile kesilir.
+ * İzolasyon:
+ *  - Her host kendi [ContextFactory]'siyle TAZE bir Rhino Context alır (paylaşılan
+ *    thread-local Context'in ClassShutter'ına dokunmaz → "Cannot overwrite existing
+ *    ClassShutter" hatası oluşmaz).
+ *  - ClassShutter tüm Java sınıflarına erişimi kapatır; köprü bir Java nesnesi
+ *    değil saf Rhino [BaseFunction]'dır (`__host(method, argsJson)`), böylece JS
+ *    hiçbir Java tipine dokunamaz.
+ *  - Sonsuz döngü: instruction observer + süre sınırı ile kesilir.
  */
 class MiniAppRhinoHost(
     private val context: Context,
     private val appId: String,
     private val call: (String, String) -> String,
-    private val instructionLimit: Int = 20_000_000,
+    private val instructionLimit: Int = 40_000_000,
+    private val timeLimitMs: Long = 5_000,
 ) {
-    private val cx: JsContext = JsContext.enter()
+    private val cx: JsContext = RhinoFactory().enterContext()
     private val scope: Scriptable = cx.initStandardObjects()
     private var closed = false
+    private var instructions = 0
+    private var deadlineNanos = 0L
 
     init {
-        cx.setClassShutter(org.mozilla.javascript.ClassShutter { false })
-        cx.instructionObserverThreshold = 100_000
-        var count = 0
-        cx.setInstructionObserverThreshold(100_000)
-        // Not: sayım generateObserver ile yapılır
-        val js = MiniAppJsShim.RHINO_SHIM
-        cx.evaluateString(scope, js, "minis-shim.js", 1, null)
-        val host = RhinoHostBridge(call)
-        ScriptableObject.putProperty(scope, "__host", JsContext.javaToJS(host, scope))
+        cx.setClassShutter(DenyAllShutter)
+        cx.setGenerateObserverCount(true)
+        cx.setInstructionObserverThreshold(200_000)
+        cx.setLanguageVersion(JsContext.VERSION_ES6)
+        // Java köprüsü globalleri tamamen kaldır (ClassShutter'a ek savunma).
+        for (n in JAVA_GLOBALS) ScriptableObject.deleteProperty(scope, n)
+        cx.evaluateString(scope, MiniAppJsShim.RHINO_SHIM, "minis-shim.js", 1, null)
+        ScriptableObject.putProperty(scope, "__host", HostFn())
+    }
+
+    private companion object {
+        val JAVA_GLOBALS = listOf(
+            "Packages", "java", "javax", "org", "com", "net", "edu",
+            "JavaAdapter", "importClass", "importPackage", "getClass",
+        )
+    }
+
+    /** JS'ten çağrılan köprü: `__host(method, argsJson) -> string`. */
+    private inner class HostFn : BaseFunction() {
+        override fun call(cx: JsContext, scope: Scriptable, thisObj: Scriptable, args: Array<Any?>): Any {
+            val method = if (args.isNotEmpty() && args[0] != null) JsContext.toString(args[0]) else ""
+            val argsJson = if (args.size > 1 && args[1] != null) JsContext.toString(args[1]) else "{}"
+            return call.invoke(method, argsJson.ifBlank { "{}" })
+        }
+
+        override fun getFunctionName(): String = "__host"
+    }
+
+    private object DenyAllShutter : ClassShutter {
+        override fun visibleToScripts(fullClassName: String?): Boolean = false
+    }
+
+    /**
+     * Taze Context üreten fabrika; instruction observer ile CPU sınırı uygular.
+     * Her host kendi fabrikasını kullanır (observer durumunu paylaşmamak için).
+     */
+    private inner class RhinoFactory : ContextFactory() {
+        override fun makeContext(): JsContext = super.makeContext().also {
+            it.setInstructionObserverThreshold(200_000)
+        }
+
+        override fun observeInstructionCount(cx: JsContext, instructionCount: Int) {
+            instructions += instructionCount
+            if (instructions > instructionLimit || System.nanoTime() > deadlineNanos) {
+                throw Error("MiniApp zaman sınırı aşıldı (sonsuz döngü olabilir)")
+            }
+        }
     }
 
     fun eval(code: String, name: String = "main.js"): String? {
         if (closed) return null
+        instructions = 0
+        deadlineNanos = System.nanoTime() + timeLimitMs * 1_000_000L
         return runCatching {
             val r = cx.evaluateString(scope, code, name, 1, null)
             JsContext.toString(r)
@@ -63,6 +112,8 @@ class MiniAppRhinoHost(
     fun hook(name: String, vararg args: Any?): String? {
         val fn = ScriptableObject.getProperty(scope, name)
         if (fn !is Function) return null
+        instructions = 0
+        deadlineNanos = System.nanoTime() + timeLimitMs * 1_000_000L
         return runCatching {
             val jsArgs = args.map { JsContext.javaToJS(it, scope) }.toTypedArray()
             JsContext.toString(fn.call(cx, scope, scope, jsArgs))
@@ -75,11 +126,6 @@ class MiniAppRhinoHost(
         if (closed) return
         closed = true
         runCatching { JsContext.exit() }
-    }
-
-    class RhinoHostBridge(private val call: (String, String) -> String) {
-        @Suppress("unused")
-        fun call(method: String, argsJson: String): String = call.invoke(method, argsJson.ifBlank { "{}" })
     }
 }
 
@@ -106,7 +152,7 @@ object MiniAppJsShim {
     permissions: { granted: wrap('permissions.granted') },
     storage: { get: wrap('storage.get'), set: wrap('storage.set'), remove: wrap('storage.remove'), keys: wrap('storage.keys'), clear: wrap('storage.clear') },
     files: { list: wrap('files.list'), read: wrap('files.read'), write: wrap('files.write'), delete: wrap('files.delete'), exists: wrap('files.exists'), mkdir: wrap('files.mkdir'), info: wrap('files.info') },
-    net: { fetch: wrap('net.fetch') },
+    net: { fetch: wrap('net.fetch'), abort: wrap('net.abort') },
     device: { call: wrap('device.call') },
     ui: { setLayout: wrap('ui.setLayout'), getLayout: wrap('ui.getLayout'), patch: wrap('ui.patch'), unpatch: wrap('ui.unpatch'), toast: wrap('ui.toast') },
     events: {
@@ -155,13 +201,13 @@ object MiniAppJsShim {
     /** Rhino (senkron, layout/test çalışma zamanı). */
     val RHINO_SHIM: String = """
 var console = {
-  log: function(){ __host.call('log', JSON.stringify({level:'info', message: Array.prototype.slice.call(arguments).join(' ')})); },
-  warn: function(){ __host.call('log', JSON.stringify({level:'warn', message: Array.prototype.slice.call(arguments).join(' ')})); },
-  error: function(){ __host.call('log', JSON.stringify({level:'error', message: Array.prototype.slice.call(arguments).join(' ')})); },
-  debug: function(){ __host.call('log', JSON.stringify({level:'debug', message: Array.prototype.slice.call(arguments).join(' ')})); }
+  log: function(){ __host('log', JSON.stringify({level:'info', message: Array.prototype.slice.call(arguments).join(' ')})); },
+  warn: function(){ __host('log', JSON.stringify({level:'warn', message: Array.prototype.slice.call(arguments).join(' ')})); },
+  error: function(){ __host('log', JSON.stringify({level:'error', message: Array.prototype.slice.call(arguments).join(' ')})); },
+  debug: function(){ __host('log', JSON.stringify({level:'debug', message: Array.prototype.slice.call(arguments).join(' ')})); }
 };
 function __m(method, args){
-  var r = JSON.parse(__host.call(method, JSON.stringify(args||{})));
+  var r = JSON.parse(__host(method, JSON.stringify(args||{})));
   if (!r.ok) throw new Error(r.error || 'çağrı başarısız: ' + method);
   return r.data;
 }
