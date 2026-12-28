@@ -660,6 +660,14 @@
     ]
   },
   {
+    "id": "miniappwebruntime",
+    "route": "",
+    "title": "MiniAppWebRuntime",
+    "sourceFile": "ui/miniapp/MiniAppWebRuntimeScreen.kt",
+    "buttons": [],
+    "texts": []
+  },
+  {
     "id": "minisskillsbrowser",
     "route": "minis_skills_browser",
     "title": "Minis X Ultra Skills",
@@ -1440,6 +1448,23 @@
       "common_close",
       "terminal_title",
       "terminal_clear"
+    ]
+  },
+  {
+    "id": "terminallanes",
+    "route": "terminal_lanes",
+    "title": "Terminal lane\\'leri",
+    "sourceFile": "ui/sandbox/TerminalLanesScreen.kt",
+    "buttons": [],
+    "texts": [
+      "terminal_lanes_title",
+      "terminal_lanes_new",
+      "terminal_lanes_subtitle",
+      "terminal_lanes_empty",
+      "terminal_lanes_idle",
+      "terminal_lanes_selected",
+      "terminal_lanes_select",
+      "terminal_lanes_stop"
     ]
   },
   {
