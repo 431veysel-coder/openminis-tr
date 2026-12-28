@@ -6,6 +6,13 @@ on:
     tags:
       - "v*"
       - "*-linux"
+  # [T-merge-queue] Queue entry build: a merge_group commit is a temporary
+  # branch (PR + everything ahead in the queue). This workflow is the
+  # expensive half (arch-gate, native-deps, sandbox-assets, APK build, unit
+  # tests); running it here is what proves the merged result actually builds
+  # before main moves. Release steps are guarded by ref (refs/heads/main or
+  # refs/tags/*) so a queue run never publishes a release.
+  merge_group:
   workflow_dispatch:
 
 permissions:
