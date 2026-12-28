@@ -670,7 +670,6 @@
     ]
   },
   {
-<<<<<<< HEAD
     "id": "miniapphub",
     "route": "miniapp_hub",
     "title": "Uygulamalarım",
@@ -686,8 +685,6 @@
     ]
   },
   {
-=======
->>>>>>> origin/main
     "id": "miniapplogs",
     "route": "miniapp_logs/{appId}",
     "title": "MiniAppLogs",
@@ -696,7 +693,6 @@
     "texts": []
   },
   {
-<<<<<<< HEAD
     "id": "miniappproduction",
     "route": "miniapp_production",
     "title": "Üretim",
@@ -707,8 +703,6 @@
     ]
   },
   {
-=======
->>>>>>> origin/main
     "id": "miniappviewer",
     "route": "",
     "title": "Mini apps",
