@@ -79,7 +79,7 @@ internal fun DesktopWindowLayer(
                                     change.consume()
                                     val dx = with(density) { drag.x.toDp() } / cw
                                     val dy = with(density) { drag.y.toDp() } / ch
-                                    DesktopWindowStore.move(w.id, dx.value, dy.value)
+                                    DesktopWindowStore.move(w.id, dx, dy)
                                 }
                             }
                             .padding(start = 10.dp),
