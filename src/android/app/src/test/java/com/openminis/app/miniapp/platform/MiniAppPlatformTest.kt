@@ -382,6 +382,7 @@ var hits = 0;
 function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storage.get('hit') || '0', 10)) + 1)); minis.storage.set('lastTrigger', String(t)); }
 """
         MiniAppPlatformStore.install(context, m, mapOf("main.js" to main), "test", approvePermissions = false)
+        MiniAppPermissionStore.grant(context, "trig.app", listOf("storage"))
         MiniAppTriggerRegistry.dispatch(context, "screen.on")
         // izin yok → tetiklenmez
         assertTrue(JSONObject(MiniAppBridgeV2.dispatch(context, "trig.app", "storage.get", """{"key":"hit"}""")).getJSONObject("data").isNull("value"))
