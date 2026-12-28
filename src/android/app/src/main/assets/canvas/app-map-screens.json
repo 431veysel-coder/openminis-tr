@@ -645,6 +645,14 @@
     ]
   },
   {
+    "id": "miniapplogs",
+    "route": "miniapp_logs/{appId}",
+    "title": "MiniAppLogs",
+    "sourceFile": "ui/miniapp/MiniAppLogsScreen.kt",
+    "buttons": [],
+    "texts": []
+  },
+  {
     "id": "miniappviewer",
     "route": "",
     "title": "Mini apps",

@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -105,6 +106,42 @@ private fun MiniAppLayoutBody(
 
 @Composable
 private fun RenderNode(node: JSONObject, onAction: (String, Any?) -> Unit) {
+    val anim = node.optString("animate", "")
+    if (anim.isNotEmpty()) {
+        AnimatedNode(anim) { RenderNodeCore(node, onAction) }
+    } else {
+        RenderNodeCore(node, onAction)
+    }
+}
+
+/** [T-miniapp-platform] `animate: "fade" | "slide" | "scale"` — giriş animasyonu. */
+@Composable
+private fun AnimatedNode(spec: String, content: @Composable () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(if (spec == "slide") 320 else 220),
+        label = "miniapp_alpha",
+    )
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (shown) 1f else if (spec == "scale") 0.9f else 1f,
+        animationSpec = androidx.compose.animation.core.tween(260),
+        label = "miniapp_scale",
+    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            },
+    ) { content() }
+}
+
+@Composable
+private fun RenderNodeCore(node: JSONObject, onAction: (String, Any?) -> Unit) {
     val visible = if (node.has("visible")) node.optBoolean("visible", true) else true
     if (!visible) return
     val id = node.optString("id", "")

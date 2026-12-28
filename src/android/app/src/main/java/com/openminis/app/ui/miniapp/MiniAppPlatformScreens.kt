@@ -61,7 +61,7 @@ import kotlinx.coroutines.withContext
 /** [T-miniapp-platform] Kullanıcı için MiniApp yöneticisi. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MiniAppManagerScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
+fun MiniAppManagerScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenLogs: (String) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
@@ -149,6 +149,7 @@ fun MiniAppManagerScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
                                     Toast.makeText(context, out.getOrNull()?.let { "Paket: ${it.absolutePath}" } ?: "Dışa aktarılamadı: ${out.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                                 }
                             }) { Icon(m3Icon(Icons.Filled.Share), null); Text(" Dışa aktar") }
+                            TextButton(onClick = { onOpenLogs(id) }) { Text("Günlük") }
                             TextButton(onClick = { MiniAppPlatformStore.setSuspended(context, id, !rec.suspended); tick++ }) {
                                 Text(if (rec.suspended) "Sürdür" else "Askıya al")
                             }

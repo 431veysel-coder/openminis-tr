@@ -20,6 +20,7 @@ object MiniAppApiCatalog {
     val apis: List<Api> = listOf(
         Api("info", "", "Uygulama kimliği, adı, sürümü, izinleri", "", "{ id, name, version, ui }"),
         Api("permissions.granted", "", "Onaylı izinlerin listesi", "", "{ granted: [..] }"),
+        Api("permissions.has", "", "Tek izin onaylı mı", "key", "{ granted }"),
         // depolama
         Api("storage.get", "storage", "Anahtar-değer okur", "key", "{ value }"),
         Api("storage.set", "storage", "Anahtar-değer yazar", "key, value", "{ saved }"),
@@ -48,6 +49,11 @@ object MiniAppApiCatalog {
         Api("ui.patch", "ui.patch", "UiPatch ekler (chip/banner/note/icon/divider)", "screen, kind, label, icon?, action?, value?, body?, color?", "{ id }"),
         Api("ui.unpatch", "ui.patch", "UiPatch siler", "id", "{ removed }"),
         Api("ui.toast", "", "Kısa mesaj gösterir", "text", "{ shown }"),
+        Api("ui.theme", "", "Tema değişkenleri (mod, renkler, köşe, boşluk, tipografi)", "", "{ mode, colors, radius, spacing, typography }"),
+        Api("timer.after", "", "Bir kez tetiklenecek zamanlayıcı (onTimer(id))", "id?, ms", "{ scheduled, ms }"),
+        Api("timer.every", "", "Aralıklı zamanlayıcı (en az 5 sn)", "id?, ms", "{ scheduled, ms }"),
+        Api("timer.cancel", "", "Zamanlayıcıyı iptal eder", "id", "{ cancelled }"),
+        Api("timer.list", "", "Etkin zamanlayıcılar", "", "{ timers: [..] }"),
         // olaylar / veri yolu
         Api("events.on", "events", "Konuya abone olur", "topic", "{ subscribed }"),
         Api("events.off", "events", "Aboneliği bırakır", "topic?", "{ unsubscribed }"),

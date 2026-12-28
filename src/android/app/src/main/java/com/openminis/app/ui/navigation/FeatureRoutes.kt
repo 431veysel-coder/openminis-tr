@@ -108,11 +108,26 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
         }
     }
 
+    // [T-miniapp-platform] MiniApp günlük + çökme raporu ekranı.
+    composable(
+        Routes.MINIAPP_LOGS,
+        arguments = listOf(
+            androidx.navigation.navArgument("appId") { type = androidx.navigation.NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val logsId = android.net.Uri.decode(backStackEntry.arguments?.getString("appId") ?: return@composable)
+        com.openminis.app.ui.miniapp.MiniAppLogsScreen(
+            appId = logsId,
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+
     // [T-miniapp-platform] MiniApp yöneticisi, mağaza, izinler, layout çalıştırıcı.
     composable(Routes.MINIAPP_MANAGER) {
         com.openminis.app.ui.miniapp.MiniAppManagerScreen(
             onBack = { navController.safePopBackStack() },
             onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+            onOpenLogs = { id -> navController.safeNavigate(Routes.miniAppLogs(id)) },
         )
     }
     composable(Routes.MINIAPP_STORE) {

@@ -297,11 +297,84 @@ function onBackground(){ var cur = parseInt(minis.storage.get('bg') || '0', 10);
     }
 
     @Test
+    fun `permissions has, theme variables and timer api are guarded`() {
+        MiniAppPlatformStore.install(context, MiniAppManifest.parse(manifestJson())!!, mapOf("main.js" to ""), "test", approvePermissions = true)
+        val has = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "permissions.has", """{"key":"storage"}"""))
+        assertTrue(has.getJSONObject("data").getBoolean("granted"))
+        val no = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "permissions.has", """{"key":"device.camera"}"""))
+        assertFalse(no.getJSONObject("data").getBoolean("granted"))
+
+        val theme = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "ui.theme", "{}"))
+        val tdata = theme.getJSONObject("data")
+        assertTrue(tdata.getString("mode") == "dark" || tdata.getString("mode") == "light")
+        assertTrue(tdata.getJSONObject("colors").getString("primary").startsWith("#"))
+        assertTrue(tdata.getJSONObject("radius").getInt("md") > 0)
+
+        val after = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "timer.after", """{"id":"t1","ms":50}"""))
+        assertTrue(after.getBoolean("ok"))
+        assertEquals("t1", after.getJSONObject("data").getString("scheduled"))
+        val listed = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "timer.list", "{}"))
+        assertEquals(1, listed.getJSONObject("data").getJSONArray("timers").length())
+        val cancelled = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "timer.cancel", """{"id":"t1"}"""))
+        assertTrue(cancelled.getJSONObject("data").getBoolean("cancelled"))
+
+        val every = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "timer.every", """{"id":"i1","ms":100}"""))
+        assertTrue(every.getBoolean("ok"))
+        // en az 5 sn'ye yükseltilir
+        val timers = JSONObject(MiniAppBridgeV2.dispatch(context, "test.app", "timer.list", "{}"))
+            .getJSONObject("data").getJSONArray("timers")
+        assertEquals(5000L, timers.getJSONObject(0).getLong("everyMs"))
+        MiniAppTimerScheduler.resetForTest()
+    }
+
+    @Test
+    fun `layout accepts animate and rejects runaway depth`() {
+        val (ok, err) = MiniAppLayout.parse("""{"title":"x","body":[{"type":"card","animate":"fade","children":[{"type":"button","id":"b","label":"A"}]}]}""")
+        assertNotNull(ok); assertTrue(err == null)
+        val nested = StringBuilder("""{"title":"x","body":[""")
+        repeat(15) { nested.append("""{"type":"column","children":[""") }
+        nested.append("""{"type":"text","text":"x"}""")
+        repeat(15) { nested.append("]}") }
+        nested.append("]}")
+        val (bad, derr) = MiniAppLayout.parse(nested.toString())
+        assertTrue(bad == null && derr != null)
+    }
+
+    @Test
+    fun `url install refuses non https and local hosts`() {
+        val r1 = MiniAppPackage.installFromUrl(context, "http://example.com/a.mpkg")
+        assertTrue(r1.error.orEmpty().contains("https"))
+        val r2 = MiniAppPackage.installFromUrl(context, "https://localhost/a.mpkg")
+        assertTrue(r2.error.orEmpty().contains("host"))
+        val r3 = MiniAppPackage.installFromUrl(context, "https://127.0.0.1/a.mpkg")
+        assertTrue(r3.error.orEmpty().contains("host"))
+    }
+
+    @Test
+    fun `sandbox isolation between two apps`() {
+        MiniAppPlatformStore.install(context, MiniAppManifest.parse(manifestJson())!!, mapOf("main.js" to ""), "test", approvePermissions = true)
+        val other = MiniAppManifest.parse("""{"id":"other.app","name":"Other","ui":"layout","permissions":["storage","ui.layout","files.read","files.write"]}""")!!
+        MiniAppPlatformStore.install(context, other, mapOf("main.js" to ""), "test", approvePermissions = true)
+        MiniAppBridgeV2.dispatch(context, "test.app", "storage.set", """{"key":"secret","value":"a"}""")
+        val otherKv = JSONObject(MiniAppBridgeV2.dispatch(context, "other.app", "storage.get", """{"key":"secret"}"""))
+        assertTrue(otherKv.getJSONObject("data").isNull("value"))
+        MiniAppBridgeV2.dispatch(context, "test.app", "files.write", """{"path":"data/x.txt","body":"gizli"}""")
+        MiniAppPermissionStore.grant(context, "test.app", listOf("files.write"))
+        MiniAppBridgeV2.dispatch(context, "test.app", "files.write", """{"path":"data/x.txt","body":"gizli"}""")
+        val leak = JSONObject(MiniAppBridgeV2.dispatch(context, "other.app", "files.read", """{"path":"../test.app/data/x.txt"}"""))
+        assertFalse(leak.getBoolean("ok"))
+        // uygulamanın kendi klasörü dışına absolut yolla da çıkamaz
+        val abs = JSONObject(MiniAppBridgeV2.dispatch(context, "other.app", "files.read", """{"path":"/etc/hosts"}"""))
+        assertFalse(abs.getBoolean("ok"))
+    }
+
+    @Test
     fun `api catalog documents every dispatchable method`() {
         assertTrue(MiniAppApiCatalog.apis.size >= 25)
         val doc = MiniAppApiCatalog.markdown()
         assertTrue(doc.contains("storage.set") && doc.contains("net.fetch") && doc.contains("ui.patch"))
         assertTrue(doc.contains("net.abort") && doc.contains("i18n.t") && doc.contains("background.start"))
+        assertTrue(doc.contains("permissions.has") && doc.contains("ui.theme") && doc.contains("timer.after") && doc.contains("timer.every"))
         assertEquals("device.clipboard", MiniAppApiCatalog.permissionFor("device.call", mapOf("op" to "clipboard.get")))
     }
 }

@@ -192,5 +192,45 @@ object MiniAppPackage {
         return RecordOrError(record = rec)
     }
 
+    /**
+     * Paketi URL'den indirip kurar (yalnız https, en çok 2 MB, 20 sn zaman aşımı).
+     * İndirilen dosya doğrulama için önce diske yazılır; imza/bütünlük kuralları
+     * [install] ile aynıdır (`allowUnsigned` kullanıcı onayı ister).
+     */
+    fun installFromUrl(
+        context: Context,
+        url: String,
+        source: String = "url",
+        allowUnsigned: Boolean = false,
+        approvePermissions: Boolean = false,
+    ): RecordOrError {
+        val u = url.trim()
+        if (!u.startsWith("https://")) return RecordOrError(error = "yalnızca https:// URL'den kurulum yapılabilir")
+        val host = u.removePrefix("https://").substringBefore('/').substringBefore('?').substringBefore('#')
+            .substringAfterLast('@').substringBefore(':')
+        if (host.isEmpty() || host == "localhost" || host == "127.0.0.1" || host.endsWith(".local")) {
+            return RecordOrError(error = "host reddedildi: $host")
+        }
+        val client = okhttp3.OkHttpClient.Builder()
+            .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        val bytes = try {
+            client.newCall(okhttp3.Request.Builder().url(u).get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return RecordOrError(error = "indirme başarısız: HTTP ${resp.code}")
+                val body = resp.body?.bytes() ?: ByteArray(0)
+                if (body.size > 2 * 1024 * 1024) return RecordOrError(error = "paket çok büyük (en fazla 2 MB)")
+                body
+            }
+        } catch (e: Exception) {
+            return RecordOrError(error = "indirilemedi: ${e.message}")
+        }
+        val tmp = File(File(context.applicationContext.cacheDir, "miniapp_dl").apply { mkdirs() },
+            "dl-" + System.currentTimeMillis() + EXT)
+        tmp.writeBytes(bytes)
+        return try { install(context, tmp, source, allowUnsigned, approvePermissions) } finally { runCatching { tmp.delete() } }
+    }
+
     data class RecordOrError(val record: MiniAppPlatformStore.Record? = null, val error: String? = null)
 }

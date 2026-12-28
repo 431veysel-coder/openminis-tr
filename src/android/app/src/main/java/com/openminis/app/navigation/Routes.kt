@@ -187,8 +187,10 @@ object Routes {
     const val MINIAPP_STORE = "miniapp_store"
     const val MINIAPP_PERMS = "miniapp_perms/{appId}"
     const val MINIAPP_LAYOUT = "miniapp_layout/{appId}"
+    const val MINIAPP_LOGS = "miniapp_logs/{appId}"
     fun miniAppPerms(appId: String) = "miniapp_perms/" + android.net.Uri.encode(appId)
     fun miniAppLayout(appId: String) = "miniapp_layout/" + android.net.Uri.encode(appId)
+    fun miniAppLogs(appId: String) = "miniapp_logs/" + android.net.Uri.encode(appId)
     // [T-tmux-lanes-screen] tmux benzeri terminal lane'leri ekranı (sessionId isteğe bağlı).
     const val TERMINAL_LANES = "terminal_lanes"
     const val TERMINAL_LANES_SESSION = "terminal_lanes?sessionId={sessionId}"

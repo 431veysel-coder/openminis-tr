@@ -102,6 +102,49 @@ object MiniAppBridgeV2 {
                 }
                 "permissions.granted" ->
                     ok(JSONObject().put("granted", JSONArray(MiniAppPermissionStore.granted(context, appId).toList())))
+                "permissions.has" -> {
+                    val key = args.optString("key")
+                    ok(JSONObject().put("key", key).put("granted", MiniAppPermissionStore.isGranted(context, appId, key)))
+                }
+
+                // ---- tema ----
+                "ui.theme" -> {
+                    val dark = (context.resources.configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                        android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    ok(JSONObject()
+                        .put("mode", if (dark) "dark" else "light")
+                        .put("colors", JSONObject()
+                            .put("background", if (dark) "#121318" else "#FDFBFF")
+                            .put("surface", if (dark) "#1D1F25" else "#FFFFFF")
+                            .put("surfaceVariant", if (dark) "#2A2D35" else "#E7E0EC")
+                            .put("primary", "#4F7CFF")
+                            .put("onBackground", if (dark) "#E6E1E5" else "#1B1B1F")
+                            .put("onSurfaceVariant", if (dark) "#CAC4D0" else "#49454F")
+                            .put("danger", "#B3261E")
+                            .put("success", "#2E7D32")
+                            .put("warn", "#B26A00"))
+                        .put("radius", JSONObject().put("sm", 8).put("md", 12).put("lg", 16).put("pill", 999))
+                        .put("spacing", JSONObject().put("xs", 4).put("sm", 8).put("md", 12).put("lg", 16).put("xl", 24))
+                        .put("typography", JSONObject().put("title", 22).put("subtitle", 16).put("body", 15).put("small", 12)))
+                }
+
+                // ---- zamanlayıcılar ----
+                "timer.after" -> {
+                    val id = args.optString("id", "t" + (System.currentTimeMillis() % 100000))
+                    MiniAppTimerScheduler.after(context, appId, id, args.optLong("ms", 1000))
+                    ok(JSONObject().put("scheduled", id).put("ms", args.optLong("ms", 1000).coerceAtLeast(250)))
+                }
+                "timer.every" -> {
+                    val id = args.optString("id", "i" + (System.currentTimeMillis() % 100000))
+                    MiniAppTimerScheduler.every(context, appId, id, args.optLong("ms", 60_000))
+                    ok(JSONObject().put("scheduled", id).put("ms", args.optLong("ms", 60_000).coerceAtLeast(5000)))
+                }
+                "timer.cancel" -> {
+                    val id = args.optString("id")
+                    ok(JSONObject().put("cancelled", MiniAppTimerScheduler.cancel(context, appId, id)))
+                }
+                "timer.list" -> ok(JSONObject().put("timers", JSONArray(MiniAppTimerScheduler.list(appId))))
 
                 // ---- depolama ----
                 "storage.get" -> {

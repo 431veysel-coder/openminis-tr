@@ -51,6 +51,7 @@ object MiniAppPlatformTool {
             "source" to AgentToolParam("string", "create/update: main.js içeriği (Opsiyonel; verilirse şablonun main.js'ini değiştirir)."),
             "html" to AgentToolParam("string", "create: web şablonu için index.html içeriği."),
             "path" to AgentToolParam("string", "install/export: .mpkg dosya yolu."),
+            "url" to AgentToolParam("string", "install_url: https:// .mpkg adresi."),
             "perm" to AgentToolParam("string", "permissions: izin anahtarı."),
             "approve" to AgentToolParam("boolean", "permissions/grant veya install: izinleri kullanıcı adına onayla (yalnız kullanıcı istediyse true)."),
             "allow_unsigned" to AgentToolParam("boolean", "install: imzasız pakete izin ver (kullanıcı onayı)."),
@@ -102,6 +103,15 @@ object MiniAppPlatformTool {
                     val ins = MiniAppPackage.inspect(ctx, f)
                     if (ins.error != null) return ToolExecutionResult("Paket geçersiz: ${ins.error}", false, toolTitle = title)
                     val r = MiniAppPackage.install(ctx, f, "agent", allowUnsigned = obj.optBoolean("allow_unsigned", false),
+                        approvePermissions = obj.optBoolean("approve", false))
+                    if (r.error != null) ToolExecutionResult("Kurulamadı: ${r.error}", false, toolTitle = title)
+                    else ToolExecutionResult("Kuruldu: ${r.record?.manifest?.id} — izinler: ${r.record?.manifest?.permissions}", true, toolTitle = title)
+                }
+                "install_url" -> {
+                    val url = obj.optString("url")
+                    if (url.isBlank()) return ToolExecutionResult("url gerekli", false, toolTitle = title)
+                    val r = MiniAppPackage.installFromUrl(ctx, url, "url",
+                        allowUnsigned = obj.optBoolean("allow_unsigned", false),
                         approvePermissions = obj.optBoolean("approve", false))
                     if (r.error != null) ToolExecutionResult("Kurulamadı: ${r.error}", false, toolTitle = title)
                     else ToolExecutionResult("Kuruldu: ${r.record?.manifest?.id} — izinler: ${r.record?.manifest?.permissions}", true, toolTitle = title)

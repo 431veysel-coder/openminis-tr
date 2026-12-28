@@ -150,12 +150,12 @@ object MiniAppJsShim {
   var timers = [];
   var api = {
     info: wrap('info'),
-    permissions: { granted: wrap('permissions.granted') },
+    permissions: { granted: wrap('permissions.granted'), has: wrap('permissions.has') },
     storage: { get: wrap('storage.get'), set: wrap('storage.set'), remove: wrap('storage.remove'), keys: wrap('storage.keys'), clear: wrap('storage.clear') },
     files: { list: wrap('files.list'), read: wrap('files.read'), write: wrap('files.write'), delete: wrap('files.delete'), exists: wrap('files.exists'), mkdir: wrap('files.mkdir'), info: wrap('files.info') },
     net: { fetch: wrap('net.fetch'), abort: wrap('net.abort') },
     device: { call: wrap('device.call') },
-    ui: { setLayout: wrap('ui.setLayout'), getLayout: wrap('ui.getLayout'), patch: wrap('ui.patch'), unpatch: wrap('ui.unpatch'), toast: wrap('ui.toast') },
+    ui: { setLayout: wrap('ui.setLayout'), getLayout: wrap('ui.getLayout'), patch: wrap('ui.patch'), unpatch: wrap('ui.unpatch'), toast: wrap('ui.toast'), theme: wrap('ui.theme') },
     events: {
       on: function(topic, fn){ listeners[topic] = listeners[topic] || []; listeners[topic].push(fn); return wrap('events.on')({topic:topic}); },
       off: function(topic, fn){ if(listeners[topic]){ listeners[topic] = listeners[topic].filter(function(f){return f!==fn}); } return wrap('events.off')({topic:topic}); },
@@ -214,7 +214,7 @@ function __m(method, args){
 }
 var minis = {
   info: function(){ return __m('info', {}); },
-  permissions: { granted: function(){ return __m('permissions.granted', {}).granted; } },
+  permissions: { granted: function(){ return __m('permissions.granted', {}).granted; }, has: function(k){ return __m('permissions.has', {key:k}).granted; } },
   storage: {
     get: function(k){ var v = __m('storage.get', {key:k}).value; return v === null ? undefined : (typeof v === 'string' ? v : String(v)); },
     set: function(k, v){ return __m('storage.set', {key:k, value:v}); },
@@ -236,7 +236,8 @@ var minis = {
   ui: {
     setLayout: function(layout){ return __m('ui.setLayout', {layout: (typeof layout === 'string' ? layout : JSON.stringify(layout))}); },
     getLayout: function(){ return __m('ui.getLayout', {}).layout; },
-    toast: function(t){ return __m('ui.toast', {text:t}); }
+    toast: function(t){ return __m('ui.toast', {text:t}); },
+    theme: function(){ return __m('ui.theme', {}); }
   },
   events: {
     on: function(t){ return __m('events.on', {topic:t}); },

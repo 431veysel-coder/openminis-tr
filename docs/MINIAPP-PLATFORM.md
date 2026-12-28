@@ -26,14 +26,15 @@ Bir MiniApp; `manifest.json` + `main.js` (+ `ui: "web"` ise `index.html`,
 Tek kaynak `miniapp/platform/MiniAppApiCatalog.kt`; `minis` aracının
 `action=docs` çıktısı bu katalogdan **otomatik üretilir**.
 
-- `info()`, `permissions.granted()`
+- `info()`, `permissions.granted()`, `permissions.has(key)`
 - `storage.get/set/remove/keys/clear` — kota: 500 anahtar, 64 KB/değer, 256 KB toplam
 - `files.list/read/write/delete/exists/mkdir/info` — yalnız uygulamanın kendi klasörü
 - `net.fetch({url, method, headers, body, timeoutMs, id})` — yalnız `https://`; `allowedHosts` manifest alanıyla sınırlanır; 1–30 sn zaman aşımı; `id` verilirse `net.abort({id})` ile uçuş halindeki istek `Call.cancel()` ile kesilir
 - `device.call(op, args)` — `info | battery | network | wifi | clipboard.get | clipboard.set | notification | vibrate | alarm | location | bluetooth | nfc | sound | speak | camera | camera.torch | contacts | calendar` (sistem izni gerektirenlerde izin yoksa anlamlı hata döner)
 - `i18n.t({key, fallback})` — manifest `i18n` sözlüğünden cihaz diline göre çeviri; layout'ta `"@anahtar"` metinleri render öncesi çevrilir
 - `background.start({minutes})` / `background.stop()` — manifest `background:true` + `background` izniyle AlarmManager periyodik tetikleme; `onBackground()` kancasını headless Rhino'da koşar
-- `ui.setLayout(layout)`, `ui.getLayout()`, `ui.patch(...)`, `ui.unpatch(id)`, `ui.toast(text)`
+- `ui.setLayout(layout)`, `ui.getLayout()`, `ui.patch(...)`, `ui.unpatch(id)`, `ui.toast(text)`, `ui.theme()` — mod (light/dark), renkler, yarıçap, boşluk, tipografi değişkenleri
+- `timer.after({id, ms})`, `timer.every({id, ms})` (en az 5 sn), `timer.cancel({id})`, `timer.list()` — ateşlenince `onTimer(id)` kancası (yoksa `timer` konulu olay)
 - `events.on/off/poll` — sistem olayları (`system.battery`, `system.screen`, `system.time`, `system.network`) ve `bus` mesajları
 - `bus.publish({topic, payload, to})` — diğer MiniApp'lere (`to`) veya ajana (`to:"agent"`) yayın
 - `notify.send({id, title, body})`, `widget.set({text, title})`
@@ -133,7 +134,11 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 - **Veri taşıma:** `miniapp_platform export_data/import_data` (veya
   `MiniAppBackgroundRuntime`) `data/` klasörünü JSON paketle cihazlar arası
   taşır; kullanıcı onayıyla.
-- **Ajan aracı:** `export_data`, `import_data`, `run_background` eklendi.
+- **Ajan aracı:** `export_data`, `import_data`, `run_background`, `install_url` eklendi.
+- **URL'den kurulum:** `MiniAppPackage.installFromUrl` yalnız https, localhost/.local reddi, 2 MB/30 sn sınırı; indirilen paket aynı bütünlük/imza kurallarından geçer.
+- **Günlük ekranı:** Yönetici → "Günlük" (`Routes.MINIAPP_LOGS`): ağ/cihaz çağrıları, izin redleri, çökme kayıtları; "Raporu paylaş" metin raporu paylaşım sayfası açar.
+- **Animasyon:** layout düğümünde `"animate": "fade" | "slide" | "scale"` giriş animasyonu.
+- **Tema değişkenleri:** `minis.ui.theme()` (renkler, radius, spacing, typography) — MiniApp kendi arayüzünü cihaz temasına uyarlar.
 - **Çökme kurtarma:** `MiniAppRuntimeHost.open` bir kez otomatik yeniden dener;
   60 sn içinde 3 çökmede döngü koruması devreye girer ve kullanıcıya anlamlı hata
   (`MiniAppRuntimeHost.lastOpenError`) gösterilir; "Yeniden başlat" düğmesi
