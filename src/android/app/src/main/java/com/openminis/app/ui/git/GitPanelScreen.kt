@@ -1,6 +1,7 @@
 package com.openminis.app.ui.git
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import com.openminis.app.ui.uipatch.UiPatchRow
 import com.openminis.app.ui.uipatch.uiText
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -23,14 +25,28 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +78,21 @@ fun GitPanelScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showBranchMenu by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    val clipboard = LocalClipboardManager.current
+    val ctx = LocalContext.current
+    // Key events only reach an ancestor Box when something inside the tree
+    // holds focus; the commit field does, and the root asks for focus on
+    // open so the shortcuts work immediately after entering the panel.
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
+    Box(
+        Modifier
+            .fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event -> handleGitPanelKey(event, viewModel) },
+    ) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -83,6 +113,23 @@ fun GitPanelScreen(
                         Icon(
                             m3Icon(Icons.Filled.Chat),
                             contentDescription = stringResource(R.string.git_chat_title),
+                        )
+                    }
+                    // Machine-readable snapshot of what the panel shows —
+                    // paste it into another tool or chat without describing it.
+                    IconButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(GitPanelSummary.build(state)))
+                            android.widget.Toast.makeText(
+                                ctx,
+                                ctx.getString(R.string.git_panel_copy_summary_done),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                    ) {
+                        Icon(
+                            m3Icon(Icons.Filled.ContentCopy),
+                            contentDescription = stringResource(R.string.git_panel_copy_summary),
                         )
                     }
                     // Disabled while a mutation settles — the old always-on
@@ -194,6 +241,7 @@ fun GitPanelScreen(
             }
         }
     }
+    }
 
     state.diff?.let { diff ->
         DiffOverlay(diff = diff, onClose = viewModel::closeDiff)
@@ -253,4 +301,38 @@ fun GitPanelRoute(
         },
     )
     GitPanelScreen(viewModel = viewModel, onBack = onBack, onOpenChat = onOpenChat)
+}
+
+/**
+ * Hardware-keyboard shortcuts for the panel's daily verbs. Only Ctrl+
+ * combinations are claimed so typing in the commit field is never eaten:
+ * Ctrl+Enter → commit, Ctrl+R → refresh, Ctrl+Shift+P → push,
+ * Ctrl+Shift+O → pull.
+ */
+internal fun handleGitPanelKey(event: KeyEvent, viewModel: GitPanelViewModel): Boolean {
+    if (event.type != KeyEventType.KeyDown || !event.isCtrlPressed) return false
+    if (event.key == Key.Enter) {
+        viewModel.commit()
+        return true
+    }
+    if (event.isShiftPressed) {
+        return when (event.key) {
+            Key.P -> {
+                viewModel.push()
+                true
+            }
+            Key.O -> {
+                viewModel.pull()
+                true
+            }
+            else -> false
+        }
+    }
+    return when (event.key) {
+        Key.R -> {
+            viewModel.refresh(force = true)
+            true
+        }
+        else -> false
+    }
 }
