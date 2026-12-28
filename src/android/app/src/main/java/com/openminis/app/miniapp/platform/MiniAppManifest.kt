@@ -31,6 +31,8 @@ data class MiniAppManifest(
     val background: Boolean = false,
     /** Uygulamaya göre kaynak kotası (varsayılan: klasik mini uygulama). */
     val quota: MiniAppQuota = MiniAppQuota(),
+    /** Manifestteki tanınmayan quota alanları (yazım hatası koruması). */
+    val quotaUnknown: List<String> = emptyList(),
     /** Olay tabanlı arka plan tetikleyicileri (ör. "screen.on", "power.connected", "boot", "time.tick", "network.change"). */
     val backgroundTriggers: List<String> = emptyList(),
     /** versionCode artışında sırayla çalışacak JS migration parçaları. */
@@ -93,6 +95,7 @@ data class MiniAppManifest(
         if (tests.size > 50) errs += "test sayısı 50'yi aşamaz"
         if (i18n.length() > 20) errs += "i18n dil sayısı 20'yi aşamaz"
         errs += MiniAppQuota.parse(if (quota.isDefault()) null else quota.toJson()).second
+        quotaUnknown.forEach { errs += "quota: bilinmeyen alan: $it" }
         return errs
     }
 
@@ -154,6 +157,8 @@ data class MiniAppManifest(
                 assets = assets,
                 i18n = o.optJSONObject("i18n") ?: JSONObject(),
                 quota = MiniAppQuota.parse(o.optJSONObject("quota")).first,
+                quotaUnknown = MiniAppQuota.parse(o.optJSONObject("quota")).second.filter { it.startsWith("quota: bilinmeyen") }
+                    .map { it.removePrefix("quota: bilinmeyen alan: ") },
                 createdAtMs = o.optLong("createdAtMs", 0L),
             )
         }
