@@ -111,8 +111,16 @@ class A11ySkillStore(private val dir: File) {
         if (n.isEmpty()) return null
         val now = System.currentTimeMillis()
         val existing = byName(n)
+        // [T-a11y-skill-id-collision] Aynı milisaniyede art arda kayıt (8 iş
+        // parçacığı testi bunu yakaladı) id'yi çakıştırıp bir önceki kaydı
+        // eziyordu: (hex(ms) + rastgele) tek başına tekil değil.
+        val baseId = existing?.id ?: ("a11y-" + java.lang.Long.toHexString(now))
+        val takenIds = (cache ?: load()).map { it.id }.toSet()
+        var candidate = baseId
+        var n2 = 0
+        while (candidate in takenIds) { n2++; candidate = baseId + "-" + n2 }
         val skill = Skill(
-            id = existing?.id ?: ("a11y-" + java.lang.Long.toHexString(now) + "-" + (0..9999).random()),
+            id = candidate,
             name = n,
             instruction = instruction.trim(),
             packageName = packageName,
