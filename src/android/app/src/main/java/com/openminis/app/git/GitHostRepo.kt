@@ -373,6 +373,40 @@ object GitHostRepo {
         }
     }
 
+    /**
+     * Push the working tree (and index) onto the stash list. Returns null on
+     * success, or an error text. `"no local changes to save"` is returned
+     * when JGit produced no commit — the panel shows it instead of a silent
+     * no-op. The stash author falls back to the repo-local identity, then to
+     * [commitIdentity]'s defaults, because JGit refuses to create a stash
+     * without user.name/user.email configured.
+     */
+    fun stashCreate(dir: File, includeUntracked: Boolean = false): String? {
+        val git = open(dir) ?: return "not a git repository"
+        git.use { g ->
+            return try {
+                val commit = g.stashCreate()
+                    .setPerson(commitIdentity(dir, null, null))
+                    .setIncludeUntracked(includeUntracked)
+                    .call()
+                if (commit == null) "no local changes to save" else null
+            } catch (e: Exception) {
+                e.message ?: "stash create failed"
+            }
+        }
+    }
+
+    /**
+     * Pop `stash@{index}`: apply it, then drop the entry only when the apply
+     * succeeded. A conflicting apply leaves the stash in place (same contract
+     * as `git stash pop` refusing to drop on conflict).
+     */
+    fun stashPop(dir: File, index: Int): String? {
+        val applyError = stashApply(dir, index)
+        if (applyError != null) return applyError
+        return stashDrop(dir, index)
+    }
+
     // ── remote ──────────────────────────────────────────────────────────────
 
     /** First remote's push URL, or null. */

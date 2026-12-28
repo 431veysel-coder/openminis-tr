@@ -106,6 +106,20 @@ object GitCliCmd {
     fun stashDropCmd(index: Int, root: String? = null) =
         "${gitPrefix(root)} stash drop ${shellQuote("stash@{$index}")}"
 
+    /**
+     * Save the working tree onto the stash list. `-u` also captures untracked
+     * files — the panel's stash button is the "put everything aside" path, so
+     * a brand-new file would otherwise stay behind and look like the stash
+     * silently failed. Output: `No local changes to save` when there is
+     * nothing to stash (exit 0).
+     */
+    fun stashPushCmd(root: String? = null, includeUntracked: Boolean = true) =
+        "${gitPrefix(root)} stash push" + (if (includeUntracked) " -u" else "")
+
+    /** Pop one stash entry: apply, and drop it only when the apply succeeded. */
+    fun stashPopCmd(index: Int, root: String? = null) =
+        "${gitPrefix(root)} stash pop ${shellQuote("stash@{$index}")}"
+
     /** Push/pull both refresh status afterwards; upstream must exist for push. */
     fun pushCmd(root: String? = null) = "${gitPrefix(root)} push"
 
