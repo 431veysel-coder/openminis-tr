@@ -118,6 +118,14 @@ bildirir, kullanıcı manifesti onaylarken bu değerleri görür.
   çalıştırma. Durum şeridi (saat/sayımlar), ikon ızgarası (Sohbet, Uygulamalarım,
   Terminal, Üretim, MiniApp'ler, Linux uygulamaları), "son olaylar" şeridi
   (`DesktopEvents`; MiniApp audit olaylarından yansır).
+- **Pencere yöneticisi:** `DesktopWindowStore` (en fazla 6 pencere, aynı tür+hedef tek örnek,
+  normalize 0..1 konum + kenar kırpma, z-sırası, küçült/öne al/kapat) ve
+  `DesktopWindowRouter` (tür → rota/komut). Masaüstü ikonları pencere açar;
+  başlıktan sürüklenir, `DesktopTaskbar` küçültülmüşleri listeler.
+  Ajan `miniapp_platform action=desktop op=open|close|minimize|focus|move|list`
+  ile pencere açar/kapatır; **değiştiren işlemler yalnız efektif AI kontrolü
+  açıkken** (aiView + aiControl + canlı ekran kapısı) çalışır, `list`/`state`
+  her zaman okunabilir.
 - **Yapay zekâ ekran erişimi (hibrit denetim):** `DesktopAccessController` iki
   yöntemi birleştirir: masaüstü anahtarları (`DesktopPrefs`: aiView, aiControl,
   concurrent, mirror) + uygulama geneli canlı ekran kapısı
@@ -202,7 +210,7 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 ## 12. Kalan eksikler
 
 - Otomatik bulut senkronu yerine Android yedekleme/cihaz aktarımı kullanılır; hesap tabanlı gerçek zamanlı senkron yok.
-- Masaüstü tek ekran (pencere yöneticisi / sürükle-bırak yok); Linux uygulamaları terminal komutuyla koşar.
+- Masaüstü pencereleri oturumluk (ekran kapanınca sıfırlanır) ve tek pencere boyutu; pencere içi içerik hedef ekran açılarak görülür (iç içe uygulama render'ı yok).
 - AI ekran erişimi anahtarları denetleyici + ekranda anahtar; mevcut vscreen/canlı ekran hattı aynen kullanılır (yeni bir yakalama motoru yok).
 - Arka plan: periyodik (en az 15 dk) + olay tetikleyicileri; sürekli (dakikadan sık) arka plan için WorkManager gerekir.
 - Foto seçme köprüsü galeri listesi (metadata) verir; fotoğrafın kendisini uygulama klasörüne kopyalama (`device.photo.copy`) henüz yok.

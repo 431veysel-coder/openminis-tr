@@ -32,6 +32,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,8 @@ import com.openminis.app.R
 import com.openminis.app.desktop.DesktopAccessController
 import com.openminis.app.desktop.DesktopEvents
 import com.openminis.app.desktop.DesktopPrefs
+import com.openminis.app.desktop.DesktopWindowRouter
+import com.openminis.app.desktop.DesktopWindowStore
 import com.openminis.app.miniapp.platform.MiniAppPlatformStore
 import com.openminis.app.miniapp.platform.MiniAppProduction
 import com.openminis.app.ui.theme.m3Icon
@@ -87,6 +90,22 @@ fun DesktopScreen(
     var builds by remember { mutableStateOf<List<MiniAppProduction.BuildArtifact>>(emptyList()) }
     var access by remember { mutableStateOf(DesktopAccessController.state(context)) }
 
+    DisposableEffect(Unit) {
+        DesktopWindowStore.visible = true
+        onDispose { DesktopWindowStore.visible = false }
+    }
+    fun activate(kind: String, target: String, label: String) {
+        val t = DesktopWindowRouter.resolve(kind, target, label) ?: return
+        when {
+            t.route != null && kind == "miniapp" -> onOpenApp(target)
+            t.route != null && kind == "chat" -> onOpenChat()
+            t.route != null && kind == "apps" -> onOpenApps()
+            t.route != null && kind == "production" -> onOpenProduction()
+            t.route != null && kind == "terminal" -> onOpenTerminal()
+            t.command != null -> onRunCommand(t.command)
+        }
+    }
+
     LaunchedEffect(Unit) {
         DesktopEvents.ensureLoaded(context)
         DesktopEvents.push(context, "Masaüstü açıldı")
@@ -119,11 +138,13 @@ fun DesktopScreen(
             )
         },
     ) { pad ->
+      Box(Modifier.fillMaxSize().padding(pad)) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(pad).padding(horizontal = 12.dp),
+            Modifier.fillMaxSize().padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(vertical = 12.dp),
         ) {
+            item { DesktopTaskbar() }
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -180,13 +201,13 @@ fun DesktopScreen(
                 Text("Uygulamalar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DesktopTile("Sohbet", Icons.Filled.Chat) { onOpenChat() }
-                    DesktopTile("Uygulamalarım", Icons.Filled.Apps) { onOpenApps() }
-                    DesktopTile("Terminal", Icons.Filled.Terminal) { onOpenTerminal() }
+                    DesktopTile("Sohbet", Icons.Filled.Chat) { DesktopWindowStore.open("chat", "", "Sohbet") }
+                    DesktopTile("Uygulamalarım", Icons.Filled.Apps) { DesktopWindowStore.open("apps", "", "Uygulamalarım") }
+                    DesktopTile("Terminal", Icons.Filled.Terminal) { DesktopWindowStore.open("terminal", "", "Terminal") }
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DesktopTile("Üretim", Icons.Filled.Build) { onOpenProduction() }
+                    DesktopTile("Üretim", Icons.Filled.Build) { DesktopWindowStore.open("production", "", "Üretim") }
                 }
             }
 
@@ -197,7 +218,9 @@ fun DesktopScreen(
                     apps.chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.forEach { rec ->
-                                DesktopTile(rec.manifest.name.take(12), Icons.Filled.Apps) { onOpenApp(rec.manifest.id) }
+                                DesktopTile(rec.manifest.name.take(12), Icons.Filled.Apps) {
+                                    DesktopWindowStore.open("miniapp", rec.manifest.id, rec.manifest.name)
+                                }
                             }
                         }
                         Spacer(Modifier.height(6.dp))
@@ -211,7 +234,9 @@ fun DesktopScreen(
                     Spacer(Modifier.height(4.dp))
                     linuxApps.forEach { app ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { onRunCommand(MiniAppProduction.runCommand(app)) }
+                            Modifier.fillMaxWidth().clickable {
+                                DesktopWindowStore.open("linux", app.id, app.name)
+                            }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -239,6 +264,9 @@ fun DesktopScreen(
                 }
             }
         }
+        // [T-miniapp-platform] açık pencereler katmanı (sürükle/küçült/kapat)
+        DesktopWindowLayer(onActivate = { kind, target, label -> activate(kind, target, label) })
+      }
     }
 }
 

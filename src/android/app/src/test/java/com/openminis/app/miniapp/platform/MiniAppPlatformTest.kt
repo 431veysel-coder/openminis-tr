@@ -566,4 +566,82 @@ function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storag
         assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, hub.route)
     }
 
+    @Test
+    fun `desktop windows open dedup move clamp minimize focus and close`() {
+        val store = com.openminis.app.desktop.DesktopWindowStore
+        store.resetForTest()
+        assertEquals(null, store.open("bogus", "x", "X"))
+        val w1 = store.open("miniapp", "sample-notes", "Notlar")
+        assertNotNull(w1)
+        val again = store.open("miniapp", "sample-notes", "Notlar")
+        assertEquals(1, store.windows.value.size) // aynı tür+hedef tek örnek
+        assertTrue(again!!.z >= w1!!.z)
+        store.open("terminal", "", "Terminal")
+        store.open("linux", "hello", "Merhaba")
+        assertEquals(3, store.windows.value.size)
+        // sürükleme + kenar kırpma
+        assertTrue(store.move("miniapp:sample-notes", 5f, 5f))
+        val moved = store.windows.value.first { it.id == "miniapp:sample-notes" }
+        assertEquals(1f - moved.w, moved.x, 0.0001f)
+        assertEquals(1f - moved.h, moved.y, 0.0001f)
+        assertTrue(store.move("miniapp:sample-notes", -10f, -10f))
+        val back = store.windows.value.first { it.id == "miniapp:sample-notes" }
+        assertEquals(0f, back.x, 0.0001f)
+        // küçült / öne al / kapat
+        assertTrue(store.minimize("terminal:_", true))
+        assertNotNull(store.top())
+        assertTrue(store.windows.value.first { it.id == "terminal:_" }.minimized)
+        assertTrue(store.focus("terminal:_"))
+        assertFalse(store.windows.value.first { it.id == "terminal:_" }.minimized)
+        assertTrue(store.close("linux:hello"))
+        assertFalse(store.close("linux:hello"))
+        store.closeAll()
+        assertTrue(store.windows.value.isEmpty())
+        // kapasite: en fazla MAX_WINDOWS, yeni açılan en arkadakini düşürür
+        for (i in 0 until 9) store.open("miniapp", "app$i", "A$i")
+        assertEquals(com.openminis.app.desktop.DesktopWindowStore.MAX_WINDOWS, store.windows.value.size)
+        store.resetForTest()
+    }
+
+    @Test
+    fun `desktop window router resolves targets and rejects unsafe ids`() {
+        val r = com.openminis.app.desktop.DesktopWindowRouter
+        assertTrue(r.resolve("miniapp", "", "x") == null)
+        val mini = r.resolve("miniapp", "sample-notes", "Notlar")!!
+        assertEquals(com.openminis.app.navigation.Routes.miniAppViewer("sample-notes"), mini.route)
+        val linux = r.resolve("linux", "../etc", "x")!!
+        assertTrue(linux.command!!.contains("linux-apps/etc/run.sh"))
+        assertFalse(linux.command!!.contains(".."))
+        assertTrue(r.resolve("linux", "", "x") == null)
+        assertTrue(r.resolve("chat", "", "")!!.route != null)
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, r.resolve("apps", "", "")!!.route)
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_PRODUCTION, r.resolve("production", "", "")!!.route)
+        assertEquals(null, r.resolve("bogus", "", ""))
+    }
+
+    @Test
+    fun `ai window control is denied unless ai view and control and live gate are on`() {
+        DesktopPrefs.resetForTest(context)
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, false)
+        val off = MiniAppPlatformTool.execute("""{"action":"desktop","op":"open","kind":"terminal"}""", context)
+        assertFalse(off.success)
+        assertTrue(off.output.contains("kapalı") || off.output.contains("izin"))
+        // dinleme (list) izinsiz de çalışır
+        val list = MiniAppPlatformTool.execute("""{"action":"desktop","op":"list"}""", context)
+        assertTrue(list.success)
+        // tüm kapılar açılınca aç/kapat çalışır
+        DesktopPrefs.setAiControl(context, true)
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, true)
+        com.openminis.app.desktop.DesktopWindowStore.resetForTest()
+        val open = MiniAppPlatformTool.execute("""{"action":"desktop","op":"open","kind":"terminal"}""", context)
+        assertTrue(open.success)
+        assertEquals(1, com.openminis.app.desktop.DesktopWindowStore.windows.value.size)
+        val close = MiniAppPlatformTool.execute("""{"action":"desktop","op":"close","kind":"terminal"}""", context)
+        assertTrue(close.success)
+        assertTrue(com.openminis.app.desktop.DesktopWindowStore.windows.value.isEmpty())
+        DesktopPrefs.resetForTest(context)
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, false)
+        com.openminis.app.desktop.DesktopWindowStore.resetForTest()
+    }
+
 }
