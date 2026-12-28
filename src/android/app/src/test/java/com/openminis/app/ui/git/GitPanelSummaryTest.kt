@@ -21,7 +21,7 @@ class GitPanelSummaryTest {
             GitFileEntry("a.txt", "a.txt", 'M', staged = true),
             GitFileEntry("b.txt", "b.txt", 'M', staged = false),
             GitFileEntry("new.txt", "new.txt", '?', staged = false, untracked = true),
-            GitFileEntry("c.txt", "c.txt", 'R', staged = true, origPath = "old/c.txt"),
+            GitFileEntry("c.txt", "old/c.txt", 'R', staged = true),
         )
         val log = listOf(
             GitCommit(
