@@ -3583,4 +3583,20 @@
     <string name="chat_quick_more_title">Plus de sections</string>
     <string name="turn_interrupted_title">Tour interrompu</string>
     <string name="turn_interrupted_body">Une exécution précédente s\'est coupée en cours de route — touchez pour ouvrir la discussion et continuer.</string>
+    <string name="git_panel_untracked_section">Non suivis</string>
+    <string name="git_panel_stash_create">Mettre de côté</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Copier le résumé</string>
+    <string name="git_panel_copy_summary_done">Résumé du dépôt copié en JSON</string>
+    <string name="git_panel_err_auth">Échec de l\'authentification — vérifiez vos identifiants pour le dépôt distant.</string>
+    <string name="git_panel_err_network">Réseau indisponible — vérifiez votre connexion et réessayez.</string>
+    <string name="git_panel_err_non_fast_forward">Le dépôt distant a de nouveaux commits — faites d\'abord pull, puis push.</string>
+    <string name="git_panel_err_no_upstream">Cette branche n\'a pas d\'upstream — faites un push pour le définir.</string>
+    <string name="git_panel_err_conflict">Les modifications locales entrent en conflit — faites un commit ou un stash d\'abord.</string>
+    <string name="git_panel_err_nothing_to_commit">Rien à valider — indexez d\'abord des modifications.</string>
+    <string name="git_panel_err_empty_message">Le message de commit est vide.</string>
+    <string name="git_panel_err_disk_full">Stockage plein — libérez de l\'espace et réessayez.</string>
+    <string name="git_panel_err_permission">Permission refusée — le fichier ou le dépôt est en lecture seule.</string>
+    <string name="git_panel_err_not_repo">Ce dossier n\'est pas un dépôt Git.</string>
+    <string name="git_panel_err_locked">Une autre opération Git est en cours — réessayez dans un instant.</string>
 </resources>

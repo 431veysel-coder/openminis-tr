@@ -3582,4 +3582,20 @@
     <string name="chat_quick_more_title">その他のセクション</string>
     <string name="turn_interrupted_title">実行が途中で中断</string>
     <string name="turn_interrupted_body">前回の実行が途中で止まりました — タップしてチャットを開き、続行してください。</string>
+    <string name="git_panel_untracked_section">未追跡</string>
+    <string name="git_panel_stash_create">スタッシュ</string>
+    <string name="git_panel_stash_pop">ポップ</string>
+    <string name="git_panel_copy_summary">概要をコピー</string>
+    <string name="git_panel_copy_summary_done">リポジトリ概要を JSON でコピーしました</string>
+    <string name="git_panel_err_auth">認証に失敗しました — リモートの認証情報を確認してください。</string>
+    <string name="git_panel_err_network">ネットワークに接続できません — 接続を確認して再試行してください。</string>
+    <string name="git_panel_err_non_fast_forward">リモートに新しいコミットがあります — 先に pull してから push してください。</string>
+    <string name="git_panel_err_no_upstream">このブランチには upstream がありません — 一度 push して設定してください。</string>
+    <string name="git_panel_err_conflict">ローカルの変更が競合します — 先にコミットまたはスタッシュしてください。</string>
+    <string name="git_panel_err_nothing_to_commit">コミットする変更がありません — 先に変更をステージしてください。</string>
+    <string name="git_panel_err_empty_message">コミットメッセージが空です。</string>
+    <string name="git_panel_err_disk_full">ストレージが満杯です — 空き容量を確保して再試行してください。</string>
+    <string name="git_panel_err_permission">権限がありません — ファイルまたはリポジトリが読み取り専用です。</string>
+    <string name="git_panel_err_not_repo">このフォルダーは Git リポジトリではありません。</string>
+    <string name="git_panel_err_locked">別の Git 操作が進行中です — しばらくしてから再試行してください。</string>
 </resources>

@@ -3583,4 +3583,20 @@
     <string name="chat_quick_more_title">ส่วนอื่นๆ</string>
     <string name="turn_interrupted_title">การทำงานถูกตัดกลางคัน</string>
     <string name="turn_interrupted_body">การทำงานก่อนหน้าหยุดกลางคัน — แตะเพื่อเปิดแชทและทำงานต่อ</string>
+    <string name="git_panel_untracked_section">ไม่ได้ติดตาม</string>
+    <string name="git_panel_stash_create">เก็บเข้า stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">คัดลอกสรุป</string>
+    <string name="git_panel_copy_summary_done">คัดลอกสรุป repo เป็น JSON แล้ว</string>
+    <string name="git_panel_err_auth">การยืนยันตัวตนล้มเหลว — ตรวจสอบข้อมูลรับรองของ remote</string>
+    <string name="git_panel_err_network">ไม่มีเครือข่าย — ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="git_panel_err_non_fast_forward">remote มีคอมมิตใหม่ — ดึง (pull) ก่อนแล้วจึง push อีกครั้ง</string>
+    <string name="git_panel_err_no_upstream">สาขานี้ไม่มี upstream — push หนึ่งครั้งเพื่อตั้งค่า</string>
+    <string name="git_panel_err_conflict">การเปลี่ยนแปลงในเครื่องขัดแย้งกัน — commit หรือ stash ก่อน</string>
+    <string name="git_panel_err_nothing_to_commit">ไม่มีอะไรให้ commit — stage การเปลี่ยนแปลงก่อน</string>
+    <string name="git_panel_err_empty_message">ข้อความ commit ว่างเปล่า</string>
+    <string name="git_panel_err_disk_full">พื้นที่เก็บข้อมูลเต็ม — เพิ่มพื้นที่ว่างแล้วลองอีกครั้ง</string>
+    <string name="git_panel_err_permission">ไม่ได้รับอนุญาต — ไฟล์หรือ repo เป็นแบบอ่านอย่างเดียว</string>
+    <string name="git_panel_err_not_repo">โฟลเดอร์นี้ไม่ใช่ Git repository</string>
+    <string name="git_panel_err_locked">มีคำสั่ง Git อื่นกำลังทำงานอยู่ — ลองใหม่ในอีกสักครู่</string>
 </resources>

@@ -3588,4 +3588,20 @@
     <string name="chat_quick_more_title">Bagian lain</string>
     <string name="turn_interrupted_title">Sesi terputus</string>
     <string name="turn_interrupted_body">Proses sebelumnya terhenti di tengah jalan — ketuk untuk membuka obrolan dan melanjutkan.</string>
+    <string name="git_panel_untracked_section">Belum dilacak</string>
+    <string name="git_panel_stash_create">Stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Salin ringkasan</string>
+    <string name="git_panel_copy_summary_done">Ringkasan repo disalin sebagai JSON</string>
+    <string name="git_panel_err_auth">Autentikasi gagal — periksa kredensial untuk remote.</string>
+    <string name="git_panel_err_network">Jaringan tidak tersedia — periksa koneksi lalu coba lagi.</string>
+    <string name="git_panel_err_non_fast_forward">Remote punya commit baru — pull dulu, lalu push lagi.</string>
+    <string name="git_panel_err_no_upstream">Branch ini belum punya upstream — push sekali untuk mengaturnya.</string>
+    <string name="git_panel_err_conflict">Perubahan lokal bertentangan — commit atau stash dulu.</string>
+    <string name="git_panel_err_nothing_to_commit">Tidak ada yang bisa di-commit — stage dulu beberapa perubahan.</string>
+    <string name="git_panel_err_empty_message">Pesan commit kosong.</string>
+    <string name="git_panel_err_disk_full">Penyimpanan penuh — kosongkan sedikit ruang lalu coba lagi.</string>
+    <string name="git_panel_err_permission">Izin ditolak — file atau repo bersifat hanya-baca.</string>
+    <string name="git_panel_err_not_repo">Folder ini bukan repositori Git.</string>
+    <string name="git_panel_err_locked">Operasi Git lain sedang berjalan — coba lagi sebentar lagi.</string>
 </resources>

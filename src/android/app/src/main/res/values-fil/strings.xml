@@ -3583,4 +3583,20 @@
     <string name="chat_quick_more_title">Higit pang seksyon</string>
     <string name="turn_interrupted_title">Naputol ang pagtakbo</string>
     <string name="turn_interrupted_body">Naantala sa gitna ang naunang pagtakbo — i-tap para buksan ang chat at ituloy.</string>
+    <string name="git_panel_untracked_section">Hindi sinusubaybayan</string>
+    <string name="git_panel_stash_create">I-stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Kopyahin ang buod</string>
+    <string name="git_panel_copy_summary_done">Nakopya ang buod ng repo bilang JSON</string>
+    <string name="git_panel_err_auth">Nabigo ang pagpapatotoo — suriin ang mga kredensyal ng remote.</string>
+    <string name="git_panel_err_network">Walang network — suriin ang koneksyon at subukang muli.</string>
+    <string name="git_panel_err_non_fast_forward">May bagong commit sa remote — mag-pull muna bago mag-push.</string>
+    <string name="git_panel_err_no_upstream">Walang upstream ang branch na ito — mag-push nang isang beses para itakda ito.</string>
+    <string name="git_panel_err_conflict">Sumasalungat ang mga lokal na pagbabago — mag-commit o mag-stash muna.</string>
+    <string name="git_panel_err_nothing_to_commit">Walang iko-commit — mag-stage muna ng mga pagbabago.</string>
+    <string name="git_panel_err_empty_message">Walang laman ang commit message.</string>
+    <string name="git_panel_err_disk_full">Puno ang storage — magbakante ng espasyo at subukang muli.</string>
+    <string name="git_panel_err_permission">Tinanggihan ang pahintulot — read-only ang file o repo.</string>
+    <string name="git_panel_err_not_repo">Hindi Git repository ang folder na ito.</string>
+    <string name="git_panel_err_locked">May isa pang Git operation na tumatakbo — subukan muli mamaya.</string>
 </resources>
