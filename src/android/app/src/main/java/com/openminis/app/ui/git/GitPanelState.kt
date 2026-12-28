@@ -219,3 +219,24 @@ fun filterHistory(log: List<GitCommit>, query: String): List<GitCommit> {
             it.shortHash.contains(q, ignoreCase = true)
     }
 }
+
+/** The Changes tab's three sections, split from the flat porcelain list. */
+data class ChangeGroups(
+    val staged: List<com.openminis.app.git.GitCli.GitFileEntry>,
+    val changes: List<com.openminis.app.git.GitCli.GitFileEntry>,
+    val untracked: List<com.openminis.app.git.GitCli.GitFileEntry>,
+)
+
+/**
+ * Splits the status entries by what the user can do with them: staged rows
+ * (unstage), tracked working-tree rows (stage), and untracked files (stage
+ * for the first time). Untracked used to sit inside "Changes" behind a `new`
+ * badge, which made the trio invisible at a glance — the panel's whole job.
+ * Mirrored by scripts/gitpanel_verify.py.
+ */
+fun partitionChanges(entries: List<com.openminis.app.git.GitCli.GitFileEntry>): ChangeGroups =
+    ChangeGroups(
+        staged = entries.filter { it.staged },
+        changes = entries.filter { !it.staged && !it.untracked },
+        untracked = entries.filter { it.untracked },
+    )
