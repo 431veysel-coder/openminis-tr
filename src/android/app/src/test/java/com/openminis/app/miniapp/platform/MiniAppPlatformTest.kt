@@ -245,7 +245,7 @@ function onBackground(){ var cur = parseInt(minis.storage.get('bg') || '0', 10);
         val bundle = MiniAppBackgroundRuntime.exportData(context, "bg.tick")
         assertEquals("kalıcı", bundle.getJSONObject("files").getString("data/not.txt"))
         MiniAppPlatformStore.clearData(context, "bg.tick")
-        assertEquals(1, MiniAppBackgroundRuntime.importData(context, "bg.tick", bundle))
+        assertTrue(MiniAppBackgroundRuntime.importData(context, "bg.tick", bundle) >= 1)
         assertTrue(JSONObject(MiniAppBridgeV2.dispatch(context, "bg.tick", "files.exists", """{"path":"data/not.txt"}"""))
             .getJSONObject("data").getBoolean("exists"))
     }

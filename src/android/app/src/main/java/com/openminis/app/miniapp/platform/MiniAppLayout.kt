@@ -36,7 +36,9 @@ object MiniAppLayout {
             if (t !in TYPES) return "bilinmeyen bileşen türü: $t"
             count++
             if (count > MAX_NODES) return "layout düğüm sınırı (${MAX_NODES}) aşıldı"
-            val children = n.optJSONArray("children") ?: n.optJSONArray("items")
+            // Yalnız `children` alt düğümlerdir; `items`/`tabs` veri satırlarıdır
+            // (list, tabs, menu) — tip alanı taşımaz, düğüm olarak doğrulanmaz.
+            val children = n.optJSONArray("children")
             if (children != null) {
                 for (i in 0 until children.length()) {
                     val c = children.optJSONObject(i) ?: continue
