@@ -1,0 +1,139 @@
+package com.openminis.app.miniapp.platform
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * [T-miniapp-platform] MiniApp manifest — bir mini uygulamanın kimlik kartı.
+ *
+ * Kaynak: uygulama klasöründeki `manifest.json` (veya `.mpkg` paketindeki
+ * aynı adlı giriş). Alanlar bilinçli olarak küçük ve doğrulanabilir tutulur:
+ * id/name/version zorunlu; izinler [MiniAppPermissions] kataloğuyla sınırlı;
+ * yaşam döngüsü kancaları ve testler main.js içinde tanımlı JS fonksiyonlarıdır.
+ */
+data class MiniAppManifest(
+    val id: String,
+    val name: String,
+    val version: String = "1.0.0",
+    val versionCode: Int = 1,
+    val description: String = "",
+    val author: String = "",
+    /** "layout" (JSON→Compose) | "web" (HTML/WebView) */
+    val ui: String = UI_LAYOUT,
+    /** Uygulama kökündeki giriş dosyası (JS mantık dosyası). */
+    val entry: String = "main.js",
+    /** Web UI ise HTML girişi; layout ise boş. */
+    val html: String = "index.html",
+    val icon: String = "widgets",
+    val category: String = "Genel",
+    val permissions: List<String> = emptyList(),
+    /** Arka planda çalışma izni (izin listesinde "background" da olmalı). */
+    val background: Boolean = false,
+    /** versionCode artışında sırayla çalışacak JS migration parçaları. */
+    val migrations: Map<Int, String> = emptyMap(),
+    /** Uygulama içi testler: ad → JS kodu (Rhino ile headless koşar). */
+    val tests: List<MiniAppTestCase> = emptyList(),
+    /** Ağ isteklerinde izin verilen host listesi (boş = tüm https). */
+    val allowedHosts: List<String> = emptyList(),
+    /** Asset dosyaları (paket içindeki göreli yollar). */
+    val assets: List<String> = emptyList(),
+    val createdAtMs: Long = 0L,
+) {
+    fun toJson(): JSONObject {
+        val o = JSONObject()
+            .put("id", id).put("name", name).put("version", version)
+            .put("versionCode", versionCode).put("description", description)
+            .put("author", author).put("ui", ui).put("entry", entry)
+            .put("html", html).put("icon", icon).put("category", category)
+            .put("permissions", JSONArray(permissions))
+            .put("background", background)
+            .put("allowedHosts", JSONArray(allowedHosts))
+            .put("assets", JSONArray(assets))
+            .put("createdAtMs", createdAtMs)
+        if (migrations.isNotEmpty()) {
+            val m = JSONObject()
+            migrations.toSortedMap().forEach { (k, v) -> m.put(k.toString(), v) }
+            o.put("migrations", m)
+        }
+        if (tests.isNotEmpty()) {
+            val t = JSONArray()
+            tests.forEach { t.put(JSONObject().put("name", it.name).put("code", it.code)) }
+            o.put("tests", t)
+        }
+        return o
+    }
+
+    fun validate(): List<String> {
+        val errs = ArrayList<String>()
+        if (!ID_RE.matches(id)) errs += "id geçersiz (küçük harf, rakam, nokta, tire; 2-48 karakter)"
+        if (name.isBlank() || name.length > 64) errs += "name boş veya 64 karakterden uzun"
+        if (!VERSION_RE.matches(version)) errs += "version semver olmalı (ör. 1.0.0)"
+        if (versionCode < 1) errs += "versionCode >= 1 olmalı"
+        if (ui !in UIS) errs += "ui 'layout' veya 'web' olmalı"
+        if (entry.isBlank() || entry.contains("..")) errs += "entry geçersiz"
+        if (permissions.size > 64) errs += "izin sayısı 64'ü aşamaz"
+        permissions.firstOrNull { it !in MiniAppPermissions.catalog.keys }?.let {
+            errs += "bilinmeyen izin: $it"
+        }
+        if (background && "background" !in permissions) errs += "background=true için 'background' izni gerekli"
+        if (ui == UI_WEB && html.isBlank()) errs += "web ui için html girişi gerekli"
+        if (description.length > 500) errs += "description 500 karakteri aşamaz"
+        if (tests.size > 50) errs += "test sayısı 50'yi aşamaz"
+        return errs
+    }
+
+    fun isValid(): Boolean = validate().isEmpty()
+
+    companion object {
+        const val UI_LAYOUT = "layout"
+        const val UI_WEB = "web"
+        val UIS = listOf(UI_LAYOUT, UI_WEB)
+        private val ID_RE = Regex("^[a-z0-9][a-z0-9._-]{1,47}$")
+        private val VERSION_RE = Regex("^\\d+\\.\\d+\\.\\d+$")
+        private val SHARED_VOCAB = listOf("mini", "app")
+
+        fun parse(raw: String): MiniAppManifest? = runCatching { parse(JSONObject(raw)) }.getOrNull()
+
+        fun parse(o: JSONObject): MiniAppManifest {
+            val perms = ArrayList<String>()
+            o.optJSONArray("permissions")?.let { a -> for (i in 0 until a.length()) perms += a.optString(i) }
+            val hosts = ArrayList<String>()
+            o.optJSONArray("allowedHosts")?.let { a -> for (i in 0 until a.length()) hosts += a.optString(i) }
+            val assets = ArrayList<String>()
+            o.optJSONArray("assets")?.let { a -> for (i in 0 until a.length()) assets += a.optString(i) }
+            val tests = ArrayList<MiniAppTestCase>()
+            o.optJSONArray("tests")?.let { a ->
+                for (i in 0 until a.length()) {
+                    val t = a.optJSONObject(i) ?: continue
+                    tests += MiniAppTestCase(t.optString("name"), t.optString("code"))
+                }
+            }
+            val migrations = LinkedHashMap<Int, String>()
+            o.optJSONObject("migrations")?.let { m ->
+                m.keys().forEach { k -> k.toIntOrNull()?.let { migrations[it] = m.optString(k) } }
+            }
+            return MiniAppManifest(
+                id = o.optString("id"),
+                name = o.optString("name"),
+                version = o.optString("version", "1.0.0"),
+                versionCode = o.optInt("versionCode", 1),
+                description = o.optString("description", ""),
+                author = o.optString("author", ""),
+                ui = o.optString("ui", UI_LAYOUT),
+                entry = o.optString("entry", "main.js"),
+                html = o.optString("html", "index.html"),
+                icon = o.optString("icon", "widgets"),
+                category = o.optString("category", "Genel"),
+                permissions = perms,
+                background = o.optBoolean("background", false),
+                migrations = migrations,
+                tests = tests,
+                allowedHosts = hosts,
+                assets = assets,
+                createdAtMs = o.optLong("createdAtMs", 0L),
+            )
+        }
+    }
+}
+
+data class MiniAppTestCase(val name: String, val code: String)

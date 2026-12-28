@@ -1,0 +1,125 @@
+# MiniApp Platformu (derlemesiz ikinci uygulama ekosistemi)
+
+Bu belge `feat/miniapp-platform` dalında eklenen MiniApp platformunu anlatır.
+Önceki katman (`miniapp/MiniAppStore`, `MiniAppBridge`, `uipatch/`) korunur;
+platform onun üzerine **manifest + izin + paketleme + JSON→Compose UI + yaşam
+döngüsü + test çerçevesi + mağaza/yönetici** ekler.
+
+## 1. MiniApp nedir
+
+Bir MiniApp; `manifest.json` + `main.js` (+ `ui: "web"` ise `index.html`,
+`assets/`) ve `data/` altındaki verisinden oluşur ve
+`files/miniapps/web/<id>/` altında yaşar. İki UI modu vardır:
+
+| Mod | Arayüz | JS çalışma zamanı |
+|---|---|---|
+| `layout` | JSON layout → Compose bileşen kütüphanesi | Rhino (headless, senkron `minis.*`) |
+| `web` | `index.html` (WebView, güvenli asset kökeni) | WebView JS, Promise `window.minis` + `MinisHost` köprüsü |
+
+`manifest.json` alanları: `id`, `name`, `version`, `versionCode`, `description`,
+`author`, `ui`, `entry`, `html`, `icon`, `category`, `permissions`,
+`background`, `migrations` (`{"2":"..."}`), `tests` (`[{name, code}]`),
+`allowedHosts`, `assets`.
+
+## 2. API (`minis.*`)
+
+Tek kaynak `miniapp/platform/MiniAppApiCatalog.kt`; `minis` aracının
+`action=docs` çıktısı bu katalogdan **otomatik üretilir**.
+
+- `info()`, `permissions.granted()`
+- `storage.get/set/remove/keys/clear` — kota: 500 anahtar, 64 KB/değer, 256 KB toplam
+- `files.list/read/write/delete/exists/mkdir/info` — yalnız uygulamanın kendi klasörü
+- `net.fetch({url, method, headers, body, timeoutMs})` — yalnız `https://`; `allowedHosts` manifest alanıyla sınırlanır; 1–30 sn zaman aşımı
+- `device.call(op, args)` — `info | battery | network | clipboard.get | clipboard.set | notification | vibrate | alarm | location`
+- `ui.setLayout(layout)`, `ui.getLayout()`, `ui.patch(...)`, `ui.unpatch(id)`, `ui.toast(text)`
+- `events.on/off/poll` — sistem olayları (`system.battery`, `system.screen`, `system.time`, `system.network`) ve `bus` mesajları
+- `bus.publish({topic, payload, to})` — diğer MiniApp'lere (`to`) veya ajana (`to:"agent"`) yayın
+- `notify.send({id, title, body})`, `widget.set({text, title})`
+- `state.save/load` — anlık görüntü (yeniden açılışta kaldığı yer)
+- `log({level, message})`, `crash.report({message})`
+
+Her çağrı `{ ok: true, data }` ya da `{ ok: false, error }` döner. Layout modunda
+`minis` senkron değer döndürür; web modunda Promise.
+
+## 3. İzin modeli
+
+`MiniAppPermissions.catalog` 30 anahtar içerir (`files.read`, `files.write`,
+`storage`, `net.http`, `device.battery/alarm/notification/location/clipboard/info/wifi/sound/camera/bluetooth/nfc/contacts/calendar`,
+`ui.patch`, `ui.layout`, `events`, `bus`, `notify`, `widget`, `background`, `agent`).
+
+- Manifest doğrulaması: bilinmeyen izin → red.
+- Kurulumda izinler kullanıcı onayıyla verilir (`approvePermissions`).
+- `MiniAppPermissionStore` onayları SharedPreferences'ta tutar; kullanıcı
+  **İzinler** ekranından sonradan açar/kapatır.
+- Köprü her çağrıda `require(appId, izin)` yapar; yoksa `izin reddedildi: <key>`
+  döner ve `MiniAppAudit` günlüğüne `denied` satırı yazılır.
+
+## 4. Paketleme (`.mpkg`)
+
+`MiniAppPackage` ZIP biçimi: `manifest.json`, `main.js`, `index.html`,
+`assets/…`, `tests/…` + `PACKAGE.json` (dosya sha256'ları, `contentHash`,
+`HmacSHA256` imza — cihaz başına rastgele sır).
+
+- **Dışa aktarma:** yönetici ekranı → "Dışa aktar" (veya `miniapp_platform export`).
+  `data/` pakete girmez.
+- **Doğrulama:** her dosyanın özeti + `contentHash` yeniden hesaplanır →
+  `integrityOk`; imza bu cihaza ait mi → `signatureValid`.
+- **Kurulum:** bütünlük hatası reddedilir; imzasız paket ancak kullanıcı
+  `allow_unsigned` onayıyla kurulur; imza başka cihaza aitse reddedilir.
+
+## 5. Yaşam döngüsü
+
+`MiniAppRuntimeHost` (layout) ve `MiniAppWebRuntimeScreen` (web) kancaları çağırır:
+`onInstall`, `onStart`, `onResume`, `onPause`, `onStop`, `onDispose`,
+`onUpdate(oldVersionCode)`, `onUninstall`. `versionCode` artışında
+`manifest.migrations` sıradaki `versionCode`'lar için `onStart` öncesi koşar;
+`data/` korunur. Çökme (`crash.report`, JS hata yakalayıcı) metriğe + günlüğe yazılır.
+
+## 6. Arayüz kütüphanesi
+
+`ui/miniapp/MiniAppLayoutRenderer.kt`: `column, row, text, button, card,
+textfield, list, image, badge, switch, slider, progress, chip, tabs, menu,
+divider, spacer, dialog, bottomsheet`. Tema MaterialTheme (açık/koyu otomatik).
+Dokunma hedefi 48dp, `contentDescription`/etiket metinleri, diyaloglar
+ekran okuyucuya başlık verir. Etkileşim `onAction(id, value)` JS fonksiyonuna gider.
+
+## 7. Yönetim ekranları
+
+- **MiniApp Yöneticisi** (`Routes.MINIAPP_MANAGER`): kurulu uygulamalar, izin
+  durumu, kullanım/çökme/çağrı/red metrikleri, depolama boyutu; aç, test et,
+  dışa aktar, askıya al, devre dışı bırak, veriyi sil, kaldır.
+- **MiniApp Mağazası** (`Routes.MINIAPP_STORE`): 6 örnek (Notlar, Sayaç, Hava
+  Durumu, Hatırlatıcı, Pomodoro, Görev Listesi) kur/aç/kaldır.
+- **İzinler** (`Routes.MINIAPP_PERMS`): tüm katalog için anahtar.
+- Her ikisi Feature Hub'a kısayol olarak eklidir.
+
+## 8. Örnekler ve şablonlar
+
+`MiniAppSamples` 6 örneği kaynak + manifest + testleriyle gömülü tutar
+(`samples` eylemi veya yönetici "Örnekleri kur"). `MiniAppTemplates` `layout`
+ve `web` iskeleti üretir (`create` eylemi, `scaffold`).
+
+## 9. Ajan aracı
+
+`miniapp_platform`: `docs | create | list | get | test | export | install |
+uninstall | enable | disable | suspend | permissions | logs | stats | bus_poll | samples`.
+Ajan `create` ile manifest izinlerini açıkça bildirir; izin onayı kullanıcı
+ekranından ya da kullanıcı istediyse `permissions` eylemiyle verilir.
+
+## 10. Test çerçevesi
+
+Manifest `tests` listesi: `test('ad', function(){ ... })`, `assert`,
+`assertEqual`. `MiniAppTestRunner` main.js'i sahte köprüyle (storage/files/net/
+device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
+
+## 11. Kalan eksikler
+
+- Kamera/Bluetooth/NFC/ses kaydı: izin anahtarları var, gerçek cihaz
+  köprüleri henüz yok (sistem izni + native çağrı gerekir).
+- Arka plan görevleri: `background` izni ve olay dinleme var; WebView kapalıyken
+  gerçek arka plan işi (WorkManager) henüz yok.
+- Cihazlar arası senkron: `.mpkg` taşınabilir; veri senkronizasyonu yok.
+- Gerçek ana ekran widget'ı: `widget.set` metni saklıyor; widget sağlayıcıdan
+  okuma ayrı iş.
+- Web modunda hot reload: viewer yeniden yüklemesi var, dosya izleme yok.
+- Çoklu dil: manifest'te i18n sözlüğü yok; örneklerde metinler tek dilde.

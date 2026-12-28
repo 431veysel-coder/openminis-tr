@@ -182,6 +182,13 @@ object Routes {
     const val MINI_APPS = "mini_apps"
     // [T-miniapp-library] Mini uygulamayı bir uygulama gibi açan görüntüleyici.
     const val MINI_APP_WEB = "mini_app_viewer/{appId}"
+    // [T-miniapp-platform] MiniApp platformu: yönetici, mağaza, izinler, layout çalıştırıcı.
+    const val MINIAPP_MANAGER = "miniapp_manager"
+    const val MINIAPP_STORE = "miniapp_store"
+    const val MINIAPP_PERMS = "miniapp_perms/{appId}"
+    const val MINIAPP_LAYOUT = "miniapp_layout/{appId}"
+    fun miniAppPerms(appId: String) = "miniapp_perms/" + android.net.Uri.encode(appId)
+    fun miniAppLayout(appId: String) = "miniapp_layout/" + android.net.Uri.encode(appId)
     // [T-tmux-lanes-screen] tmux benzeri terminal lane'leri ekranı (sessionId isteğe bağlı).
     const val TERMINAL_LANES = "terminal_lanes"
     const val TERMINAL_LANES_SESSION = "terminal_lanes?sessionId={sessionId}"

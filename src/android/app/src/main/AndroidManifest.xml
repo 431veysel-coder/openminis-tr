@@ -662,6 +662,10 @@
         </receiver>
 
         <receiver
+            android:name=".miniapp.platform.MiniAppAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.MinisChatWidgetProvider"
             android:exported="true"
             android:label="@string/widget_minis_chat_description">

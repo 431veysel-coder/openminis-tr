@@ -3547,6 +3547,10 @@
     <string name="feature_hub_lanes_title">Terminal lane\'leri</string>
     <string name="feature_hub_lanes_desc">Uzun süreli komutları ayrı lane\'lerde çalıştır ve çıktılarını izle.</string>
     <string name="feature_hub_miniapp_title">Mini apps drawer</string>
+    <string name="feature_hub_miniapp_manager_title">MiniApp Manager</string>
+    <string name="feature_hub_miniapp_manager_desc">Installed MiniApps: permissions, usage, storage, tests, export, uninstall</string>
+    <string name="feature_hub_miniapp_store_title">MiniApp Store</string>
+    <string name="feature_hub_miniapp_store_desc">Discover and install recommended MiniApps (notes, counter, weather, reminders, pomodoro, tasks)</string>
     <string name="feature_hub_miniapp_desc">Small no-build apps: tap to run, add and edit.</string>
     <string name="design_mode_texts_title">Text overrides (uiText)</string>
     <string name="design_mode_texts_key">String key</string>
