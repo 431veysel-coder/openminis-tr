@@ -1,0 +1,228 @@
+package com.openminis.app.tools
+
+import android.content.Context
+import com.openminis.app.data.model.AgentToolDefinition
+import com.openminis.app.data.model.AgentToolParam
+import com.openminis.app.miniapp.platform.MiniAppApiCatalog
+import com.openminis.app.miniapp.platform.MiniAppBackgroundRuntime
+import com.openminis.app.miniapp.platform.MiniAppBackgroundScheduler
+import com.openminis.app.miniapp.platform.MiniAppAudit
+import com.openminis.app.miniapp.platform.MiniAppEventBus
+import com.openminis.app.miniapp.platform.MiniAppManifest
+import com.openminis.app.miniapp.platform.MiniAppPackage
+import com.openminis.app.miniapp.platform.MiniAppPermissionStore
+import com.openminis.app.miniapp.platform.MiniAppPlatformStore
+import com.openminis.app.miniapp.platform.MiniAppRuntimeHost
+import com.openminis.app.miniapp.platform.MiniAppSamples
+import com.openminis.app.miniapp.platform.MiniAppTemplates
+import com.openminis.app.miniapp.platform.MiniAppTestRunner
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * [T-miniapp-platform] `miniapp_platform` aracı — ajanın MiniApp platformuyla
+ * konuşma yüzeyi.
+ *
+ * Eylemler: docs (otomatik API dokümanı), create (şablon), list, get, test,
+ * export, install (dosya/manifest), uninstall, enable/disable/suspend,
+ * permissions (list/grant/revoke), logs, stats, bus_poll, samples.
+ * Ajan bir MiniApp yazarken manifest izinlerini açıkça belirtir; kurulumda
+ * kullanıcı onayı istenir (izinler kullanıcı onaylamadan grant edilmezse
+ * çağrılar reddedilir).
+ */
+object MiniAppPlatformTool {
+    const val NAME = "miniapp_platform"
+
+    fun definition(): AgentToolDefinition = AgentToolDefinition(
+        name = NAME,
+        description = "No-build MiniApp platform: create/test/install/manage small apps (manifest + JS + JSON layout or HTML UI). " +
+            "action=docs (API reference) | create (template scaffold) | list | get | test | export (.mpkg) | install (from package path) | " +
+            "uninstall | enable | disable | suspend | permissions (list/grant/revoke) | logs | stats | bus_poll | samples (install examples). " +
+            "Manifest permissions are explicit; without user approval permission-guarded calls fail with a clear error.",
+        parameters = mapOf(
+            "tool_title" to AgentToolParam("string", "Kısa durum başlığı."),
+            "action" to AgentToolParam("string", "docs, create, list, get, test, export, install, uninstall, enable, disable, suspend, permissions, logs, stats, bus_poll, samples."),
+            "id" to AgentToolParam("string", "MiniApp id'si."),
+            "name" to AgentToolParam("string", "create: uygulama adı."),
+            "desc" to AgentToolParam("string", "create: açıklama."),
+            "template" to AgentToolParam("string", "create: 'layout' (JSON→Compose) veya 'web' (HTML). Varsayılan layout."),
+            "permissions" to AgentToolParam("string", "create: virgülle ayrılmış izin anahtarları (ör. storage,ui.layout,net.http)."),
+            "source" to AgentToolParam("string", "create/update: main.js içeriği (Opsiyonel; verilirse şablonun main.js'ini değiştirir)."),
+            "html" to AgentToolParam("string", "create: web şablonu için index.html içeriği."),
+            "path" to AgentToolParam("string", "install/export: .mpkg dosya yolu."),
+            "url" to AgentToolParam("string", "install_url: https:// .mpkg adresi."),
+            "perm" to AgentToolParam("string", "permissions: izin anahtarı."),
+            "approve" to AgentToolParam("boolean", "permissions/grant veya install: izinleri kullanıcı adına onayla (yalnız kullanıcı istediyse true)."),
+            "allow_unsigned" to AgentToolParam("boolean", "install: imzasız pakete izin ver (kullanıcı onayı)."),
+            "bundle" to AgentToolParam("string", "import_data: dışa aktarılmış veri JSON'u (veya path kullanın)."),
+            "minutes" to AgentToolParam("integer", "create: arka plan aralığı (dakika)."),
+        ),
+        required = listOf("tool_title"),
+        propertyOrdering = listOf("tool_title", "action", "id", "name", "desc", "template", "permissions", "source", "html", "path", "perm", "approve", "allow_unsigned"),
+    )
+
+    fun execute(argsJson: String, context: Context?): ToolExecutionResult {
+        val obj = runCatching { JSONObject(argsJson) }.getOrNull()
+            ?: return ToolExecutionResult("Geçersiz JSON.", false, errorCode = ToolErrorCode.INVALID_ARGUMENTS)
+        val ctx = context ?: return ToolExecutionResult("Uygulama bağlamı gerekli.", false,
+            errorCode = ToolErrorCode.EXECUTION_FAILED)
+        val title = obj.optString("tool_title", "MiniApp")
+        return try {
+            when (val action = obj.optString("action", "docs").lowercase()) {
+                "docs" -> ToolExecutionResult(MiniAppApiCatalog.markdown(), true, toolTitle = title)
+                "create" -> create(ctx, obj, title)
+                "list" -> ToolExecutionResult(listJson(ctx).toString(2), true, toolTitle = title)
+                "get" -> {
+                    val id = obj.optString("id")
+                    val rec = MiniAppPlatformStore.get(ctx, id)
+                        ?: return ToolExecutionResult("MiniApp yok: $id", false, toolTitle = title)
+                    ToolExecutionResult(JSONObject()
+                        .put("manifest", rec.manifest.toJson())
+                        .put("enabled", rec.enabled).put("suspended", rec.suspended)
+                        .put("granted", JSONArray(MiniAppPermissionStore.granted(ctx, id).toList()))
+                        .put("metrics", metricsJson(ctx, id)).toString(2), true, toolTitle = title)
+                }
+                "test" -> {
+                    val id = obj.optString("id")
+                    val r = MiniAppTestRunner.run(ctx, id)
+                    ToolExecutionResult(JSONObject().put("ok", r.ok).put("summary", r.summary())
+                        .put("results", r.toJson().opt("results")).put("logs", r.toJson().opt("logs")).toString(2),
+                        r.ok, toolTitle = title)
+                }
+                "export" -> {
+                    val out = File(obj.optString("path", "").ifBlank {
+                        File(ctx.filesDir, "miniapp_exports/${obj.optString("id")}.mpkg").path
+                    })
+                    val f = MiniAppPackage.export(ctx, obj.optString("id"), out)
+                    ToolExecutionResult("Paket: ${f.absolutePath} (${f.length()} bayt)", true, toolTitle = title)
+                }
+                "install" -> {
+                    val f = File(obj.optString("path"))
+                    if (!f.isFile) return ToolExecutionResult("Paket yok: ${f.path}", false, toolTitle = title)
+                    val ins = MiniAppPackage.inspect(ctx, f)
+                    if (ins.error != null) return ToolExecutionResult("Paket geçersiz: ${ins.error}", false, toolTitle = title)
+                    val r = MiniAppPackage.install(ctx, f, "agent", allowUnsigned = obj.optBoolean("allow_unsigned", false),
+                        approvePermissions = obj.optBoolean("approve", false))
+                    if (r.error != null) ToolExecutionResult("Kurulamadı: ${r.error}", false, toolTitle = title)
+                    else ToolExecutionResult("Kuruldu: ${r.record?.manifest?.id} — izinler: ${r.record?.manifest?.permissions}", true, toolTitle = title)
+                }
+                "install_url" -> {
+                    val url = obj.optString("url")
+                    if (url.isBlank()) return ToolExecutionResult("url gerekli", false, toolTitle = title)
+                    val r = MiniAppPackage.installFromUrl(ctx, url, "url",
+                        allowUnsigned = obj.optBoolean("allow_unsigned", false),
+                        approvePermissions = obj.optBoolean("approve", false))
+                    if (r.error != null) ToolExecutionResult("Kurulamadı: ${r.error}", false, toolTitle = title)
+                    else ToolExecutionResult("Kuruldu: ${r.record?.manifest?.id} — izinler: ${r.record?.manifest?.permissions}", true, toolTitle = title)
+                }
+                "uninstall" -> {
+                    val id = obj.optString("id"); MiniAppRuntimeHost.uninstallHook(ctx, id); MiniAppPlatformStore.uninstall(ctx, id)
+                    ToolExecutionResult("Kaldırıldı: $id", true, toolTitle = title)
+                }
+                "enable" -> { MiniAppPlatformStore.setEnabled(ctx, obj.optString("id"), true); ToolExecutionResult("Etkinleştirildi", true, toolTitle = title) }
+                "disable" -> { MiniAppPlatformStore.setEnabled(ctx, obj.optString("id"), false); ToolExecutionResult("Devre dışı", true, toolTitle = title) }
+                "suspend" -> { MiniAppPlatformStore.setSuspended(ctx, obj.optString("id"), true); ToolExecutionResult("Askıya alındı", true, toolTitle = title) }
+                "permissions" -> permissions(ctx, obj, title)
+                "logs" -> {
+                    val id = obj.optString("id")
+                    val lines = MiniAppAudit.recent(ctx, id, 30).joinToString("\n") { "${MiniAppAudit.formatTime(it.tsMs)} [${it.kind}] ${it.detail}" }
+                    ToolExecutionResult(lines.ifBlank { "Günlük yok." }, true, toolTitle = title)
+                }
+                "stats" -> ToolExecutionResult(metricsJson(ctx, obj.optString("id")).toString(2), true, toolTitle = title)
+                "bus_poll" -> {
+                    val arr = MiniAppEventBus.pollAgent()
+                    ToolExecutionResult(JSONArray(arr.map { it.toString() }).toString(2), true, toolTitle = title)
+                }
+                "samples" -> ToolExecutionResult("Kurulan örnek: ${MiniAppSamples.installAll(ctx)}", true, toolTitle = title)
+                "export_data" -> {
+                    val id = obj.optString("id")
+                    val bundle = MiniAppBackgroundRuntime.exportData(ctx, id)
+                    val outPath = obj.optString("path")
+                    if (outPath.isNotBlank()) {
+                        File(outPath).parentFile?.mkdirs()
+                        File(outPath).writeText(bundle.toString())
+                        ToolExecutionResult("Veri paketi: $outPath (${bundle.optJSONObject("files")?.length() ?: 0} dosya)", true, toolTitle = title)
+                    } else {
+                        ToolExecutionResult(bundle.toString(2), true, toolTitle = title)
+                    }
+                }
+                "import_data" -> {
+                    val id = obj.optString("id")
+                    val raw = obj.optString("bundle").ifBlank { obj.optString("path").takeIf { it.isNotBlank() }?.let { File(it).readText() } ?: "" }
+                    if (raw.isBlank()) return ToolExecutionResult("bundle veya path gerekli", false, toolTitle = title)
+                    val n = MiniAppBackgroundRuntime.importData(ctx, id, JSONObject(raw))
+                    ToolExecutionResult("İçe alınan dosya: $n", true, toolTitle = title)
+                }
+                "run_background" -> {
+                    val id = obj.optString("id")
+                    MiniAppRuntimeHost.runBackgroundTick(ctx, id)
+                    if (obj.has("minutes")) MiniAppBackgroundScheduler.start(ctx, id, obj.optInt("minutes", 15))
+                    ToolExecutionResult("onBackground koştu: $id (aralık: ${MiniAppBackgroundScheduler.intervalMinutes(ctx, id)} dk)", true, toolTitle = title)
+                }
+                else -> ToolExecutionResult("Bilinmeyen eylem: $action", false, errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = title)
+            }
+        } catch (e: Exception) {
+            ToolExecutionResult("MiniApp platform hatası: ${e.message}", false, errorCode = ToolErrorCode.EXECUTION_FAILED, toolTitle = title)
+        }
+    }
+
+    private fun create(ctx: Context, obj: JSONObject, title: String): ToolExecutionResult {
+        val id = obj.optString("id").lowercase()
+        val name = obj.optString("name", id)
+        val template = obj.optString("template", "layout").lowercase()
+        val perms = obj.optString("permissions").split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty {
+            if (template == "web") listOf("storage", "ui.layout") else listOf("storage", "ui.layout")
+        }
+        val t = MiniAppTemplates.build(id, name, obj.optString("desc"), template, perms)
+        if (t.manifest.validate().isNotEmpty()) {
+            return ToolExecutionResult("Manifest geçersiz: ${t.manifest.validate().joinToString("; ")}", false, toolTitle = title)
+        }
+        val files = t.files.toMutableMap()
+        if (obj.optString("source").isNotBlank()) files["main.js"] = obj.optString("source")
+        if (obj.optString("html").isNotBlank()) files["index.html"] = obj.optString("html")
+        MiniAppPlatformStore.ensureLoaded(ctx)
+        val prev = MiniAppPlatformStore.get(ctx, id)
+        val rec = if (prev == null) MiniAppPlatformStore.install(ctx, t.manifest, files, "agent", approvePermissions = false)
+        else MiniAppPlatformStore.update(ctx, t.manifest, files, approvePermissions = false)
+        if (prev == null) MiniAppRuntimeHost.installHook(ctx, id)
+        return ToolExecutionResult(JSONObject()
+            .put("id", rec.manifest.id)
+            .put("ui", rec.manifest.ui)
+            .put("requestedPermissions", JSONArray(rec.manifest.permissions))
+            .put("note", "Kurulum izin onayı bekliyor (permissions action, approve=true ya da kullanıcı izin ekranı). Test: action=test")
+            .put("files", JSONArray(files.keys.toList()))
+            .toString(2), true, toolTitle = title)
+    }
+
+    private fun permissions(ctx: Context, obj: JSONObject, title: String): ToolExecutionResult {
+        val id = obj.optString("id")
+        val perm = obj.optString("perm")
+        if (perm.isBlank()) {
+            val granted = MiniAppPermissionStore.granted(ctx, id)
+            return ToolExecutionResult("Onaylı izinler: ${granted.joinToString(", ").ifBlank { "(yok)" }}", true, toolTitle = title)
+        }
+        val on = obj.optBoolean("approve", false)
+        MiniAppPermissionStore.set(ctx, id, perm, on)
+        return ToolExecutionResult(if (on) "İzin açıldı: $perm" else "İzin kapatıldı: $perm", true, toolTitle = title)
+    }
+
+    private fun listJson(ctx: Context): JSONArray {
+        val a = JSONArray()
+        MiniAppPlatformStore.all(ctx).forEach { rec ->
+            a.put(JSONObject()
+                .put("id", rec.manifest.id).put("name", rec.manifest.name)
+                .put("version", rec.manifest.version).put("ui", rec.manifest.ui)
+                .put("enabled", rec.enabled).put("suspended", rec.suspended)
+                .put("permissions", JSONArray(rec.manifest.permissions)))
+        }
+        return a
+    }
+
+    private fun metricsJson(ctx: Context, id: String): JSONObject {
+        val m = MiniAppAudit.metrics(ctx, id)
+        return JSONObject().put("launches", m.launches).put("crashes", m.crashes)
+            .put("calls", m.calls).put("denials", m.denials).put("lastStartMs", m.lastStartMs)
+            .put("avgStartMs", m.avgStartMs).put("lastCrash", m.lastCrash)
+    }
+}

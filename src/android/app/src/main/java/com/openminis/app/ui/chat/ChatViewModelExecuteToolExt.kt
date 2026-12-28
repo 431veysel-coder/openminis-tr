@@ -272,7 +272,6 @@ private suspend fun ChatViewModel.executeToolDispatched(
         }
     }
 
-
     // [T-find-tools] On-demand tool discovery: resolve the query against the
     // full registry and enable matches for subsequent turns in this session.
     if (canonical == com.openminis.app.tools.FindTools.NAME) {
@@ -430,6 +429,7 @@ private suspend fun ChatViewModel.executeToolDispatched(
         com.openminis.app.tools.GitTaskTool.NAME -> com.openminis.app.tools.GitTaskTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.GitPrepTool.NAME -> com.openminis.app.tools.GitPrepTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.MiniAppTool.NAME -> com.openminis.app.tools.MiniAppTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.MiniAppPlatformTool.NAME -> com.openminis.app.tools.MiniAppPlatformTool.execute(argsJson, context)
         com.openminis.app.tools.TmuxTool.NAME -> com.openminis.app.tools.TmuxTool.execute(argsJson, activeSessionId, context)
         // [T-canvas-deepening] Canlı tuval katmanına geri alınabilir düzenleme kuyruklar.
         com.openminis.app.tools.CanvasEditTool.NAME -> com.openminis.app.tools.CanvasEditTool.execute(argsJson, activeSessionId, context)

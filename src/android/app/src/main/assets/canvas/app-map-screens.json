@@ -645,6 +645,14 @@
     ]
   },
   {
+    "id": "miniapplogs",
+    "route": "miniapp_logs/{appId}",
+    "title": "MiniAppLogs",
+    "sourceFile": "ui/miniapp/MiniAppLogsScreen.kt",
+    "buttons": [],
+    "texts": []
+  },
+  {
     "id": "miniappviewer",
     "route": "",
     "title": "Mini apps",
@@ -658,6 +666,14 @@
       "miniapp_reload",
       "miniapp_web_missing"
     ]
+  },
+  {
+    "id": "miniappwebruntime",
+    "route": "",
+    "title": "MiniAppWebRuntime",
+    "sourceFile": "ui/miniapp/MiniAppWebRuntimeScreen.kt",
+    "buttons": [],
+    "texts": []
   },
   {
     "id": "minisskillsbrowser",

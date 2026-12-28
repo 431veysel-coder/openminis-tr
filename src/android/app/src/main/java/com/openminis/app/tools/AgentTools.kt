@@ -214,6 +214,7 @@ object AgentTools {
         add(LiveInterventionTool.definition())
         // [T-mini-apps] Mini Uygulamalar Çekmecesi: derlemeden eklenen mini uygulamalar.
         add(MiniAppTool.definition())
+        add(MiniAppPlatformTool.definition())
         // [T-tmux-lanes] tmux benzeri çoklu terminal lane'leri (paralel komut).
         add(TmuxTool.definition())
         // [T-runtime-ui-patch] Derlemesiz arayüz yaması (sohbet/git ekranına düğme).

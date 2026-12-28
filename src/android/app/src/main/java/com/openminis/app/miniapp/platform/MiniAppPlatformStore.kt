@@ -1,0 +1,211 @@
+package com.openminis.app.miniapp.platform
+
+import com.openminis.app.miniapp.MiniAppStorage
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * [T-miniapp-platform] Kurulu MiniApp kayıt defteri.
+ *
+ * Her kayıt: manifest + yaşam döngüsü bayrakları (enabled/suspended) +
+ * kaynak + paket özeti. Uygulama dosyaları [MiniAppStorage] klasöründe
+ * (`files/miniapps/web/<id>/`), veri aynı klasörün `data/` altındadır; silme
+ * verisini de siler, güncelleme verisini korur.
+ */
+object MiniAppPlatformStore {
+
+    data class Record(
+        val manifest: MiniAppManifest,
+        val enabled: Boolean = true,
+        val suspended: Boolean = false,
+        val installedAtMs: Long = 0L,
+        val updatedAtMs: Long = 0L,
+        val source: String = "agent",
+        val packageHash: String = "",
+        /** Uygulanmayı bekleyen migration versionCode'ları. */
+        val migratedTo: Int = 0,
+    )
+
+    private const val REGISTRY_FILE = "miniapp_platform/apps.json"
+
+    private val _apps = MutableStateFlow<List<Record>>(emptyList())
+    val apps: StateFlow<List<Record>> = _apps.asStateFlow()
+
+    @Volatile private var loaded = false
+
+    private fun registryFile(context: Context) =
+        File(File(context.applicationContext.filesDir, "miniapp_platform").apply { mkdirs() }, "apps.json")
+
+    @Synchronized
+    fun ensureLoaded(context: Context) {
+        if (loaded) return
+        val f = registryFile(context)
+        val list = ArrayList<Record>()
+        if (f.isFile) {
+            runCatching {
+                val a = JSONArray(f.readText())
+                for (i in 0 until a.length()) {
+                    val o = a.optJSONObject(i) ?: continue
+                    val m = runCatching { MiniAppManifest.parse(o.optJSONObject("manifest") ?: JSONObject()) }.getOrNull() ?: continue
+                    list += Record(
+                        manifest = m,
+                        enabled = o.optBoolean("enabled", true),
+                        suspended = o.optBoolean("suspended", false),
+                        installedAtMs = o.optLong("installedAtMs"),
+                        updatedAtMs = o.optLong("updatedAtMs"),
+                        source = o.optString("source", "agent"),
+                        packageHash = o.optString("packageHash", ""),
+                        migratedTo = o.optInt("migratedTo", m.versionCode),
+                    )
+                }
+            }
+        }
+        _apps.value = list
+        loaded = true
+    }
+
+    private fun persist(context: Context) {
+        val a = JSONArray()
+        _apps.value.forEach { r ->
+            a.put(JSONObject()
+                .put("manifest", r.manifest.toJson())
+                .put("enabled", r.enabled).put("suspended", r.suspended)
+                .put("installedAtMs", r.installedAtMs).put("updatedAtMs", r.updatedAtMs)
+                .put("source", r.source).put("packageHash", r.packageHash)
+                .put("migratedTo", r.migratedTo))
+        }
+        registryFile(context).writeText(a.toString())
+    }
+
+    fun all(context: Context): List<Record> { ensureLoaded(context); return _apps.value }
+
+    fun get(context: Context, appId: String): Record? { ensureLoaded(context); return _apps.value.firstOrNull { it.manifest.id == appId } }
+
+    fun manifest(context: Context, appId: String): MiniAppManifest? {
+        get(context, appId)?.let { return it.manifest }
+        // Kayıt defterinde yoksa diske (kurulu klasör) bak — eski/örnek uygulamalar.
+        val f = File(MiniAppStorage.appDir(context, appId), "manifest.json")
+        if (!f.isFile) return null
+        return runCatching { MiniAppManifest.parse(f.readText()) }.getOrNull()
+    }
+
+    /** Yeni kurulum: dosyaları yazar, manifesti kaydeder, onaylı izinleri işler. */
+    @Synchronized
+    fun install(
+        context: Context,
+        manifest: MiniAppManifest,
+        files: Map<String, String> = emptyMap(),
+        source: String = "agent",
+        packageHash: String = "",
+        approvePermissions: Boolean = false,
+    ): Record {
+        ensureLoaded(context)
+        val dir = MiniAppStorage.ensure(context, manifest.id)
+        files.forEach { (rel, body) ->
+            if (rel == "manifest.json") return@forEach
+            MiniAppStorage.write(context, manifest.id, rel, body)
+        }
+        dir.resolve("manifest.json").writeText(manifest.toJson().toString())
+        val now = System.currentTimeMillis()
+        val prev = get(context, manifest.id)
+        val rec = Record(
+            manifest = manifest,
+            enabled = prev?.enabled ?: true,
+            suspended = prev?.suspended ?: false,
+            installedAtMs = prev?.installedAtMs ?: now,
+            updatedAtMs = now,
+            source = source,
+            packageHash = packageHash,
+            migratedTo = prev?.migratedTo ?: manifest.versionCode,
+        )
+        _apps.value = _apps.value.filter { it.manifest.id != manifest.id } + rec
+        persist(context)
+        if (approvePermissions) MiniAppPermissionStore.grant(context, manifest.id, manifest.permissions)
+        return rec
+    }
+
+    /**
+     * Güncelleme: veri korunur, dosyalar değişir, izinler önceki onaylarla
+     * kesişir (yeni izin kullanıcı onayı bekler), migration'lar kaydedilir.
+     */
+    @Synchronized
+    fun update(
+        context: Context,
+        manifest: MiniAppManifest,
+        files: Map<String, String> = emptyMap(),
+        approvePermissions: Boolean = false,
+    ): Record {
+        ensureLoaded(context)
+        val prev = get(context, manifest.id) ?: return install(context, manifest, files, "update", approvePermissions = approvePermissions)
+        files.forEach { (rel, body) ->
+            if (rel == "manifest.json") return@forEach
+            MiniAppStorage.write(context, manifest.id, rel, body)
+        }
+        MiniAppStorage.appDir(context, manifest.id).resolve("manifest.json").writeText(manifest.toJson().toString())
+        val rec = prev.copy(
+            manifest = manifest,
+            updatedAtMs = System.currentTimeMillis(),
+            migratedTo = if (manifest.versionCode > prev.manifest.versionCode) prev.manifest.versionCode else prev.migratedTo,
+            suspended = false,
+        )
+        _apps.value = _apps.value.filter { it.manifest.id != manifest.id } + rec
+        persist(context)
+        if (approvePermissions) MiniAppPermissionStore.grant(context, manifest.id, manifest.permissions)
+        return rec
+    }
+
+    /** Sıradaki migration kodları (versionCode > migratedTo). */
+    fun pendingMigrations(context: Context, appId: String): List<Pair<Int, String>> {
+        val r = get(context, appId) ?: return emptyList()
+        return r.manifest.migrations.filterKeys { it > r.migratedTo }.toSortedMap().map { it.key to it.value }
+    }
+
+    fun markMigrated(context: Context, appId: String, versionCode: Int) {
+        ensureLoaded(context)
+        val r = get(context, appId) ?: return
+        _apps.value = _apps.value.map { if (it.manifest.id == appId) it.copy(migratedTo = maxOf(it.migratedTo, versionCode)) else it }
+        persist(context)
+    }
+
+    @Synchronized
+    fun setEnabled(context: Context, appId: String, enabled: Boolean) {
+        ensureLoaded(context)
+        _apps.value = _apps.value.map { if (it.manifest.id == appId) it.copy(enabled = enabled, suspended = if (enabled) false else it.suspended) else it }
+        persist(context)
+    }
+
+    @Synchronized
+    fun setSuspended(context: Context, appId: String, suspended: Boolean) {
+        ensureLoaded(context)
+        _apps.value = _apps.value.map { if (it.manifest.id == appId) it.copy(suspended = suspended) else it }
+        persist(context)
+    }
+
+    @Synchronized
+    fun uninstall(context: Context, appId: String) {
+        ensureLoaded(context)
+        _apps.value = _apps.value.filter { it.manifest.id != appId }
+        persist(context)
+        MiniAppPermissionStore.clear(context, appId)
+        MiniAppEventBus.forget(appId)
+        MiniAppLayoutStore.clear(appId)
+        MiniAppStorage.remove(context, appId)
+    }
+
+    /** Tüm verileri sıfırla (uygulama silinmeden): data/ ve kv dosyaları silinir. */
+    fun clearData(context: Context, appId: String) {
+        val dir = MiniAppStorage.dataDir(context, appId)
+        dir.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
+    }
+
+    internal fun resetForTest() {
+        loaded = false
+        _apps.value = emptyList()
+    }
+}

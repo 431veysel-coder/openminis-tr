@@ -1,0 +1,160 @@
+# MiniApp Platformu (derlemesiz ikinci uygulama ekosistemi)
+
+Bu belge `feat/miniapp-platform` dalında eklenen MiniApp platformunu anlatır.
+Önceki katman (`miniapp/MiniAppStore`, `MiniAppBridge`, `uipatch/`) korunur;
+platform onun üzerine **manifest + izin + paketleme + JSON→Compose UI + yaşam
+döngüsü + test çerçevesi + mağaza/yönetici** ekler.
+
+## 1. MiniApp nedir
+
+Bir MiniApp; `manifest.json` + `main.js` (+ `ui: "web"` ise `index.html`,
+`assets/`) ve `data/` altındaki verisinden oluşur ve
+`files/miniapps/web/<id>/` altında yaşar. İki UI modu vardır:
+
+| Mod | Arayüz | JS çalışma zamanı |
+|---|---|---|
+| `layout` | JSON layout → Compose bileşen kütüphanesi | Rhino (headless, senkron `minis.*`) |
+| `web` | `index.html` (WebView, güvenli asset kökeni) | WebView JS, Promise `window.minis` + `MinisHost` köprüsü |
+
+`manifest.json` alanları: `id`, `name`, `version`, `versionCode`, `description`,
+`author`, `ui`, `entry`, `html`, `icon`, `category`, `permissions`,
+`background`, `migrations` (`{"2":"..."}`), `tests` (`[{name, code}]`),
+`allowedHosts`, `assets`.
+
+## 2. API (`minis.*`)
+
+Tek kaynak `miniapp/platform/MiniAppApiCatalog.kt`; `minis` aracının
+`action=docs` çıktısı bu katalogdan **otomatik üretilir**.
+
+- `info()`, `permissions.granted()`, `permissions.has(key)`
+- `storage.get/set/remove/keys/clear` — kota: 500 anahtar, 64 KB/değer, 256 KB toplam
+- `files.list/read/write/delete/exists/mkdir/info` — yalnız uygulamanın kendi klasörü
+- `net.fetch({url, method, headers, body, timeoutMs, id})` — yalnız `https://`; `allowedHosts` manifest alanıyla sınırlanır; 1–30 sn zaman aşımı; `id` verilirse `net.abort({id})` ile uçuş halindeki istek `Call.cancel()` ile kesilir
+- `device.call(op, args)` — `info | battery | network | wifi | clipboard.get | clipboard.set | notification | vibrate | alarm | location | bluetooth | nfc | sound | speak | camera | camera.torch | contacts | calendar` (sistem izni gerektirenlerde izin yoksa anlamlı hata döner)
+- `i18n.t({key, fallback})` — manifest `i18n` sözlüğünden cihaz diline göre çeviri; layout'ta `"@anahtar"` metinleri render öncesi çevrilir
+- `background.start({minutes})` / `background.stop()` — manifest `background:true` + `background` izniyle AlarmManager periyodik tetikleme; `onBackground()` kancasını headless Rhino'da koşar
+- `ui.setLayout(layout)`, `ui.getLayout()`, `ui.patch(...)`, `ui.unpatch(id)`, `ui.toast(text)`, `ui.theme()` — mod (light/dark), renkler, yarıçap, boşluk, tipografi değişkenleri
+- `timer.after({id, ms})`, `timer.every({id, ms})` (en az 5 sn), `timer.cancel({id})`, `timer.list()` — ateşlenince `onTimer(id)` kancası (yoksa `timer` konulu olay)
+- `events.on/off/poll` — sistem olayları (`system.battery`, `system.screen`, `system.time`, `system.network`) ve `bus` mesajları
+- `bus.publish({topic, payload, to})` — diğer MiniApp'lere (`to`) veya ajana (`to:"agent"`) yayın
+- `notify.send({id, title, body})`, `widget.set({text, title})`
+- `state.save/load` — anlık görüntü (yeniden açılışta kaldığı yer)
+- `log({level, message})`, `crash.report({message})`
+
+Her çağrı `{ ok: true, data }` ya da `{ ok: false, error }` döner. Layout modunda
+`minis` senkron değer döndürür; web modunda Promise.
+
+## 3. İzin modeli
+
+`MiniAppPermissions.catalog` 30 anahtar içerir (`files.read`, `files.write`,
+`storage`, `net.http`, `device.battery/alarm/notification/location/clipboard/info/wifi/sound/camera/bluetooth/nfc/contacts/calendar`,
+`ui.patch`, `ui.layout`, `events`, `bus`, `notify`, `widget`, `background`, `agent`).
+
+- Manifest doğrulaması: bilinmeyen izin → red.
+- Kurulumda izinler kullanıcı onayıyla verilir (`approvePermissions`).
+- `MiniAppPermissionStore` onayları SharedPreferences'ta tutar; kullanıcı
+  **İzinler** ekranından sonradan açar/kapatır.
+- Köprü her çağrıda `require(appId, izin)` yapar; yoksa `izin reddedildi: <key>`
+  döner ve `MiniAppAudit` günlüğüne `denied` satırı yazılır.
+
+## 4. Paketleme (`.mpkg`)
+
+`MiniAppPackage` ZIP biçimi: `manifest.json`, `main.js`, `index.html`,
+`assets/…`, `tests/…` + `PACKAGE.json` (dosya sha256'ları, `contentHash`,
+`HmacSHA256` imza — cihaz başına rastgele sır).
+
+- **Dışa aktarma:** yönetici ekranı → "Dışa aktar" (veya `miniapp_platform export`).
+  `data/` pakete girmez.
+- **Doğrulama:** her dosyanın özeti + `contentHash` yeniden hesaplanır →
+  `integrityOk`; imza bu cihaza ait mi → `signatureValid`.
+- **Kurulum:** bütünlük hatası reddedilir; imzasız paket ancak kullanıcı
+  `allow_unsigned` onayıyla kurulur; imza başka cihaza aitse reddedilir.
+
+## 5. Yaşam döngüsü
+
+`MiniAppRuntimeHost` (layout) ve `MiniAppWebRuntimeScreen` (web) kancaları çağırır:
+`onInstall`, `onStart`, `onResume`, `onPause`, `onStop`, `onDispose`,
+`onUpdate(oldVersionCode)`, `onUninstall`. `versionCode` artışında
+`manifest.migrations` sıradaki `versionCode`'lar için `onStart` öncesi koşar;
+`data/` korunur. Çökme (`crash.report`, JS hata yakalayıcı) metriğe + günlüğe yazılır.
+
+## 6. Arayüz kütüphanesi
+
+`ui/miniapp/MiniAppLayoutRenderer.kt`: `column, row, text, button, card,
+textfield, list, image, badge, switch, slider, progress, chip, tabs, menu,
+divider, spacer, dialog, bottomsheet`. Tema MaterialTheme (açık/koyu otomatik).
+Dokunma hedefi 48dp, `contentDescription`/etiket metinleri, diyaloglar
+ekran okuyucuya başlık verir. Etkileşim `onAction(id, value)` JS fonksiyonuna gider.
+
+## 7. Yönetim ekranları
+
+- **MiniApp Yöneticisi** (`Routes.MINIAPP_MANAGER`): kurulu uygulamalar, izin
+  durumu, kullanım/çökme/çağrı/red metrikleri, depolama boyutu; aç, test et,
+  dışa aktar, askıya al, devre dışı bırak, veriyi sil, kaldır.
+- **MiniApp Mağazası** (`Routes.MINIAPP_STORE`): 6 örnek (Notlar, Sayaç, Hava
+  Durumu, Hatırlatıcı, Pomodoro, Görev Listesi) kur/aç/kaldır.
+- **İzinler** (`Routes.MINIAPP_PERMS`): tüm katalog için anahtar.
+- Her ikisi Feature Hub'a kısayol olarak eklidir.
+
+## 8. Örnekler ve şablonlar
+
+`MiniAppSamples` 6 örneği kaynak + manifest + testleriyle gömülü tutar
+(`samples` eylemi veya yönetici "Örnekleri kur"). `MiniAppTemplates` `layout`
+ve `web` iskeleti üretir (`create` eylemi, `scaffold`).
+
+## 9. Ajan aracı
+
+`miniapp_platform`: `docs | create | list | get | test | export | install |
+uninstall | enable | disable | suspend | permissions | logs | stats | bus_poll | samples`.
+Ajan `create` ile manifest izinlerini açıkça bildirir; izin onayı kullanıcı
+ekranından ya da kullanıcı istediyse `permissions` eylemiyle verilir.
+
+## 10. Test çerçevesi
+
+Manifest `tests` listesi: `test('ad', function(){ ... })`, `assert`,
+`assertEqual`. `MiniAppTestRunner` main.js'i sahte köprüyle (storage/files/net/
+device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
+
+## 11. Ek özellikler (tur 2)
+
+- **Ağ iptali:** `MiniAppNet` uçuş halindeki `Call`'ları tutar; `net.abort(id)`
+  gerçekten keser, kesilen istek `"istek iptal edildi"` döner.
+- **Cihaz köprüleri:** wifi, bluetooth, nfc, sound (ToneGenerator beep), speak
+  (TextToSpeech), camera (bilgi + flaş), contacts (ilk N), calendar (yaklaşanlar).
+  Hepsi sistem iznini dener, izin yoksa `SecurityException` mesajıyla döner.
+- **Arka plan:** `MiniAppBackgroundScheduler` + `MiniAppBackgroundReceiver`;
+  `onBackground()` kancası periyodik AlarmManager ile koşar (WorkManager
+  bağımlılığı eklenmedi), izin/kapalılık her tetikte yeniden denetlenir.
+- **Widget:** `MiniappWidgetProvider` (2×1) en son `widget.set` gönderen
+  MiniApp'in başlık/metnini gösterir; dokununca `minis://miniapp/<id>` açar.
+- **Hot reload:** layout ve web ekranları uygulama klasörünü izler (mtime +
+  boyut); `main.js`/`index.html` değişince host/WebView yeniden yüklenir.
+- **i18n:** manifest `i18n` sözlüğü (en fazla 20 dil), `minis.i18n.t`,
+  layout `"@anahtar"` yerelleştirme.
+- **Veri taşıma:** `miniapp_platform export_data/import_data` (veya
+  `MiniAppBackgroundRuntime`) `data/` klasörünü JSON paketle cihazlar arası
+  taşır; kullanıcı onayıyla.
+- **Ajan aracı:** `export_data`, `import_data`, `run_background`, `install_url` eklendi.
+- **URL'den kurulum:** `MiniAppPackage.installFromUrl` yalnız https, localhost/.local reddi, 2 MB/30 sn sınırı; indirilen paket aynı bütünlük/imza kurallarından geçer.
+- **Günlük ekranı:** Yönetici → "Günlük" (`Routes.MINIAPP_LOGS`): ağ/cihaz çağrıları, izin redleri, çökme kayıtları; "Raporu paylaş" metin raporu paylaşım sayfası açar.
+- **Animasyon:** layout düğümünde `"animate": "fade" | "slide" | "scale"` giriş animasyonu.
+- **Tema değişkenleri:** `minis.ui.theme()` (renkler, radius, spacing, typography) — MiniApp kendi arayüzünü cihaz temasına uyarlar.
+- **Olay tabanlı arka plan:** manifest `backgroundTriggers` (`boot`, `screen.on`, `screen.off`, `power.connected`, `power.disconnected`, `time.tick`, `network.change`; en fazla 8); `MiniAppTriggerRegistry` sistem yayınını `onBackground(trigger)` kancasına iletir, `MiniAppTriggerBootReceiver` boot'u süreç ölüyken de işler. İzin/kapalılık her tetikte denetlenir.
+- **Medya:** `device.call("record.start"|"record.stop")` (mic kaydı → `data/recordings/<ad>.m4a`, `RECORD_AUDIO` sistem izni gerekir), `audio.play`/`audio.stop` (kendi klasöründeki ses), `photos` (MediaStore son fotoğraflar). Kısayollar: `minis.device.record.start/stop`, `minis.device.audio.play/stop`, `minis.device.photos`.
+- **WebView dosya seçimi:** `web` MiniApp'lerinde `<input type="file">` `WebChromeClient.onShowFileChooser` ile sistem dosya seçicisine bağlanır.
+- **Süreç ölümü işareti:** açık uygulama `miniapp_platform/<id>.running` yazar; süreç ölünce dosya kalır ve bir sonraki açılışta (`MiniAppPlatformBoot.ensure` / `recoverCrashedSessions`) "önceki oturum düzgün kapanmadan sona erdi" çökmesi olarak raporlanır.
+- **Çoklu widget:** `MiniappWidgetConfigActivity` widget başına MiniApp seçtirir (`MiniappWidgetProvider.bind/boundApp`); bağlı değilse "en son gönderen".
+- **Cihazlar arası senkron:** `backup_rules.xml` + `data_extraction_rules.xml` içine `miniapps/web` kod+veri, `miniapp_permissions`, `miniapp_widgets` eklendi (Android yedekleme/cihaz aktarımı); paket taşıma `.mpkg`, veri taşıma `export_data/import_data` ile devam eder.
+- **Çökme kurtarma:** `MiniAppRuntimeHost.open` bir kez otomatik yeniden dener;
+  60 sn içinde 3 çökmede döngü koruması devreye girer ve kullanıcıya anlamlı hata
+  (`MiniAppRuntimeHost.lastOpenError`) gösterilir; "Yeniden başlat" düğmesi
+  `MiniAppRuntimeHost.restart` çağırır. WebView render süreci ölürse ekran
+  yeniden yüklenir (hot reload ile aynı `reloadKey`).
+
+## 12. Kalan eksikler
+
+- Otomatik bulut senkronu yerine Android yedekleme/cihaz aktarımı kullanılır; hesap tabanlı gerçek zamanlı senkron yok.
+- Arka plan: periyodik (en az 15 dk) + olay tetikleyicileri; sürekli (dakikadan sık) arka plan için WorkManager gerekir.
+- Foto seçme köprüsü galeri listesi (metadata) verir; fotoğrafın kendisini uygulama klasörüne kopyalama (`device.photo.copy`) henüz yok.
+- Kayıt/oynatma yalnız uygulama içi dosyalarla; arka planda kayıt devam etmez (uygulama açıkken çalışır).
+- Çökme sonrası tek otomatik yeniden başlatma, 3 çökme/dk döngü koruması, "Yeniden başlat" düğmesi ve WebView `onRenderProcessGone` kurtarması eklendi.

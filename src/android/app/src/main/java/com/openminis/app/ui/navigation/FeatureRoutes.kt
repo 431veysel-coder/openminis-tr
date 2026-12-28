@@ -83,8 +83,80 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
         ),
     ) { backStackEntry ->
         val viewerId = backStackEntry.arguments?.getString("appId") ?: return@composable
-        com.openminis.app.ui.miniapp.MiniAppViewerScreen(
-            appId = android.net.Uri.decode(viewerId),
+        val decodedId = android.net.Uri.decode(viewerId)
+        val appCtx = androidx.compose.ui.platform.LocalContext.current
+        val legacy = com.openminis.app.miniapp.MiniAppStore.find(appCtx, decodedId)
+        val platformRec = com.openminis.app.miniapp.platform.MiniAppPlatformStore.get(appCtx, decodedId)
+        when {
+            legacy != null -> com.openminis.app.ui.miniapp.MiniAppViewerScreen(
+                appId = decodedId,
+                onBack = { navController.safePopBackStack() },
+            )
+            platformRec?.manifest?.ui == com.openminis.app.miniapp.platform.MiniAppManifest.UI_LAYOUT ->
+                com.openminis.app.ui.miniapp.MiniAppLayoutScreen(
+                    appId = decodedId,
+                    onBack = { navController.safePopBackStack() },
+                )
+            platformRec != null -> com.openminis.app.ui.miniapp.MiniAppWebRuntimeScreen(
+                appId = decodedId,
+                onBack = { navController.safePopBackStack() },
+            )
+            else -> com.openminis.app.ui.miniapp.MiniAppViewerScreen(
+                appId = decodedId,
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+    }
+
+    // [T-miniapp-platform] MiniApp günlük + çökme raporu ekranı.
+    composable(
+        Routes.MINIAPP_LOGS,
+        arguments = listOf(
+            androidx.navigation.navArgument("appId") { type = androidx.navigation.NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val logsId = android.net.Uri.decode(backStackEntry.arguments?.getString("appId") ?: return@composable)
+        com.openminis.app.ui.miniapp.MiniAppLogsScreen(
+            appId = logsId,
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+
+    // [T-miniapp-platform] MiniApp yöneticisi, mağaza, izinler, layout çalıştırıcı.
+    composable(Routes.MINIAPP_MANAGER) {
+        com.openminis.app.ui.miniapp.MiniAppManagerScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+            onOpenLogs = { id -> navController.safeNavigate(Routes.miniAppLogs(id)) },
+        )
+    }
+    composable(Routes.MINIAPP_STORE) {
+        com.openminis.app.ui.miniapp.MiniAppStoreScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+        )
+    }
+    composable(
+        Routes.MINIAPP_PERMS,
+        arguments = listOf(
+            androidx.navigation.navArgument("appId") { type = androidx.navigation.NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val permId = android.net.Uri.decode(backStackEntry.arguments?.getString("appId") ?: return@composable)
+        com.openminis.app.ui.miniapp.MiniAppPermissionScreen(
+            appId = permId,
+            onBack = { navController.safePopBackStack() },
+        )
+    }
+    composable(
+        Routes.MINIAPP_LAYOUT,
+        arguments = listOf(
+            androidx.navigation.navArgument("appId") { type = androidx.navigation.NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val layoutId = android.net.Uri.decode(backStackEntry.arguments?.getString("appId") ?: return@composable)
+        com.openminis.app.ui.miniapp.MiniAppLayoutScreen(
+            appId = layoutId,
             onBack = { navController.safePopBackStack() },
         )
     }

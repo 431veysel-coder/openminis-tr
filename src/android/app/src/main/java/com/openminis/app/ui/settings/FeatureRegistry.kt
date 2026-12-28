@@ -213,6 +213,29 @@ object FeatureRegistry {
             setOn = { _, _ -> },
             route = "mini_apps",
         ),
+        // [T-miniapp-platform] MiniApp yöneticisi + mağaza kısayolları.
+        Feature(
+            id = "miniapp_manager",
+            titleRes = R.string.feature_hub_miniapp_manager_title,
+            descRes = R.string.feature_hub_miniapp_manager_desc,
+            category = FeatureCategory.WORKFLOW,
+            key = "route/miniapp_manager",
+            switchable = false,
+            isOn = { true },
+            setOn = { _, _ -> },
+            route = "miniapp_manager",
+        ),
+        Feature(
+            id = "miniapp_store",
+            titleRes = R.string.feature_hub_miniapp_store_title,
+            descRes = R.string.feature_hub_miniapp_store_desc,
+            category = FeatureCategory.WORKFLOW,
+            key = "route/miniapp_store",
+            switchable = false,
+            isOn = { true },
+            setOn = { _, _ -> },
+            route = "miniapp_store",
+        ),
         // [T-tmux-lanes-screen] Terminal lane'leri ekranına kısayol.
         Feature(
             id = "terminal_lanes",

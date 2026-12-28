@@ -1,0 +1,450 @@
+package com.openminis.app.miniapp.platform
+
+import com.openminis.app.miniapp.MiniAppStorage
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** [T-miniapp-platform] Uygulama başına son layout (Compose renderer bunu izler). */
+object MiniAppLayoutStore {
+    private val _layouts = MutableStateFlow<Map<String, JSONObject>>(emptyMap())
+    val layouts: StateFlow<Map<String, JSONObject>> = _layouts.asStateFlow()
+
+    fun set(appId: String, layout: JSONObject) {
+        _layouts.value = _layouts.value + (appId to layout)
+    }
+
+    fun get(appId: String): JSONObject? = _layouts.value[appId]
+
+    fun clear(appId: String) {
+        _layouts.value = _layouts.value - appId
+    }
+
+    fun resetForTest() {
+        _layouts.value = emptyMap()
+    }
+}
+
+/** [T-miniapp-platform] Ana ekran widget'ına MiniApp'in yazdığı son metin. */
+object MiniAppWidgetStore {
+    private const val PREFS = "miniapp_widgets"
+
+    fun set(context: Context, appId: String, title: String, text: String) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(appId, JSONObject().put("title", title.ifBlank { appId }).put("text", text).toString())
+            .putString("__latest", appId)
+            .apply()
+        runCatching { com.openminis.app.widget.MiniappWidgetProvider.refresh(context) }
+    }
+
+    fun get(context: Context, appId: String): JSONObject? = runCatching {
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(appId, null) ?: return null
+        JSONObject(raw)
+    }.getOrNull()
+}
+
+/**
+ * [T-miniapp-platform] Köprü v2 — tek karar noktası.
+ *
+ * Akış: yöntem katalogda mı → izin onaylı mı → çalıştır → denetim + metrik.
+ * İzin reddi anlamlı bir hata döner ve [MiniAppAudit] günlüğüne yazılır.
+ * Eski [MiniAppBridge] yöntemleri (`minis.storage.*`, `files.list`…) burada
+ * da geçerlidir (geriye dönük uyum).
+ */
+object MiniAppBridgeV2 {
+
+    private const val MAX_KV_KEYS = 500
+    private const val MAX_KV_VALUE = 64 * 1024
+    private const val MAX_KV_TOTAL = 256 * 1024
+    private const val MAX_READ = 512 * 1024
+    private const val MAX_WRITE = 512 * 1024
+
+
+    fun dispatch(context: Context, appId: String, method: String, argsJson: String): String {
+        val args = runCatching { JSONObject(argsJson.ifBlank { "{}" }) }.getOrElse { JSONObject() }
+        val argMap = HashMap<String, Any?>()
+        args.keys().forEach { argMap[it] = args.opt(it) }
+        val api = MiniAppApiCatalog.find(method)
+            ?: return error("bilinmeyen yöntem: $method")
+        val perm = MiniAppApiCatalog.permissionFor(method, argMap)
+        try {
+            if (perm.isNotEmpty()) MiniAppPermissionStore.require(context, appId, perm)
+        } catch (e: PermissionDenied) {
+            MiniAppAudit.onCall(context, appId, method, denied = true)
+            return error(e.message ?: "izin reddedildi")
+        }
+        MiniAppAudit.onCall(context, appId, method)
+        return try {
+            when (method) {
+                "info" -> {
+                    val m = MiniAppPlatformStore.manifest(context, appId)
+                    ok(JSONObject()
+                        .put("id", appId).put("name", m?.name ?: appId)
+                        .put("version", m?.version ?: "0.0.0").put("ui", m?.ui ?: MiniAppManifest.UI_LAYOUT)
+                        .put("permissions", JSONArray(m?.permissions ?: emptyList<String>())))
+                }
+                "permissions.granted" ->
+                    ok(JSONObject().put("granted", JSONArray(MiniAppPermissionStore.granted(context, appId).toList())))
+                "permissions.has" -> {
+                    val key = args.optString("key")
+                    ok(JSONObject().put("key", key).put("granted", MiniAppPermissionStore.isGranted(context, appId, key)))
+                }
+
+                // ---- tema ----
+                "ui.theme" -> {
+                    val dark = (context.resources.configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                        android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    ok(JSONObject()
+                        .put("mode", if (dark) "dark" else "light")
+                        .put("colors", JSONObject()
+                            .put("background", if (dark) "#121318" else "#FDFBFF")
+                            .put("surface", if (dark) "#1D1F25" else "#FFFFFF")
+                            .put("surfaceVariant", if (dark) "#2A2D35" else "#E7E0EC")
+                            .put("primary", "#4F7CFF")
+                            .put("onBackground", if (dark) "#E6E1E5" else "#1B1B1F")
+                            .put("onSurfaceVariant", if (dark) "#CAC4D0" else "#49454F")
+                            .put("danger", "#B3261E")
+                            .put("success", "#2E7D32")
+                            .put("warn", "#B26A00"))
+                        .put("radius", JSONObject().put("sm", 8).put("md", 12).put("lg", 16).put("pill", 999))
+                        .put("spacing", JSONObject().put("xs", 4).put("sm", 8).put("md", 12).put("lg", 16).put("xl", 24))
+                        .put("typography", JSONObject().put("title", 22).put("subtitle", 16).put("body", 15).put("small", 12)))
+                }
+
+                // ---- zamanlayıcılar ----
+                "timer.after" -> {
+                    val id = args.optString("id", "t" + (System.currentTimeMillis() % 100000))
+                    MiniAppTimerScheduler.after(context, appId, id, args.optLong("ms", 1000))
+                    ok(JSONObject().put("scheduled", id).put("ms", args.optLong("ms", 1000).coerceAtLeast(250)))
+                }
+                "timer.every" -> {
+                    val id = args.optString("id", "i" + (System.currentTimeMillis() % 100000))
+                    MiniAppTimerScheduler.every(context, appId, id, args.optLong("ms", 60_000))
+                    ok(JSONObject().put("scheduled", id).put("ms", args.optLong("ms", 60_000).coerceAtLeast(5000)))
+                }
+                "timer.cancel" -> {
+                    val id = args.optString("id")
+                    ok(JSONObject().put("cancelled", MiniAppTimerScheduler.cancel(context, appId, id)))
+                }
+                "timer.list" -> ok(JSONObject().put("timers", JSONArray(MiniAppTimerScheduler.list(appId))))
+
+                // ---- depolama ----
+                "storage.get" -> {
+                    val k = args.optString("key")
+                    val kv = readKv(context, appId)
+                    val v = kv.opt(k)
+                    ok(JSONObject().put("value", if (v == JSONObject.NULL || v == null) JSONObject.NULL else v))
+                }
+                "storage.set" -> {
+                    val k = args.optString("key")
+                    if (k.isBlank() || k.length > 120) throw IllegalArgumentException("key gerekli (<=120)")
+                    val v = args.opt("value")
+                    val raw = if (v is String) v else JSONObject.wrap(v)?.toString() ?: "null"
+                    if (raw.length > MAX_KV_VALUE) throw IllegalArgumentException("değer çok büyük (<=64KB)")
+                    val kv = readKv(context, appId)
+                    if (!kv.has(k) && kv.length() >= MAX_KV_KEYS) throw IllegalArgumentException("anahtar sınırı aşıldı ($MAX_KV_KEYS)")
+                    kv.put(k, raw)
+                    if (kv.toString().length > MAX_KV_TOTAL) throw IllegalArgumentException("depolama kotası aşıldı (256KB)")
+                    writeKv(context, appId, kv)
+                    ok(JSONObject().put("saved", k))
+                }
+                "storage.remove" -> {
+                    val kv = readKv(context, appId); val k = args.optString("key")
+                    val had = kv.has(k); kv.remove(k); writeKv(context, appId, kv)
+                    ok(JSONObject().put("removed", had))
+                }
+                "storage.keys" -> {
+                    val kv = readKv(context, appId); val a = JSONArray()
+                    kv.keys().forEach { a.put(it) }
+                    ok(JSONObject().put("keys", a))
+                }
+                "storage.clear" -> { writeKv(context, appId, JSONObject()); ok(JSONObject().put("cleared", true)) }
+
+                // ---- dosyalar ----
+                "files.list" -> {
+                    val dir = args.optString("dir", "").trim()
+                    var files = MiniAppStorage.list(context, appId)
+                    if (dir.isNotEmpty()) files = files.filter { it.startsWith(dir.trimEnd('/') + "/") }
+                    ok(JSONObject().put("files", JSONArray(files)))
+                }
+                "files.read" -> {
+                    val path = args.optString("path").trim()
+                    val body = MiniAppStorage.read(context, appId, path) ?: throw IllegalArgumentException("dosya yok: $path")
+                    if (body.length > MAX_READ) throw IllegalArgumentException("dosya çok büyük")
+                    ok(JSONObject().put("body", body))
+                }
+                "files.write" -> {
+                    val path = args.optString("path").trim()
+                    val body = args.optString("body")
+                    if (path.isEmpty()) throw IllegalArgumentException("path gerekli")
+                    if (body.length > MAX_WRITE) throw IllegalArgumentException("içerik çok büyük")
+                    MiniAppStorage.write(context, appId, path, body) ?: throw IllegalArgumentException("yol geçersiz: $path")
+                    ok(JSONObject().put("written", path))
+                }
+                "files.delete" -> ok(JSONObject().put("deleted", MiniAppStorage.delete(context, appId, args.optString("path").trim())))
+                "files.exists" -> ok(JSONObject().put("exists", fileExists(context, appId, args.optString("path").trim())))
+                "files.mkdir" -> {
+                    val rel = args.optString("path").trim()
+                    if (rel.isEmpty() || rel.contains("..") || rel.startsWith("/")) throw IllegalArgumentException("yol geçersiz")
+                    File(MiniAppStorage.ensure(context, appId), rel).mkdirs()
+                    ok(JSONObject().put("created", rel))
+                }
+                "files.info" -> {
+                    val rel = args.optString("path").trim()
+                    val f = safeFile(context, appId, rel) ?: throw IllegalArgumentException("yol geçersiz")
+                    ok(JSONObject().put("exists", f.exists()).put("size", if (f.isFile) f.length() else 0L))
+                }
+
+                // ---- ağ ----
+                "net.fetch" -> return MiniAppNet.fetch(context, appId, args)
+                "net.abort" -> {
+                    val id = args.optString("id").trim()
+                    if (id.isEmpty()) throw IllegalArgumentException("id gerekli")
+                    ok(JSONObject().put("aborted", MiniAppNet.abort(context, appId, id)))
+                }
+
+                // ---- cihaz ----
+                "device.call" -> deviceCall(context, appId, args)
+
+                // ---- arayüz ----
+                "ui.setLayout" -> {
+                    val raw = args.opt("layout")?.let { if (it is JSONObject) it.toString() else it.toString() } ?: "{}"
+                    val (o, err) = MiniAppLayout.parse(raw)
+                    if (o == null) throw IllegalArgumentException(err ?: "geçersiz layout")
+                    MiniAppLayoutStore.set(appId, o)
+                    ok(JSONObject().put("applied", true))
+                }
+                "ui.getLayout" -> ok(JSONObject().put("layout", MiniAppLayoutStore.get(appId) ?: JSONObject()))
+                "ui.patch" -> {
+                    val id = "mp-" + appId.take(12) + "-" + (System.currentTimeMillis() % 100000)
+                    val patch = com.openminis.app.uipatch.UiPatch(
+                        id = id,
+                        screen = args.optString("screen", "chat"),
+                        kind = args.optString("kind", "chip"),
+                        label = args.optString("label", appId),
+                        icon = args.optString("icon", "spark"),
+                        action = args.optString("action", "prompt"),
+                        value = args.optString("value", ""),
+                        body = args.optString("body", ""),
+                        color = args.optString("color", "default"),
+                    )
+                    if (!patch.isValid()) throw IllegalArgumentException("patch geçersiz")
+                    com.openminis.app.uipatch.UiPatchStore.ensureLoaded(context)
+                    com.openminis.app.uipatch.UiPatchStore.add(context, patch)
+                    ok(JSONObject().put("id", id))
+                }
+                "ui.unpatch" -> {
+                    com.openminis.app.uipatch.UiPatchStore.ensureLoaded(context)
+                    com.openminis.app.uipatch.UiPatchStore.remove(context, args.optString("id"))
+                    ok(JSONObject().put("removed", true))
+                }
+                "ui.toast" -> {
+                    val text = args.optString("text")
+                    MiniAppUi.toast(context, text)
+                    ok(JSONObject().put("shown", true))
+                }
+
+                // ---- olaylar / bus ----
+                "events.on" -> {
+                    val t = args.optString("topic")
+                    if (t.isBlank()) throw IllegalArgumentException("topic gerekli")
+                    MiniAppEventBus.subscribe(appId, t)
+                    ok(JSONObject().put("subscribed", t))
+                }
+                "events.off" -> {
+                    val t = args.optString("topic").ifBlank { null }
+                    MiniAppEventBus.unsubscribe(appId, t)
+                    ok(JSONObject().put("unsubscribed", t ?: "*"))
+                }
+                "events.poll" -> {
+                    val a = JSONArray()
+                    MiniAppEventBus.poll(appId).forEach { a.put(it) }
+                    ok(JSONObject().put("events", a))
+                }
+                "bus.publish" -> {
+                    val topic = args.optString("topic").ifBlank { "message" }
+                    val to = args.optString("to").ifBlank { null }
+                    val payload = args.opt("payload")?.toString() ?: ""
+                    MiniAppEventBus.publish(context, appId, topic, payload, to)
+                    ok(JSONObject().put("sent", true).put("topic", topic))
+                }
+
+                // ---- bildirim / widget ----
+                "notify.send" -> {
+                    val nid = args.optInt("id", 1)
+                    MiniAppUi.notify(context, appId, nid, args.optString("title", appId), args.optString("body", ""))
+                    ok(JSONObject().put("sent", true))
+                }
+                "widget.set" -> {
+                    MiniAppWidgetStore.set(context, appId, args.optString("title", appId), args.optString("text", ""))
+                    ok(JSONObject().put("updated", true))
+                }
+
+                // ---- yönetim ----
+                "i18n.t" -> {
+                    val key = args.optString("key")
+                    ok(JSONObject().put("text", MiniAppI18n.translate(context, appId, key, args.optString("fallback").ifBlank { null }))
+                        .put("lang", MiniAppI18n.deviceLang()))
+                }
+                "background.start" -> {
+                    val mins = args.optInt("minutes", 15).coerceIn(15, 1440)
+                    MiniAppBackgroundScheduler.start(context, appId, mins)
+                    ok(JSONObject().put("started", mins))
+                }
+                "background.stop" -> { MiniAppBackgroundScheduler.stop(context, appId); ok(JSONObject().put("stopped", true)) }
+                "log" -> {
+                    val lvl = args.optString("level", "info")
+                    val msg = args.optString("message").take(500)
+                    MiniAppAudit.record(context, appId, "log.$lvl", msg)
+                    ok(JSONObject().put("logged", true))
+                }
+                "state.save" -> {
+                    val state = args.opt("state")?.toString() ?: "{}"
+                    MiniAppStorage.write(context, appId, STATE_FILE, state)
+                    ok(JSONObject().put("saved", true))
+                }
+                "state.load" -> {
+                    val raw = MiniAppStorage.read(context, appId, STATE_FILE)
+                    ok(JSONObject().put("state", if (raw == null) JSONObject.NULL else JSONObject(raw)))
+                }
+                "crash.report" -> {
+                    MiniAppAudit.onCrash(context, appId, args.optString("message", "bilinmeyen"))
+                    ok(JSONObject().put("reported", true))
+                }
+                else -> error("bilinmeyen yöntem: $method")
+            }
+        } catch (e: Exception) {
+            error(e.message ?: "hata")
+        }
+    }
+
+    // ---- yardımcılar ----
+
+    private const val KV_FILE = "data/.minis-kv.json"
+    private const val STATE_FILE = "data/.minis-state.json"
+
+    private fun readKv(context: Context, appId: String): JSONObject =
+        runCatching { JSONObject(MiniAppStorage.read(context, appId, KV_FILE) ?: "{}") }.getOrDefault(JSONObject())
+
+    private fun writeKv(context: Context, appId: String, kv: JSONObject) {
+        MiniAppStorage.write(context, appId, KV_FILE, kv.toString())
+    }
+
+    private fun safeFile(context: Context, appId: String, rel: String): File? {
+        if (rel.isEmpty() || rel.startsWith("/") || rel.contains("..")) return null
+        val root = MiniAppStorage.ensure(context, appId).canonicalFile
+        val f = File(root, rel)
+        return if (f.canonicalPath.startsWith(root.path + File.separator)) f else null
+    }
+
+    private fun fileExists(context: Context, appId: String, rel: String): Boolean =
+        safeFile(context, appId, rel)?.exists() == true
+
+    private fun deviceCall(context: Context, appId: String, args: JSONObject): String {
+        val op = args.optString("op").trim()
+        val data: JSONObject = when (op) {
+            "info" -> JSONObject()
+                .put("model", Build.MODEL).put("manufacturer", Build.MANUFACTURER)
+                .put("android", Build.VERSION.RELEASE).put("sdk", Build.VERSION.SDK_INT)
+            "battery" -> {
+                val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+                val level = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                val intent = context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                JSONObject().put("level", level).put("charging",
+                    status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL)
+            }
+            "network" -> {
+                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                @Suppress("DEPRECATION")
+                val ni = cm?.activeNetworkInfo
+                JSONObject().put("connected", ni?.isConnected ?: false)
+                    .put("type", ni?.typeName ?: "none")
+            }
+            "clipboard.get" -> {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                JSONObject().put("text", cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() ?: "")
+            }
+            "clipboard.set" -> {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("miniapp", args.optString("text", "")))
+                JSONObject().put("set", true)
+            }
+            "notification" -> {
+                MiniAppUi.notify(context, appId, args.optInt("id", 7),
+                    args.optString("title", appId), args.optString("body", ""))
+                JSONObject().put("sent", true)
+            }
+            "vibrate" -> {
+                val v = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                val ms = args.optLong("ms", 100).coerceIn(10, 1000)
+                if (Build.VERSION.SDK_INT >= 26) v?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+                else @Suppress("DEPRECATION") v?.vibrate(ms)
+                JSONObject().put("vibrated", ms)
+            }
+            "alarm" -> {
+                val ms = args.optLong("delayMs", 0).coerceIn(1000, 24 * 3600 * 1000L)
+                MiniAppAlarmScheduler.schedule(context, appId, args.optString("label", appId), ms)
+                JSONObject().put("scheduled", ms)
+            }
+            "location" -> {
+                val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+                @Suppress("MissingPermission")
+                val last = runCatching { lm?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER) }.getOrNull()
+                    ?: runCatching { lm?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER) }.getOrNull()
+                if (last == null) throw IllegalStateException("konum yok (izin veya GPS kapalı)")
+                JSONObject().put("lat", last.latitude).put("lon", last.longitude)
+                    .put("accuracy", last.accuracy).put("ts", last.time)
+            }
+            "wifi", "bluetooth", "nfc", "sound", "speak", "camera", "camera.torch", "contacts", "calendar",
+            "record.start", "record.stop", "audio.play", "audio.stop", "photos" ->
+                MiniAppDeviceOps.call(context, appId, op, args)
+            else -> throw IllegalArgumentException("bilinmeyen cihaz işlemi: $op")
+        }
+        return ok(data)
+    }
+
+    private fun ok(data: JSONObject): String = JSONObject().put("ok", true).put("data", data).toString()
+    private fun error(msg: String): String = JSONObject().put("ok", false).put("error", msg).toString()
+}
+
+/** Toast/bildirim sarmalayıcı — Android nesnelerini köprüden ayırır. */
+internal object MiniAppUi {
+    fun toast(context: Context, text: String) {
+        android.os.Handler(context.mainLooper).post {
+            android.widget.Toast.makeText(context.applicationContext, text.take(200), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun notify(context: Context, appId: String, id: Int, title: String, body: String) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val channel = "miniapp_$appId"
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(NotificationChannel(channel, "MiniApp: $appId", NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val builder = if (Build.VERSION.SDK_INT >= 26)
+            android.app.Notification.Builder(context.applicationContext, channel)
+        else @Suppress("DEPRECATION") android.app.Notification.Builder(context.applicationContext)
+        val n = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title.take(80)).setContentText(body.take(200)).build()
+        runCatching { nm.notify(appId.hashCode() + id, n) }
+    }
+}
