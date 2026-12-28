@@ -17,34 +17,67 @@ object MiniAppRuntimeHost {
 
     private val hosts = ConcurrentHashMap<String, MiniAppRhinoHost>()
 
+    /** Uygulama başına son açılış hatası (ekran bunu kullanıcıya gösterir). */
+    private val openErrors = ConcurrentHashMap<String, String>()
+
+    fun lastOpenError(appId: String): String? = openErrors[appId]
+
+    /** Çökme döngüsü: 60 sn içinde [CRASH_LOOP_THRESHOLD] çökme → otomatik yeniden başlatma durur. */
+    const val CRASH_LOOP_THRESHOLD = 3
+
     @Synchronized
     fun open(context: Context, appId: String): MiniAppRhinoHost? {
         val rec = MiniAppPlatformStore.get(context, appId) ?: return null
         if (!rec.enabled || rec.suspended) return null
         hosts[appId]?.let { return it }
-        MiniAppAudit.onLaunch(context, appId)
-        val t0 = System.currentTimeMillis()
-        val host = MiniAppRhinoHost(context, appId, call = { method, args ->
-            MiniAppBridgeV2.dispatch(context, appId, method, args)
-        })
-        if (!host.loadEntry()) {
-            MiniAppAudit.onCrash(context, appId, host.lastError ?: "main.js yüklenemedi")
-            host.close()
-            return null
-        }
-        // migration'lar
-        val pending = MiniAppPlatformStore.pendingMigrations(context, appId)
-        if (pending.isNotEmpty()) {
-            for ((ver, code) in pending) {
-                host.eval("(function(){\n$code\n})()", "migration-$ver.js")
+        var lastErr: String? = null
+        // İlk deneme + çökme sonrası bir otomatik yeniden başlatma.
+        for (attempt in 0 until 2) {
+            val t0 = System.currentTimeMillis()
+            val host = MiniAppRhinoHost(context, appId, call = { method, args ->
+                MiniAppBridgeV2.dispatch(context, appId, method, args)
+            })
+            if (host.loadEntry()) {
+                // migration'lar
+                val pending = MiniAppPlatformStore.pendingMigrations(context, appId)
+                if (pending.isNotEmpty()) {
+                    for ((ver, code) in pending) {
+                        host.eval("(function(){\n$code\n})()", "migration-$ver.js")
+                    }
+                    MiniAppPlatformStore.markMigrated(context, appId, pending.last().first)
+                }
+                host.hook("onStart")
+                host.hook("onResume")
+                if (host.lastError == null) {
+                    MiniAppAudit.onLaunch(context, appId)
+                    MiniAppAudit.onStarted(context, appId, System.currentTimeMillis() - t0)
+                    openErrors.remove(appId)
+                    hosts[appId] = host
+                    return host
+                }
+                lastErr = host.lastError
+                host.close()
+            } else {
+                lastErr = host.lastError ?: "main.js yüklenemedi"
+                host.close()
             }
-            MiniAppPlatformStore.markMigrated(context, appId, pending.last().first)
+            MiniAppAudit.onCrash(context, appId, lastErr ?: "bilinmeyen hata")
+            if (attempt == 0 && MiniAppAudit.recentCrashCount(context, appId) >= CRASH_LOOP_THRESHOLD) {
+                lastErr = "çökme döngüsü: ${CRASH_LOOP_THRESHOLD} çökme/dk — otomatik yeniden başlatma durduruldu. Hata: $lastErr"
+                break
+            }
         }
-        host.hook("onStart")
-        host.hook("onResume")
-        MiniAppAudit.onStarted(context, appId, System.currentTimeMillis() - t0)
-        hosts[appId] = host
-        return host
+        openErrors[appId] = lastErr ?: "Uygulama başlatılamadı"
+        return null
+    }
+
+    /** Kullanıcı "Yeniden başlat" derse çökme sayacı penceresini kaydırıp baştan dener. */
+    @Synchronized
+    fun restart(context: Context, appId: String): MiniAppRhinoHost? {
+        close(context, appId)
+        openErrors.remove(appId)
+        MiniAppAudit.record(context, appId, "restart", "kullanıcı yeniden başlattı")
+        return open(context, appId)
     }
 
     fun host(appId: String): MiniAppRhinoHost? = hosts[appId]

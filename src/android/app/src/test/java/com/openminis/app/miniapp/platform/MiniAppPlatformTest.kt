@@ -7,6 +7,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -269,6 +270,29 @@ function onBackground(){ var cur = parseInt(minis.storage.get('bg') || '0', 10);
         val stored = MiniAppWidgetStore.get(context, "test.app")
         assertEquals("3 not", stored?.getString("text"))
         assertEquals("test.app", context.getSharedPreferences("miniapp_widgets", Context.MODE_PRIVATE).getString("__latest", null))
+    }
+
+    @Test
+    fun `crash restarts once then stops at crash loop and reports error`() {
+        val m = MiniAppManifest.parse("""{"id":"crash.app","name":"Crash","ui":"layout","permissions":["storage","ui.layout"]}""")!!
+        MiniAppPlatformStore.install(context, m, mapOf("main.js" to "throw new Error('bozuk kod');"), "test", approvePermissions = true)
+        // 1. açılış: ilk deneme çöker, otomatik yeniden deneme de çöker → null + anlamlı hata
+        assertNull(MiniAppRuntimeHost.open(context, "crash.app"))
+        val err = MiniAppRuntimeHost.lastOpenError("crash.app")
+        assertNotNull(err)
+        assertTrue(err!!.contains("bozuk kod") || err.contains("yüklenemedi"))
+        // 3. çökmeden sonra döngü koruması devreye girer
+        assertNull(MiniAppRuntimeHost.open(context, "crash.app"))
+        assertNull(MiniAppRuntimeHost.restart(context, "crash.app"))
+        assertTrue(MiniAppRuntimeHost.lastOpenError("crash.app")!!.contains("çökme döngüsü") ||
+            MiniAppAudit.recentCrashCount(context, "crash.app") >= MiniAppRuntimeHost.CRASH_LOOP_THRESHOLD)
+
+        // düzeltilmiş kod: yeniden başlatma başarılı olur
+        MiniAppStorage.write(context, "crash.app", "main.js", "function onStart(){ minis.ui.setLayout({title:'OK', body:[]}); }")
+        val host = MiniAppRuntimeHost.restart(context, "crash.app")
+        assertNotNull(host)
+        assertNotNull(MiniAppLayoutStore.get("crash.app"))
+        MiniAppRuntimeHost.close(context, "crash.app")
     }
 
     @Test

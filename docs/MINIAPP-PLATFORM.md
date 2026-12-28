@@ -134,6 +134,11 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
   `MiniAppBackgroundRuntime`) `data/` klasörünü JSON paketle cihazlar arası
   taşır; kullanıcı onayıyla.
 - **Ajan aracı:** `export_data`, `import_data`, `run_background` eklendi.
+- **Çökme kurtarma:** `MiniAppRuntimeHost.open` bir kez otomatik yeniden dener;
+  60 sn içinde 3 çökmede döngü koruması devreye girer ve kullanıcıya anlamlı hata
+  (`MiniAppRuntimeHost.lastOpenError`) gösterilir; "Yeniden başlat" düğmesi
+  `MiniAppRuntimeHost.restart` çağırır. WebView render süreci ölürse ekran
+  yeniden yüklenir (hot reload ile aynı `reloadKey`).
 
 ## 12. Kalan eksikler
 
@@ -144,4 +149,4 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
   widget en son göndereni gösterir.
 - Arka plan görevleri periyodik (en az 15 dk); sürekli/olay tabanlı arka plan
   için WorkManager entegrasyonu gerekir.
-- Çökme sonrası otomatik yeniden başlatma yok (hata ekranı + metrik var).
+- Çökme sonrası tek otomatik yeniden başlatma, 3 çökme/dk döngü koruması, "Yeniden başlat" düğmesi ve WebView `onRenderProcessGone` kurtarması eklendi.

@@ -114,6 +114,13 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
                         wv.settings.allowFileAccess = false
                         wv.settings.allowContentAccess = false
                         wv.webViewClient = object : WebViewClient() {
+                            override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                                com.openminis.app.miniapp.platform.MiniAppAudit.onCrash(context, appId, "webview render süreci öldü")
+                                runCatching { view?.destroy() }
+                                reloadKey++
+                                return true
+                            }
+
                             override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                                 return !MiniAppHtml.allowNavigation(request?.url?.toString())
                             }
@@ -135,6 +142,13 @@ fun MiniAppWebRuntimeScreen(appId: String, onBack: () -> Unit) {
                         val res = MiniAppHtml.resolve(context, stub, preferStorage = true)
                         if (res != null) {
                             wv.webViewClient = object : WebViewClient() {
+                                override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                                    com.openminis.app.miniapp.platform.MiniAppAudit.onCrash(context, appId, "webview render süreci öldü")
+                                    runCatching { view?.destroy() }
+                                    reloadKey++
+                                    return true
+                                }
+
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                                     return !MiniAppHtml.allowNavigation(request?.url?.toString())
                                 }

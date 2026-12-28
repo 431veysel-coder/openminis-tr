@@ -278,7 +278,10 @@ fun MiniAppLayoutScreen(appId: String, onBack: () -> Unit) {
     var reloadTick by remember { mutableStateOf(0) }
     LaunchedEffect(appId, reloadTick) {
         val host = MiniAppRuntimeHost.open(context, appId)
-        error = if (host == null) "Uygulama açılamadı (devre dışı olabilir ya da main.js hatalı)" else host.lastError
+        error = if (host == null) {
+            MiniAppRuntimeHost.lastOpenError(appId)
+                ?: "Uygulama açılamadı (devre dışı olabilir ya da main.js hatalı)"
+        } else host.lastError
         ready = true
     }
     // [T-miniapp-platform] hot reload: main.js / manifest.json değişince uygulamayı yeniden yükle.
@@ -315,7 +318,18 @@ fun MiniAppLayoutScreen(appId: String, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(pad)) {
             val layout = layouts[appId] ?: MiniAppLayoutStore.get(appId)
             when {
-                error != null -> Text("Hata: $error", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
+                error != null -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Hata: $error", color = MaterialTheme.colorScheme.error)
+                    Button(onClick = {
+                        error = null
+                        val host = MiniAppRuntimeHost.restart(context, appId)
+                        if (host == null) {
+                            error = MiniAppRuntimeHost.lastOpenError(appId) ?: "Uygulama yeniden başlatılamadı"
+                        } else {
+                            error = host.lastError
+                        }
+                    }) { Text("Yeniden başlat") }
+                }
                 layout == null -> Text(if (ready) "Arayüz hazırlanıyor…" else "Yükleniyor…", Modifier.padding(16.dp))
                 else -> MiniAppLayoutRenderer(layout, Modifier.fillMaxSize(), appId = appId) { id, value ->
                     MiniAppRuntimeHost.dispatchAction(context, appId, id, value)

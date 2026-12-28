@@ -157,4 +157,10 @@ object MiniAppAudit {
     }
 
     fun allMetrics(context: Context): Map<String, Metrics> = readMetrics(context)
+
+    /** Son [windowMs] içindeki çökme kayıtlarının sayısı (çökme döngüsü koruması). */
+    fun recentCrashCount(context: Context, appId: String, windowMs: Long = 60_000L): Int {
+        val since = System.currentTimeMillis() - windowMs
+        return recent(context, appId, MAX_LINES).count { it.kind == "crash" && it.tsMs >= since }
+    }
 }
