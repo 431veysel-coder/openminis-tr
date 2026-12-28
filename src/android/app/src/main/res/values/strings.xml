@@ -3614,4 +3614,20 @@
     <string name="miniapp_live_redesign">Redesign only</string>
     <string name="miniapp_live_working">Working — role: %1$s</string>
     <string name="miniapp_live_history">Recent instructions</string>
+    <string name="git_panel_untracked_section">Untracked</string>
+    <string name="git_panel_stash_create">Stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Copy summary</string>
+    <string name="git_panel_copy_summary_done">Repo summary copied as JSON</string>
+    <string name="git_panel_err_auth">Authentication failed — check your credentials for the remote.</string>
+    <string name="git_panel_err_network">Network unavailable — check your connection and try again.</string>
+    <string name="git_panel_err_non_fast_forward">Remote has new commits — pull first, then push again.</string>
+    <string name="git_panel_err_no_upstream">This branch has no upstream — push once to set one.</string>
+    <string name="git_panel_err_conflict">Local changes conflict with this operation — commit or stash them first.</string>
+    <string name="git_panel_err_nothing_to_commit">Nothing to commit — stage some changes first.</string>
+    <string name="git_panel_err_empty_message">Commit message is empty.</string>
+    <string name="git_panel_err_disk_full">Storage is full — free some space and try again.</string>
+    <string name="git_panel_err_permission">Permission denied — the file or repository is read-only.</string>
+    <string name="git_panel_err_not_repo">This folder is not a Git repository.</string>
+    <string name="git_panel_err_locked">Another Git operation is in progress — try again in a moment.</string>
 </resources>

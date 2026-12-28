@@ -30,6 +30,7 @@ import com.openminis.app.R
 internal fun GitPanelCommitBar(state: GitPanelState, viewModel: GitPanelViewModel) {
     val stagedCount = state.status?.entries?.count { it.staged } ?: 0
     val hasUnstaged = state.status?.entries?.any { !it.staged } == true
+    val hasAnyChange = state.status?.entries?.isNotEmpty() == true
     Column(Modifier.fillMaxWidth().padding(12.dp)) {
         OutlinedTextField(
             value = state.draftMessage,
@@ -47,6 +48,12 @@ internal fun GitPanelCommitBar(state: GitPanelState, viewModel: GitPanelViewMode
                 enabled = !state.busy && hasUnstaged,
             ) {
                 Text(stringResource(R.string.git_panel_stage_all))
+            }
+            TextButton(
+                onClick = viewModel::createStash,
+                enabled = !state.busy && hasAnyChange,
+            ) {
+                Text(stringResource(R.string.git_panel_stash_create))
             }
             Spacer(Modifier.weight(1f))
             TextButton(

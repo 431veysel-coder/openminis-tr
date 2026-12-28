@@ -607,4 +607,37 @@ class GitHostRepoTest {
         assertTrue(GitHostRepo.stashes(dir).isEmpty())
         git.close()
     }
+
+    @Test
+    fun `stashCreate stashes the working tree and reports a clean tree honestly`() {
+        val (dir, git) = initRepo()
+        assertEquals("no local changes to save", GitHostRepo.stashCreate(dir))
+        File(dir, "a.txt").writeText("line1\nchanged\n")
+        assertNull(GitHostRepo.stashCreate(dir))
+        assertEquals(1, GitHostRepo.stashes(dir).size)
+        assertEquals("line1\nline2\n", File(dir, "a.txt").readText())
+        git.close()
+    }
+
+    @Test
+    fun `stashCreate with untracked also captures a brand new file`() {
+        val (dir, git) = initRepo()
+        File(dir, "fresh.txt").writeText("brand new\n")
+        assertNull(GitHostRepo.stashCreate(dir, includeUntracked = true))
+        assertTrue(GitHostRepo.stashes(dir).isNotEmpty())
+        assertFalse(File(dir, "fresh.txt").exists())
+        git.close()
+    }
+
+    @Test
+    fun `stashPop applies and removes the entry in one step`() {
+        val (dir, git) = initRepo()
+        File(dir, "a.txt").writeText("line1\npopped\n")
+        assertNull(GitHostRepo.stashCreate(dir))
+        assertEquals("line1\nline2\n", File(dir, "a.txt").readText())
+        assertNull(GitHostRepo.stashPop(dir, 0))
+        assertEquals("line1\npopped\n", File(dir, "a.txt").readText())
+        assertTrue(GitHostRepo.stashes(dir).isEmpty())
+        git.close()
+    }
 }

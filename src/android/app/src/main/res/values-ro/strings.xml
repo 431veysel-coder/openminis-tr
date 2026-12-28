@@ -3587,4 +3587,20 @@
     <string name="chat_quick_more_title">Mai multe secțiuni</string>
     <string name="turn_interrupted_title">Rulare întreruptă</string>
     <string name="turn_interrupted_body">O rulare anterioară a fost întreruptă la mijloc — atinge pentru a deschide chatul și a continua.</string>
+    <string name="git_panel_untracked_section">Netrasate</string>
+    <string name="git_panel_stash_create">Pune în stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Copiază rezumatul</string>
+    <string name="git_panel_copy_summary_done">Rezumatul repo-ului a fost copiat ca JSON</string>
+    <string name="git_panel_err_auth">Autentificarea a eșuat — verificați datele de autentificare pentru remote.</string>
+    <string name="git_panel_err_network">Rețeaua nu este disponibilă — verificați conexiunea și reîncercați.</string>
+    <string name="git_panel_err_non_fast_forward">Remote-ul are commit-uri noi — faceți pull, apoi push din nou.</string>
+    <string name="git_panel_err_no_upstream">Această ramură nu are upstream — faceți un push pentru a-l seta.</string>
+    <string name="git_panel_err_conflict">Modificările locale sunt în conflict — faceți commit sau stash mai întâi.</string>
+    <string name="git_panel_err_nothing_to_commit">Nimic de confirmat — adăugați mai întâi modificări în index.</string>
+    <string name="git_panel_err_empty_message">Mesajul de commit este gol.</string>
+    <string name="git_panel_err_disk_full">Stocarea este plină — eliberați spațiu și reîncercați.</string>
+    <string name="git_panel_err_permission">Permisiune refuzată — fișierul sau repo-ul este doar pentru citire.</string>
+    <string name="git_panel_err_not_repo">Acest folder nu este un repo Git.</string>
+    <string name="git_panel_err_locked">O altă operație Git este în curs — reîncercați în curând.</string>
 </resources>

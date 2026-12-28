@@ -3615,4 +3615,20 @@
     <string name="live_v2_toggle_detail_off">Kapalı</string>
     <string name="live_v2_toggle_detail_running">Çalışıyor · %1$s · %2$d kare</string>
     <string name="live_v2_note">Gemini Live oturumu: ekran kareleri yalnızca ekran değişince gönderilir, ses 16 kHz gider, yanıt 24 kHz gelir. Bitirmek için sohbette \"canlı müdahaleyi kapat\" deyin.</string>
+    <string name="git_panel_untracked_section">İzlenmeyen</string>
+    <string name="git_panel_stash_create">Stash\'e al</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Özeti kopyala</string>
+    <string name="git_panel_copy_summary_done">Repo özeti JSON olarak kopyalandı</string>
+    <string name="git_panel_err_auth">Kimlik doğrulama başarısız — uzak depo kimlik bilgilerini kontrol edin.</string>
+    <string name="git_panel_err_network">Ağ yok — bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="git_panel_err_non_fast_forward">Uzakta yeni commit\'ler var — önce pull, sonra tekrar push edin.</string>
+    <string name="git_panel_err_no_upstream">Bu dalın upstream\'i yok — bir kez push ederek ayarlayın.</string>
+    <string name="git_panel_err_conflict">Yerel değişiklikler bu işlemle çakışıyor — önce commit\'leyin ya da stash\'leyin.</string>
+    <string name="git_panel_err_nothing_to_commit">Commit\'lenecek değişiklik yok — önce bir şeyleri stage\'leyin.</string>
+    <string name="git_panel_err_empty_message">Commit mesajı boş.</string>
+    <string name="git_panel_err_disk_full">Depolama dolu — biraz yer açıp tekrar deneyin.</string>
+    <string name="git_panel_err_permission">İzin reddedildi — dosya veya depo salt okunur.</string>
+    <string name="git_panel_err_not_repo">Bu klasör bir Git deposu değil.</string>
+    <string name="git_panel_err_locked">Başka bir Git işlemi sürüyor — birazdan tekrar deneyin.</string>
 </resources>

@@ -116,6 +116,43 @@ internal fun GitPanelViewModel.applyStash(stash: GitStashEntry) {
     }
 }
 
+/**
+ * Save everything the working tree has (tracked + untracked) onto the stash
+ * list. Host JGit first, sandbox fallback. A clean tree reports
+ * "no local changes to save" through the notice bar instead of doing nothing.
+ */
+internal fun GitPanelViewModel.createStash() {
+    mutate {
+        val dir = hostDir
+        if (dir != null) {
+            val err = withContext(Dispatchers.IO) {
+                try { GitHostRepo.stashCreate(dir, includeUntracked = true) } catch (e: Exception) { e.message ?: "stash create failed" }
+            }
+            if (err == null) return@mutate null
+            if (!err.contains("not a git repository")) return@mutate err
+        }
+        GitCli.stashPush(sessionId, guestRoot)
+    }
+}
+
+/**
+ * Pop a stash entry: apply, and drop it only when the apply succeeded — a
+ * conflicting pop (host or sandbox) leaves the entry on the list.
+ */
+internal fun GitPanelViewModel.popStash(stash: GitStashEntry) {
+    mutate {
+        val dir = hostDir
+        if (dir != null) {
+            val err = withContext(Dispatchers.IO) {
+                try { GitHostRepo.stashPop(dir, stash.index) } catch (e: Exception) { e.message ?: "stash pop failed" }
+            }
+            if (err == null) return@mutate null
+            if (!err.contains("not a git repository")) return@mutate err
+        }
+        GitCli.stashPop(sessionId, stash.index, guestRoot)
+    }
+}
+
 /** Drop a stash entry from the list (host JGit first, sandbox fallback). */
 internal fun GitPanelViewModel.dropStash(stash: GitStashEntry) {
     mutate {

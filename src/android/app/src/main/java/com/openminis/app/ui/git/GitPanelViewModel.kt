@@ -232,7 +232,7 @@ class GitPanelViewModel(
                         // sources failed is a READ FAILURE, not "no commits
                         // yet" (unborn HEAD ⇒ probe branch is blank ⇒ the
                         // sandbox never even tries, so this stays quiet).
-                        notice = status?.error ?: when {
+                        notice = GitErrorText.userMessage(status?.error, app) ?: when {
                             sandboxRefsTried && log.isEmpty() && branches.isEmpty() &&
                                 !info.branch.isNullOrBlank() ->
                                 app.getString(R.string.git_panel_history_read_failed)
@@ -348,7 +348,8 @@ class GitPanelViewModel(
                     logLoadingMore = false,
                     lastCommit = log.firstOrNull(),
                     diff = keepDiff,
-                    notice = status?.error ?: if (status == null) repo.error ?: "git status failed" else null,
+                    notice = GitErrorText.userMessage(status?.error ?: if (status == null) repo.error else null, app)
+                        ?: if (status == null) app.getString(R.string.git_panel_status_read_failed) else null,
                 )
             }
         }
@@ -528,7 +529,7 @@ class GitPanelViewModel(
                     logHasMore = log.size == HISTORY_PAGE_SIZE,
                     lastCommit = log.firstOrNull(),
                     branches = branches,
-                    notice = error,
+                    notice = GitErrorText.userMessage(error, app),
                 )
             }
             // Gate and `busy` clear together — one release point, no drift.

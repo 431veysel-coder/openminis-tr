@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -82,8 +83,10 @@ internal fun GitPanelChanges(state: GitPanelState, viewModel: GitPanelViewModel)
                 )
             }
         } else {
-            val stagedRows = entries.filter { it.staged }
-            val changeRows = entries.filter { !it.staged }
+            val groups = partitionChanges(entries)
+            val stagedRows = groups.staged
+            val changeRows = groups.changes
+            val untrackedRows = groups.untracked
             LazyColumn(Modifier.weight(1f)) {
                 if (entries.isNotEmpty()) {
                     item(key = "stats") {
@@ -122,6 +125,24 @@ internal fun GitPanelChanges(state: GitPanelState, viewModel: GitPanelViewModel)
                             HorizontalDivider(color = GitHairline)
                         }
                     }
+                    if (untrackedRows.isNotEmpty()) {
+                        item(key = "untracked-header") {
+                            SectionHeader(
+                                stringResource(R.string.git_panel_untracked_section),
+                                untrackedRows.size,
+                            )
+                        }
+                        items(untrackedRows, key = { "u:${it.path}:${it.code}" }) { entry ->
+                            FileEntryRow(
+                                entry = entry,
+                                stat = state.unstagedNumstat[entry.path],
+                                enabled = !state.busy,
+                                onToggleStage = { viewModel.toggleStage(entry) },
+                                onOpenDiff = { viewModel.openFileDiff(entry) },
+                            )
+                            HorizontalDivider(color = GitHairline)
+                        }
+                    }
                 }
                 if (state.stashes.isNotEmpty()) {
                     item(key = "stashes-header") {
@@ -132,6 +153,7 @@ internal fun GitPanelChanges(state: GitPanelState, viewModel: GitPanelViewModel)
                             stash = stash,
                             enabled = !state.busy,
                             onApply = { viewModel.applyStash(stash) },
+                            onPop = { viewModel.popStash(stash) },
                             onDrop = { viewModel.dropStash(stash) },
                         )
                         HorizontalDivider(color = GitHairline)
@@ -149,6 +171,7 @@ private fun StashRowView(
     stash: GitStashEntry,
     enabled: Boolean,
     onApply: () -> Unit,
+    onPop: () -> Unit,
     onDrop: () -> Unit,
 ) {
     var confirmDrop by remember { mutableStateOf(false) }
@@ -184,6 +207,14 @@ private fun StashRowView(
             Icon(
                 m3Icon(Icons.Filled.Restore),
                 contentDescription = stringResource(R.string.git_panel_stash_apply),
+                tint = GitHunkBlue,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        IconButton(onClick = onPop, enabled = enabled) {
+            Icon(
+                m3Icon(Icons.Filled.Upload),
+                contentDescription = stringResource(R.string.git_panel_stash_pop),
                 tint = GitHunkBlue,
                 modifier = Modifier.size(18.dp),
             )

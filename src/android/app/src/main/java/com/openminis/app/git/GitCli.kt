@@ -615,6 +615,29 @@ object GitCli {
         return if (r.exitCode == 0) null else r.output.take(500).ifBlank { "exit=${r.exitCode}" }
     }
 
+    /**
+     * Save the working tree onto the stash list (`-u` includes untracked).
+     * "No local changes to save" comes back as an error text, not a silent
+     * success, so the panel can say there was nothing to stash.
+     */
+    suspend fun stashPush(sessionId: String, root: String? = null): String? {
+        val r = runCatching { run(sessionId, GitCliCmd.stashPushCmd(root), timeoutMs = 30_000L) }
+            .getOrElse { return it.message ?: "shell unavailable" }
+        if (r.exitCode != 0) return r.output.take(500).ifBlank { "exit=${r.exitCode}" }
+        return if (r.output.contains("No local changes to save", ignoreCase = true)) {
+            "no local changes to save"
+        } else {
+            null
+        }
+    }
+
+    /** Pop `stash@{index}`: apply, then drop on success. */
+    suspend fun stashPop(sessionId: String, index: Int, root: String? = null): String? {
+        val r = runCatching { run(sessionId, GitCliCmd.stashPopCmd(index, root), timeoutMs = 30_000L) }
+            .getOrElse { return it.message ?: "shell unavailable" }
+        return if (r.exitCode == 0) null else r.output.take(500).ifBlank { "exit=${r.exitCode}" }
+    }
+
     /** @return error text, or null when the push succeeded. */
     suspend fun push(sessionId: String, root: String?): String? {
         val r = runCatching { run(sessionId, GitCliCmd.pushCmd(root), timeoutMs = 60_000L) }

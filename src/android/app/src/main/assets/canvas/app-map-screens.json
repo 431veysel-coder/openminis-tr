@@ -456,11 +456,11 @@
       "git_panel_title",
       "git_panel_back",
       "git_chat_title",
+      "git_panel_copy_summary_done",
+      "git_panel_copy_summary",
       "git_panel_refresh",
       "git_panel_changes",
-      "git_panel_history",
-      "git_tab_build",
-      "git_panel_not_repo"
+      "git_panel_history"
     ]
   },
   {

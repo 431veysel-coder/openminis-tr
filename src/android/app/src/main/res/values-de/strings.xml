@@ -3429,4 +3429,20 @@
     <string name="chat_quick_more_title">Weitere Bereiche</string>
     <string name="turn_interrupted_title">Lauf unterbrochen</string>
     <string name="turn_interrupted_body">Ein vorheriger Lauf wurde mittendrin abgebrochen — tippen, um den Chat zu öffnen und fortzusetzen.</string>
+    <string name="git_panel_untracked_section">Unversioniert</string>
+    <string name="git_panel_stash_create">Stashen</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Zusammenfassung kopieren</string>
+    <string name="git_panel_copy_summary_done">Repo-Zusammenfassung als JSON kopiert</string>
+    <string name="git_panel_err_auth">Authentifizierung fehlgeschlagen — Zugangsdaten für das Remote prüfen.</string>
+    <string name="git_panel_err_network">Kein Netzwerk — Verbindung prüfen und erneut versuchen.</string>
+    <string name="git_panel_err_non_fast_forward">Remote hat neue Commits — erst pullen, dann erneut pushen.</string>
+    <string name="git_panel_err_no_upstream">Dieser Branch hat kein Upstream — einmal pushen, um es festzulegen.</string>
+    <string name="git_panel_err_conflict">Lokale Änderungen stehen im Konflikt — zuerst committen oder stashen.</string>
+    <string name="git_panel_err_nothing_to_commit">Nichts zu committen — zuerst Änderungen stagen.</string>
+    <string name="git_panel_err_empty_message">Commit-Nachricht ist leer.</string>
+    <string name="git_panel_err_disk_full">Speicher ist voll — etwas Platz schaffen und erneut versuchen.</string>
+    <string name="git_panel_err_permission">Zugriff verweigert — Datei oder Repository ist schreibgeschützt.</string>
+    <string name="git_panel_err_not_repo">Dieser Ordner ist kein Git-Repository.</string>
+    <string name="git_panel_err_locked">Eine andere Git-Operation läuft — gleich erneut versuchen.</string>
 </resources>

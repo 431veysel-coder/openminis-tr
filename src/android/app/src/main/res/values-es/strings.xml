@@ -3429,4 +3429,20 @@
     <string name="chat_quick_more_title">Más secciones</string>
     <string name="turn_interrupted_title">Turno interrumpido</string>
     <string name="turn_interrupted_body">Una ejecución anterior se cortó a medias: toca para abrir el chat y continuar.</string>
+    <string name="git_panel_untracked_section">Sin seguimiento</string>
+    <string name="git_panel_stash_create">Guardar en stash</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Copiar resumen</string>
+    <string name="git_panel_copy_summary_done">Resumen del repo copiado como JSON</string>
+    <string name="git_panel_err_auth">Autenticación fallida: revisa las credenciales del remoto.</string>
+    <string name="git_panel_err_network">Sin red: comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="git_panel_err_non_fast_forward">El remoto tiene commits nuevos: haz pull y luego push.</string>
+    <string name="git_panel_err_no_upstream">Esta rama no tiene upstream: haz push una vez para configurarlo.</string>
+    <string name="git_panel_err_conflict">Los cambios locales entran en conflicto: haz commit o stash primero.</string>
+    <string name="git_panel_err_nothing_to_commit">Nada que confirmar: prepara algunos cambios primero.</string>
+    <string name="git_panel_err_empty_message">El mensaje de commit está vacío.</string>
+    <string name="git_panel_err_disk_full">El almacenamiento está lleno: libera espacio e inténtalo de nuevo.</string>
+    <string name="git_panel_err_permission">Permiso denegado: el archivo o el repositorio es de solo lectura.</string>
+    <string name="git_panel_err_not_repo">Esta carpeta no es un repositorio Git.</string>
+    <string name="git_panel_err_locked">Hay otra operación de Git en curso: inténtalo de nuevo en un momento.</string>
 </resources>

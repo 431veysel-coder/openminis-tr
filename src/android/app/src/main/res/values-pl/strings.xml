@@ -3590,4 +3590,20 @@
     <string name="chat_quick_more_title">Więcej sekcji</string>
     <string name="turn_interrupted_title">Przebieg przerwany</string>
     <string name="turn_interrupted_body">Poprzednie wykonanie zostało przerwane w połowie — dotknij, aby otworzyć czat i kontynuować.</string>
+    <string name="git_panel_untracked_section">Nieśledzone</string>
+    <string name="git_panel_stash_create">Odłóż na stos</string>
+    <string name="git_panel_stash_pop">Pop</string>
+    <string name="git_panel_copy_summary">Kopiuj podsumowanie</string>
+    <string name="git_panel_copy_summary_done">Podsumowanie repozytorium skopiowane jako JSON</string>
+    <string name="git_panel_err_auth">Uwierzytelnianie nie powiodło się — sprawdź dane logowania do zdalnego repozytorium.</string>
+    <string name="git_panel_err_network">Brak sieci — sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="git_panel_err_non_fast_forward">Zdalne repozytorium ma nowe commity — najpierw pull, potem push.</string>
+    <string name="git_panel_err_no_upstream">Ta gałąź nie ma upstream — wykonaj push, aby go ustawić.</string>
+    <string name="git_panel_err_conflict">Lokalne zmiany kolidują — najpierw wykonaj commit lub stash.</string>
+    <string name="git_panel_err_nothing_to_commit">Brak zmian do zatwierdzenia — najpierw dodaj zmiany do indeksu.</string>
+    <string name="git_panel_err_empty_message">Wiadomość commita jest pusta.</string>
+    <string name="git_panel_err_disk_full">Pamięć jest pełna — zwolnij miejsce i spróbuj ponownie.</string>
+    <string name="git_panel_err_permission">Odmowa dostępu — plik lub repozytorium jest tylko do odczytu.</string>
+    <string name="git_panel_err_not_repo">Ten folder nie jest repozytorium Git.</string>
+    <string name="git_panel_err_locked">Trwa inna operacja Git — spróbuj ponownie za chwilę.</string>
 </resources>

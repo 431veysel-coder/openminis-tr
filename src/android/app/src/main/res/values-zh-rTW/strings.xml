@@ -3580,4 +3580,20 @@
     <string name="chat_quick_more_title">更多區塊</string>
     <string name="turn_interrupted_title">執行被中斷</string>
     <string name="turn_interrupted_body">上一次執行中途被中斷——點按開啟對話並繼續。</string>
+    <string name="git_panel_untracked_section">未追蹤</string>
+    <string name="git_panel_stash_create">暫存 (stash)</string>
+    <string name="git_panel_stash_pop">彈出</string>
+    <string name="git_panel_copy_summary">複製摘要</string>
+    <string name="git_panel_copy_summary_done">已以 JSON 複製儲存庫摘要</string>
+    <string name="git_panel_err_auth">驗證失敗 — 請檢查遠端儲存庫的憑證。</string>
+    <string name="git_panel_err_network">網路無法使用 — 請檢查連線後再試。</string>
+    <string name="git_panel_err_non_fast_forward">遠端有新的提交 — 請先 pull 再 push。</string>
+    <string name="git_panel_err_no_upstream">此分支沒有上游 — 先 push 一次以設定。</string>
+    <string name="git_panel_err_conflict">本機變更與此操作衝突 — 請先提交或暫存。</string>
+    <string name="git_panel_err_nothing_to_commit">沒有可提交的內容 — 請先暫存一些變更。</string>
+    <string name="git_panel_err_empty_message">提交訊息為空。</string>
+    <string name="git_panel_err_disk_full">儲存空間已滿 — 請清理空間後重試。</string>
+    <string name="git_panel_err_permission">權限被拒絕 — 檔案或儲存庫為唯讀。</string>
+    <string name="git_panel_err_not_repo">此資料夾不是 Git 儲存庫。</string>
+    <string name="git_panel_err_locked">另一個 Git 操作正在進行 — 請稍後再試。</string>
 </resources>
