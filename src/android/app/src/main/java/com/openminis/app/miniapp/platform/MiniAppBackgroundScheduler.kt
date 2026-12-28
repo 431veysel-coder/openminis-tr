@@ -112,12 +112,8 @@ object MiniAppBackgroundRuntime {
         val out = JSONObject().put("id", appId).put("exportedAt", System.currentTimeMillis())
         val files = JSONObject()
         val dataDir = MiniAppStorage.dataDir(context, appId)
-<<<<<<< HEAD
         val cap = MiniAppQuota.of(context, appId).fileBytes
         dataDir.walkTopDown().filter { it.isFile && it.length() <= cap }.forEach { f ->
-=======
-        dataDir.walkTopDown().filter { it.isFile && it.length() <= 512 * 1024 }.forEach { f ->
->>>>>>> origin/main
             val rel = "data/" + f.relativeTo(dataDir).path.replace('\\', '/')
             files.put(rel, f.readText())
         }

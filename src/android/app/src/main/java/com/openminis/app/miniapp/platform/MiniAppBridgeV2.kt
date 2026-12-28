@@ -70,16 +70,8 @@ object MiniAppWidgetStore {
  */
 object MiniAppBridgeV2 {
 
-<<<<<<< HEAD
     /** Parça okuma/yazma tavanı (tek çağrı) — dosya kotası ayrıca denetlenir. */
     private const val MAX_CHUNK = 512 * 1024
-=======
-    private const val MAX_KV_KEYS = 500
-    private const val MAX_KV_VALUE = 64 * 1024
-    private const val MAX_KV_TOTAL = 256 * 1024
-    private const val MAX_READ = 512 * 1024
-    private const val MAX_WRITE = 512 * 1024
->>>>>>> origin/main
 
 
     fun dispatch(context: Context, appId: String, method: String, argsJson: String): String {
@@ -103,12 +95,8 @@ object MiniAppBridgeV2 {
                     ok(JSONObject()
                         .put("id", appId).put("name", m?.name ?: appId)
                         .put("version", m?.version ?: "0.0.0").put("ui", m?.ui ?: MiniAppManifest.UI_LAYOUT)
-<<<<<<< HEAD
                         .put("permissions", JSONArray(m?.permissions ?: emptyList<String>()))
                         .put("quota", (m?.quota ?: MiniAppQuota()).toJson()))
-=======
-                        .put("permissions", JSONArray(m?.permissions ?: emptyList<String>())))
->>>>>>> origin/main
                 }
                 "permissions.granted" ->
                     ok(JSONObject().put("granted", JSONArray(MiniAppPermissionStore.granted(context, appId).toList())))
@@ -168,20 +156,12 @@ object MiniAppBridgeV2 {
                     if (k.isBlank() || k.length > 120) throw IllegalArgumentException("key gerekli (<=120)")
                     val v = args.opt("value")
                     val raw = if (v is String) v else JSONObject.wrap(v)?.toString() ?: "null"
-<<<<<<< HEAD
                     val q = MiniAppQuota.of(context, appId)
                     if (raw.length > q.storageKB * 1024) throw IllegalArgumentException("değer çok büyük (kota: ${q.storageKB}KB — manifest quota.storageKB)")
                     val kv = readKv(context, appId)
                     if (!kv.has(k) && kv.length() >= q.keys) throw IllegalArgumentException("anahtar sınırı aşıldı (${q.keys} — manifest quota.keys)")
                     kv.put(k, raw)
                     if (kv.toString().length > q.storageKB * 1024) throw IllegalArgumentException("depolama kotası aşıldı (${q.storageKB}KB)")
-=======
-                    if (raw.length > MAX_KV_VALUE) throw IllegalArgumentException("değer çok büyük (<=64KB)")
-                    val kv = readKv(context, appId)
-                    if (!kv.has(k) && kv.length() >= MAX_KV_KEYS) throw IllegalArgumentException("anahtar sınırı aşıldı ($MAX_KV_KEYS)")
-                    kv.put(k, raw)
-                    if (kv.toString().length > MAX_KV_TOTAL) throw IllegalArgumentException("depolama kotası aşıldı (256KB)")
->>>>>>> origin/main
                     writeKv(context, appId, kv)
                     ok(JSONObject().put("saved", k))
                 }
@@ -207,19 +187,14 @@ object MiniAppBridgeV2 {
                 "files.read" -> {
                     val path = args.optString("path").trim()
                     val body = MiniAppStorage.read(context, appId, path) ?: throw IllegalArgumentException("dosya yok: $path")
-<<<<<<< HEAD
                     val q = MiniAppQuota.of(context, appId)
                     if (body.length > q.fileKB * 1024) throw IllegalArgumentException("dosya çok büyük (kota: ${q.fileKB}KB — files.readChunk kullanın)")
-=======
-                    if (body.length > MAX_READ) throw IllegalArgumentException("dosya çok büyük")
->>>>>>> origin/main
                     ok(JSONObject().put("body", body))
                 }
                 "files.write" -> {
                     val path = args.optString("path").trim()
                     val body = args.optString("body")
                     if (path.isEmpty()) throw IllegalArgumentException("path gerekli")
-<<<<<<< HEAD
                     val q = MiniAppQuota.of(context, appId)
                     if (body.length > q.fileKB * 1024) throw IllegalArgumentException("içerik çok büyük (kota: ${q.fileKB}KB — files.append kullanın)")
                     MiniAppStorage.write(context, appId, path, body) ?: throw IllegalArgumentException("yol geçersiz: $path")
@@ -268,12 +243,6 @@ object MiniAppBridgeV2 {
                     val f = safeFile(context, appId, path) ?: throw IllegalArgumentException("yol geçersiz: $path")
                     ok(JSONObject().put("exists", f.isFile).put("bytes", if (f.isFile) f.length() else 0L))
                 }
-=======
-                    if (body.length > MAX_WRITE) throw IllegalArgumentException("içerik çok büyük")
-                    MiniAppStorage.write(context, appId, path, body) ?: throw IllegalArgumentException("yol geçersiz: $path")
-                    ok(JSONObject().put("written", path))
-                }
->>>>>>> origin/main
                 "files.delete" -> ok(JSONObject().put("deleted", MiniAppStorage.delete(context, appId, args.optString("path").trim())))
                 "files.exists" -> ok(JSONObject().put("exists", fileExists(context, appId, args.optString("path").trim())))
                 "files.mkdir" -> {
@@ -430,7 +399,6 @@ object MiniAppBridgeV2 {
         return if (f.canonicalPath.startsWith(root.path + File.separator)) f else null
     }
 
-<<<<<<< HEAD
     /** Uygulama klasörünün tümü (veri + varlık) toplam kotayı aştıysa son yazılanı geri alır. */
     private fun checkTotalQuota(context: Context, appId: String, q: MiniAppQuota, path: String) {
         val st = MiniAppStorage.stats(context, appId)
@@ -440,8 +408,6 @@ object MiniAppBridgeV2 {
         throw IllegalArgumentException("toplam depolama kotası aşıldı (${q.totalKB}KB — manifest quota.totalKB)")
     }
 
-=======
->>>>>>> origin/main
     private fun fileExists(context: Context, appId: String, rel: String): Boolean =
         safeFile(context, appId, rel)?.exists() == true
 

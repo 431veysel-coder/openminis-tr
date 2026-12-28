@@ -20,10 +20,7 @@ object MiniAppAudit {
     private const val MAX_LINES = 200
     private const val METRICS_FILE = "miniapp_metrics.json"
     private const val LOG_DIR = "miniapp_logs"
-<<<<<<< HEAD
     private val MIRRORED = setOf("net", "background", "timer", "restart", "device.record", "device.audio")
-=======
->>>>>>> origin/main
 
     data class Entry(val tsMs: Long, val kind: String, val detail: String, val denied: Boolean)
 
@@ -55,15 +52,12 @@ object MiniAppAudit {
             val existing = if (f.isFile) f.readLines() else emptyList()
             val trimmed = (existing + line).takeLast(MAX_LINES)
             f.writeText(trimmed.joinToString("\n"))
-<<<<<<< HEAD
             // [T-miniapp-platform] masaüstü "son olaylar" şeridine yansıt (yansıtma anahtarı açıksa).
             if (denied || kind == "crash" || kind.startsWith("call") || kind in MIRRORED) {
                 runCatching {
                     com.openminis.app.desktop.DesktopEvents.push(context, "$appId: $kind — ${detail.take(80)}")
                 }
             }
-=======
->>>>>>> origin/main
         }
     }
 

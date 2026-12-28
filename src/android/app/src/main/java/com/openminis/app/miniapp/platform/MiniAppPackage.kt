@@ -34,11 +34,8 @@ import javax.crypto.spec.SecretKeySpec
 object MiniAppPackage {
 
     const val EXT = ".mpkg"
-<<<<<<< HEAD
     /** URL'den indirilen .mpkg için tavan (uygulama verisi/sınırı ayrı kota ile denetlenir). */
     const val MAX_PACKAGE_BYTES = 16 * 1024 * 1024
-=======
->>>>>>> origin/main
     private const val MANIFEST = "manifest.json"
     private const val PKG_META = "PACKAGE.json"
     private const val PREFS = "miniapp_pkg_secret"
@@ -225,11 +222,7 @@ object MiniAppPackage {
             client.newCall(okhttp3.Request.Builder().url(u).get().build()).execute().use { resp ->
                 if (!resp.isSuccessful) return RecordOrError(error = "indirme başarısız: HTTP ${resp.code}")
                 val body = resp.body?.bytes() ?: ByteArray(0)
-<<<<<<< HEAD
                 if (body.size > MAX_PACKAGE_BYTES) return RecordOrError(error = "paket çok büyük (en fazla ${MAX_PACKAGE_BYTES / (1024 * 1024)} MB)")
-=======
-                if (body.size > 2 * 1024 * 1024) return RecordOrError(error = "paket çok büyük (en fazla 2 MB)")
->>>>>>> origin/main
                 body
             }
         } catch (e: Exception) {
