@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,14 @@ import com.openminis.app.service.SubAgentEventBus
 import com.openminis.app.ui.theme.ChatColors
 import com.openminis.app.ui.theme.IosBlue
 import com.openminis.app.ui.theme.IosRed
+
+/**
+ * [T-team-activity-keys] LazyColumn öğe anahtarı. Liste konumu (`idx`) dahil
+ * edilir: aynı milisaniyede gelen iki olay (ör. iki sub-agent Spawned) yalnız
+ * runId+atMs ile çakışıyor ve release derlemede duplicate-key çökmesi
+ * üretiyordu ("Key ... was already used").
+ */
+internal fun teamActivityItemKey(idx: Int, runId: String, atMs: Long): String = "$runId:$atMs:$idx"
 
 /**
  * [T-team-activity] Canlı aktivite akışı: alt ajan olay yolu ([SubAgentEventBus])
@@ -78,10 +87,14 @@ internal fun ActivityTab(
         modifier = Modifier.fillMaxWidth().fillMaxHeight(),
         contentPadding = PaddingValues(vertical = 4.dp),
     ) {
-        items(journal.asReversed(), key = { "j-" + it.seq + "-" + it.ts }) { row ->
+        // [T-team-activity-keys] Anahtarın liste konumunu da içermesi ZORUNLU:
+        // aynı milisaniyede gelen iki olay (ör. iki sub-agent Spawned) aynı
+        // runId+atMs+sınıf adına sahip olur; obfuscated release'te sınıf adı
+        // "o0" gibi kısalır ve LazyColumn duplicate-key ile çöker.
+        itemsIndexed(journal.asReversed(), key = { idx, it -> "j-" + idx + "-" + it.seq + "-" + it.ts }) { _, row ->
             JournalRow(row)
         }
-        items(events.asReversed(), key = { it.runId + it.atMs + it::class.simpleName }) { ev ->
+        itemsIndexed(events.asReversed(), key = { idx, ev -> teamActivityItemKey(idx, ev.runId, ev.atMs) }) { _, ev ->
             ActivityRow(event = ev, member = snapshots[ev.runId])
         }
     }

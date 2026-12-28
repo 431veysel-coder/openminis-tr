@@ -708,8 +708,7 @@ fun SkillDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .padding(padding),
         ) {
             // ── Meta Section ──
             DetailSection {
