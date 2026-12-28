@@ -114,11 +114,14 @@ class A11ySkillStore(private val dir: File) {
         // [T-a11y-skill-id-collision] Aynı milisaniyede art arda kayıt (8 iş
         // parçacığı testi bunu yakaladı) id'yi çakıştırıp bir önceki kaydı
         // eziyordu: (hex(ms) + rastgele) tek başına tekil değil.
-        val baseId = existing?.id ?: ("a11y-" + java.lang.Long.toHexString(now))
-        val takenIds = (cache ?: load()).map { it.id }.toSet()
-        var candidate = baseId
-        var n2 = 0
-        while (candidate in takenIds) { n2++; candidate = baseId + "-" + n2 }
+        val candidate: String = existing?.id ?: run {
+            val baseId = "a11y-" + java.lang.Long.toHexString(now)
+            val takenIds = (cache ?: load()).map { it.id }.toSet()
+            var c = baseId
+            var n2 = 0
+            while (c in takenIds) { n2++; c = baseId + "-" + n2 }
+            c
+        }
         val skill = Skill(
             id = candidate,
             name = n,
