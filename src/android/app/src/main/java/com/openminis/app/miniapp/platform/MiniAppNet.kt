@@ -19,6 +19,10 @@ import java.util.concurrent.TimeUnit
  * doluysa yalnız o host'lar (alt alan adları dahil). Yanıt tavanı 2 MB.
  */
 object MiniAppNet {
+<<<<<<< HEAD
+=======
+    private const val MAX_NET_BODY = 2 * 1024 * 1024
+>>>>>>> origin/main
 
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -79,8 +83,12 @@ object MiniAppNet {
             try {
                 call.execute().use { resp ->
                     val text = resp.body?.string() ?: ""
+<<<<<<< HEAD
                     val netCap = MiniAppQuota.of(context, appId).netKB * 1024
                     if (text.length > netCap) return error("yanıt çok büyük (kota: ${MiniAppQuota.of(context, appId).netKB}KB — manifest quota.netKB)")
+=======
+                    if (text.length > MAX_NET_BODY) return error("yanıt çok büyük")
+>>>>>>> origin/main
                     val h = JSONObject()
                     resp.headers.forEach { (k, v) -> h.put(k, v) }
                     MiniAppAudit.record(context, appId, "net", "$method $host ${resp.code}")

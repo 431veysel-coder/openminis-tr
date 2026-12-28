@@ -78,6 +78,7 @@ Her çağrı `{ ok: true, data }` ya da `{ ok: false, error }` döner. Layout mo
 `manifest.migrations` sıradaki `versionCode`'lar için `onStart` öncesi koşar;
 `data/` korunur. Çökme (`crash.report`, JS hata yakalayıcı) metriğe + günlüğe yazılır.
 
+<<<<<<< HEAD
 ## 5b. Kota — "mini değilse"
 
 Uygulama "mini" olmak zorunda değil: manifest `quota` alanıyla kendi ihtiyacını
@@ -126,6 +127,8 @@ bildirir, kullanıcı manifesti onaylarken bu değerleri görür.
   Anahtarlar masaüstü ekranında Switch olarak durur; ajan `miniapp_platform
   action=desktop` ile durumu okur.
 
+=======
+>>>>>>> origin/main
 ## 6. Arayüz kütüphanesi
 
 `ui/miniapp/MiniAppLayoutRenderer.kt`: `column, row, text, button, card,
@@ -202,8 +205,11 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 ## 12. Kalan eksikler
 
 - Otomatik bulut senkronu yerine Android yedekleme/cihaz aktarımı kullanılır; hesap tabanlı gerçek zamanlı senkron yok.
+<<<<<<< HEAD
 - Masaüstü tek ekran (pencere yöneticisi / sürükle-bırak yok); Linux uygulamaları terminal komutuyla koşar.
 - AI ekran erişimi anahtarları denetleyici + ekranda anahtar; mevcut vscreen/canlı ekran hattı aynen kullanılır (yeni bir yakalama motoru yok).
+=======
+>>>>>>> origin/main
 - Arka plan: periyodik (en az 15 dk) + olay tetikleyicileri; sürekli (dakikadan sık) arka plan için WorkManager gerekir.
 - Foto seçme köprüsü galeri listesi (metadata) verir; fotoğrafın kendisini uygulama klasörüne kopyalama (`device.photo.copy`) henüz yok.
 - Kayıt/oynatma yalnız uygulama içi dosyalarla; arka planda kayıt devam etmez (uygulama açıkken çalışır).

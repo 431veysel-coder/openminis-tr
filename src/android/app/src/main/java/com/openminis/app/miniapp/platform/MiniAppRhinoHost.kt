@@ -152,7 +152,11 @@ object MiniAppJsShim {
     info: wrap('info'),
     permissions: { granted: wrap('permissions.granted'), has: wrap('permissions.has') },
     storage: { get: wrap('storage.get'), set: wrap('storage.set'), remove: wrap('storage.remove'), keys: wrap('storage.keys'), clear: wrap('storage.clear') },
+<<<<<<< HEAD
     files: { list: wrap('files.list'), read: wrap('files.read'), write: wrap('files.write'), delete: wrap('files.delete'), exists: wrap('files.exists'), mkdir: wrap('files.mkdir'), info: wrap('files.info'), size: wrap('files.size'), readChunk: wrap('files.readChunk'), append: wrap('files.append') },
+=======
+    files: { list: wrap('files.list'), read: wrap('files.read'), write: wrap('files.write'), delete: wrap('files.delete'), exists: wrap('files.exists'), mkdir: wrap('files.mkdir'), info: wrap('files.info') },
+>>>>>>> origin/main
     net: { fetch: wrap('net.fetch'), abort: wrap('net.abort') },
     device: {
       call: wrap('device.call'),
@@ -234,10 +238,14 @@ var minis = {
     delete: function(p){ return __m('files.delete', {path:p}); },
     exists: function(p){ return __m('files.exists', {path:p}).exists; },
     mkdir: function(p){ return __m('files.mkdir', {path:p}); },
+<<<<<<< HEAD
     info: function(p){ return __m('files.info', {path:p}); },
     size: function(p){ return __m('files.size', {path:p}).bytes; },
     readChunk: function(p, o, s){ return __m('files.readChunk', {path:p, offset:o||0, size:s||65536}); },
     append: function(p, c){ return __m('files.append', {path:p, chunk:c}); }
+=======
+    info: function(p){ return __m('files.info', {path:p}); }
+>>>>>>> origin/main
   },
   net: { fetch: function(o){ return __m('net.fetch', o); } },
   device: {
