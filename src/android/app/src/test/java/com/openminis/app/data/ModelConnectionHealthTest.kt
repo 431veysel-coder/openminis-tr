@@ -79,7 +79,7 @@ class ModelConnectionHealthTest {
         assertEquals("Bağlantı yok", ModelConnection.summarizeAll(emptyList()))
         val models = listOf("gpt-5.2", "claude-sonnet-5", "gpt-4o", "gpt-5.2-mini")
         assertEquals(listOf("claude-sonnet-5", "gpt-4o", "gpt-5.2", "gpt-5.2-mini"), ModelConnection.filterModels(models, ""))
-        assertEquals(listOf("gpt-5.2", "gpt-5.2-mini", "gpt-4o"), ModelConnection.filterModels(models, "gpt"))
+        assertEquals(listOf("gpt-4o", "gpt-5.2", "gpt-5.2-mini"), ModelConnection.filterModels(models, "gpt"))
         assertEquals(listOf("gpt-5.2", "gpt-5.2-mini"), ModelConnection.filterModels(models, "gpt-5"))
     }
 }

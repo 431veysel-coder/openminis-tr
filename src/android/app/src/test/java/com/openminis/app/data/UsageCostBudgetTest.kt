@@ -67,7 +67,7 @@ class UsageCostBudgetTest {
         assertEquals(BudgetLevel.UNSET, budgetLevel(50.0, UsageBudget()))
         assertNull(budgetPercent(5.0, UsageBudget()))
         assertEquals(50.0, budgetPercent(5.0, b)!!, 1e-9)
-        assertEquals(80.0, UsageBudget(monthlyUsd = 10.0, warnPercent = 0.0).warnAtUsd(), 1e-9)
+        assertEquals(8.0, UsageBudget(monthlyUsd = 10.0, warnPercent = 0.0).warnAtUsd(), 1e-9)
     }
 
     @Test
@@ -83,7 +83,7 @@ class UsageCostBudgetTest {
         val month = UsageRangeBounds.bounds(UsageRangePreset.THIS_MONTH, now, 0L)
         assertEquals(1.0, dayOfMonth(month.startMs, tz).toDouble(), 0.0)
         assertTrue(month.contains(now))
-        assertEquals(Calendar.APRIL, monthOf(month.endMs - 1, tz))
+        assertEquals(Calendar.MARCH, monthOf(month.endMs - 1, tz))
         assertTrue(month.contains(now))
 
         val last = UsageRangeBounds.bounds(UsageRangePreset.LAST_MONTH, now, 0L)
