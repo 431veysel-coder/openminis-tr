@@ -52,6 +52,7 @@ import com.openminis.app.desktop.DesktopAccessController
 import com.openminis.app.desktop.DesktopEvents
 import com.openminis.app.desktop.DesktopPrefs
 import com.openminis.app.desktop.DesktopWindowRouter
+import com.openminis.app.desktop.DesktopLayoutStore
 import com.openminis.app.desktop.DesktopWindowStore
 import com.openminis.app.miniapp.platform.MiniAppPlatformStore
 import com.openminis.app.miniapp.platform.MiniAppProduction
@@ -94,6 +95,19 @@ fun DesktopScreen(
         DesktopWindowStore.visible = true
         onDispose { DesktopWindowStore.visible = false }
     }
+    // [T-desktop-layout-store] İkon düzeni kalıcı: yeni uygulama boş hücreye, kaldırılan düşer.
+    var layout by remember { mutableStateOf<List<com.openminis.app.desktop.DesktopItem>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(apps) {
+        if (apps.isNotEmpty()) {
+            layout = DesktopLayoutStore.sync(
+                context,
+                apps.map { "miniapp:${it.manifest.id}" to it.manifest.name },
+            )
+        } else {
+            layout = DesktopLayoutStore.load(context)
+        }
+    }
+
     fun activate(kind: String, target: String, label: String) {
         val t = DesktopWindowRouter.resolve(kind, target, label) ?: return
         when {
@@ -217,9 +231,10 @@ fun DesktopScreen(
                     Spacer(Modifier.height(4.dp))
                     apps.chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { rec ->
-                                DesktopTile(rec.manifest.name.take(12), Icons.Filled.Apps) {
-                                    DesktopWindowStore.open("miniapp", rec.manifest.id, rec.manifest.name)
+                            row.forEach { rec2 ->
+                                DesktopTile(rec2.manifest.name.take(12), Icons.Filled.Apps) {
+                                    layout = DesktopLayoutStore.touch(context, "miniapp:${rec2.manifest.id}")
+                                    DesktopWindowStore.open("miniapp", rec2.manifest.id, rec2.manifest.name)
                                 }
                             }
                         }
