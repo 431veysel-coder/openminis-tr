@@ -396,7 +396,10 @@ fun UsageStatsScreen(
 
         // ── Totals ───────────────────────────────────────────────────────────
         SettingsSection(header = stringResource(R.string.usage_section_total)) {
-            UsageCostLine(records = records)
+            UsageCostLine(
+                usd = remember(records) { estimateUsageCost(records).usd },
+                unpricedModels = remember(records) { estimateUsageCost(records).unpricedModels },
+            )
             UsageSummaryCard(grandTotal = grandTotal, timeRange = timeRange)
         }
 
