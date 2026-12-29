@@ -27,7 +27,10 @@ internal fun NavGraphBuilder.multiAgentEntries(navController: NavHostController)
     }
     // [T-agent-fleet] Ekip Çalışma Alanı.
     composable(Routes.FLEET) {
-        com.openminis.app.ui.fleet.FleetScreen(
+        // [T-team-workspace-screen] Ayrı Fleet ekranı yerine Ekip Çalışma Alanı'nın
+        // tam ekran hâli — sheet ile aynı gövde (tek kaynak, iki sunum).
+        com.openminis.app.ui.chat.TeamWorkspaceScreen(
+            sessionId = "",
             onBack = { navController.safePopBackStack() },
         )
     }

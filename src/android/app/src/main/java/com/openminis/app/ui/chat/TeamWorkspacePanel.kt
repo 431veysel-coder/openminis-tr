@@ -36,7 +36,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -46,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +62,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.R
+import com.openminis.app.ui.uipatch.UiPatchRow
+import com.openminis.app.fleet.AgentStatus
+import com.openminis.app.fleet.FleetRunner
+import com.openminis.app.fleet.FleetState
+import com.openminis.app.fleet.TaskStatus
+import kotlinx.coroutines.launch
 import com.openminis.app.service.SubAgentActivityTracker
 import com.openminis.app.service.SubAgentEvent
 import com.openminis.app.service.SubAgentEventBus
@@ -140,9 +150,12 @@ internal fun TeamWorkspaceSheet(
     val selected = selectedId?.let { snapshots[it] }
     val selectedActive = selectedId != null && selectedId in liveIds
     if (selectedId != null && selected == null) selectedId = null
-    val orderedIds = remember(snapshots, liveIds) {
-        snapshots.keys.sortedWith(compareBy({ it !in liveIds }, { snapshots[it]?.startedAt ?: 0L }))
+    // [T-team-workspace] Saf durum modülü (TeamWorkspaceState) panelin sıralamasını,
+    // rozetini ve sayaçlarını besler: canlı/arşiv üye → TeamAgentRow → sortTeamAgents.
+    val agentRows = remember(snapshots, liveIds) {
+        snapshots.values.map { it.toAgentRow(isLive = it.id in liveIds) }
     }
+    val orderedIds = remember(agentRows) { sortTeamAgents(agentRows).map { it.id } }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -245,7 +258,15 @@ internal fun TeamWorkspaceSheet(
                         icon = { Icon(m3Icon(Icons.Filled.PlayCircleFilled), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.height(48.dp),
                     )
+                    Tab(
+                        selected = tab == 3,
+                        onClick = { tab = 3 },
+                        text = { Text(stringResource(R.string.team_tab_agents)) },
+                        icon = { Icon(m3Icon(Icons.Filled.PlayCircle), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.height(48.dp),
+                    )
                 }
+                UiPatchRow(screen = "team", sessionId = sessionId)
                 when (tab) {
                     0 -> MembersTab(
                         orderedIds = orderedIds,
@@ -255,7 +276,8 @@ internal fun TeamWorkspaceSheet(
                         onStop = onStop,
                     )
                     1 -> TasksTab(sessionId = sessionId, context = context)
-                    else -> ActivityTab(sessionId = sessionId, snapshots = snapshots)
+                    2 -> ActivityTab(sessionId = sessionId, snapshots = snapshots)
+                    else -> AgentsTab(context = context)
                 }
             }
         }
@@ -291,20 +313,183 @@ private fun MembersTab(
         }
         return
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-        contentPadding = PaddingValues(vertical = 4.dp),
-    ) {
-        items(orderedIds, key = { it }) { id ->
-            val m = snapshots[id] ?: return@items
-            TeamMemberRow(
-                member = m,
-                isActive = id in liveIds,
-                onOpen = { onOpen(id) },
-                onStop = { onStop(id) },
+    val rows = remember(orderedIds, snapshots, liveIds) {
+        orderedIds.mapNotNull { id -> snapshots[id]?.let { it.toAgentRow(isLive = id in liveIds) } }
+    }
+    var query by remember { mutableStateOf("") }
+    var badgeFilter by remember { mutableStateOf<TeamBadge?>(null) }
+    val filtered = remember(rows, query, badgeFilter) { filterTeamAgents(rows, query, badgeFilter) }
+    val summary = remember(rows) { summarizeTeam(rows) }
+    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+        Text(
+            text = stringResource(R.string.team_summary_counts, summary.working, summary.queued, summary.errors),
+            fontSize = 12.sp,
+            color = ChatColors.secondaryText,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            singleLine = true,
+            label = { Text(stringResource(R.string.team_search_hint)) },
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FilterChip(
+                selected = badgeFilter == null,
+                onClick = { badgeFilter = null },
+                label = { Text(stringResource(R.string.team_filter_all)) },
+            )
+            listOf(TeamBadge.WORKING, TeamBadge.QUEUED, TeamBadge.ERROR, TeamBadge.PAUSED).forEach { b ->
+                FilterChip(
+                    selected = badgeFilter == b,
+                    onClick = { badgeFilter = if (badgeFilter == b) null else b },
+                    label = { Text(b.label) },
+                )
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(vertical = 4.dp),
+        ) {
+            items(filtered, key = { it.id }) { row ->
+                val m = snapshots[row.id] ?: return@items
+                TeamMemberRow(
+                    member = m,
+                    isActive = row.id in liveIds,
+                    onOpen = { onOpen(row.id) },
+                    onStop = { onStop(row.id) },
+                )
+            }
+        }
+    }
+}
+
+/** [T-team-workspace] Canlı/arşiv üye → saf satır modeli (TeamWorkspaceState). */
+private fun SubAgentActivityTracker.Member.toAgentRow(isLive: Boolean): TeamAgentRow {
+    val status = when {
+        error != null -> "error"
+        isLive -> "working"
+        else -> "idle"
+    }
+    return TeamAgentRow(
+        id = id,
+        name = title.ifBlank { role ?: id.take(8) },
+        model = model.orEmpty(),
+        status = status,
+        lastError = error.orEmpty(),
+        queuedTasks = 0,
+        runningTasks = if (isLive) 1 else 0,
+        lastActiveAtMs = startedAt,
+    )
+}
+
+/**
+ * [T-team-workspace-agents] "Ajanlar" sekmesi — fleet deposunu doğrudan tüketir
+ * (ayrı kopya state yok). Ekle/sil/model/tick tam FleetScreen'dedir; burada
+ * özet + ajan satırları + tick kısayolu görünür.
+ */
+@Composable
+private fun AgentsTab(context: android.content.Context) {
+    val store = remember { FleetRunner.store(context) }
+    val scope = rememberCoroutineScope()
+    var version by remember { mutableStateOf(0) }
+    var state by remember { mutableStateOf(FleetState()) }
+    LaunchedEffect(version) {
+        state = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { store.load() }.getOrDefault(FleetState())
+        }
+    }
+    val rows = remember(state) {
+        state.agents.map { a ->
+            TeamAgentRow(
+                id = a.id,
+                name = a.name,
+                model = a.modelEntryId.orEmpty(),
+                status = when (a.status) {
+                    AgentStatus.RUNNING -> "working"
+                    AgentStatus.ERROR -> "error"
+                    AgentStatus.PAUSED -> "paused"
+                    AgentStatus.QUEUED -> "queued"
+                    else -> "idle"
+                },
+                lastError = a.lastError.orEmpty(),
+                queuedTasks = state.tasks.count { it.agentId == a.id && it.status == TaskStatus.QUEUED },
+                runningTasks = state.tasks.count { it.agentId == a.id && it.status == TaskStatus.RUNNING },
+                lastActiveAtMs = a.updatedAtMs,
             )
         }
     }
+    val summary = remember(rows) { summarizeTeam(rows) }
+    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.team_agents_summary, summary.total, summary.queued),
+                fontSize = 12.sp,
+                color = ChatColors.secondaryText,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = {
+                scope.launch {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching { FleetRunner.tickOnce(context) }
+                    }
+                    version++
+                }
+            }) { Text(stringResource(R.string.team_agents_tick)) }
+        }
+        if (rows.isEmpty()) {
+            Text(
+                text = stringResource(R.string.team_agents_empty),
+                fontSize = 13.sp,
+                color = ChatColors.secondaryText,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+            return@Column
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(vertical = 4.dp),
+        ) {
+            items(sortTeamAgents(rows), key = { it.id }) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(row.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChatColors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val modelLine = if (row.model.isBlank()) row.badge().label else "${row.model} · ${row.badge().label}"
+                        Text(modelLine, fontSize = 12.sp, color = ChatColors.secondaryText, maxLines = 1)
+                        if (row.lastError.isNotBlank()) {
+                            Text(row.lastError, fontSize = 11.sp, color = IosRed, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (row.queuedTasks > 0 || row.runningTasks > 0) {
+                        Text(
+                            text = stringResource(R.string.team_agents_queue, row.queuedTasks, row.runningTasks),
+                            fontSize = 12.sp,
+                            color = ChatColors.secondaryText,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * [T-team-workspace-screen] Ekip Çalışma Alanı'nın tam ekran hâli (`Routes.FLEET`).
+ * Sheet ile aynı gövdeyi (TeamWorkspaceSheet) barındırır — tek kaynak, iki sunum.
+ */
+@Composable
+internal fun TeamWorkspaceScreen(sessionId: String, onBack: () -> Unit) {
+    TeamWorkspaceSheet(sessionId = sessionId, onDismiss = onBack)
 }
 
 @Composable
