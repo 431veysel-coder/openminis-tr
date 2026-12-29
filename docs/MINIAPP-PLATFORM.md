@@ -78,6 +78,62 @@ Her çağrı `{ ok: true, data }` ya da `{ ok: false, error }` döner. Layout mo
 `manifest.migrations` sıradaki `versionCode`'lar için `onStart` öncesi koşar;
 `data/` korunur. Çökme (`crash.report`, JS hata yakalayıcı) metriğe + günlüğe yazılır.
 
+## 5b. Kota — "mini değilse"
+
+Uygulama "mini" olmak zorunda değil: manifest `quota` alanıyla kendi ihtiyacını
+bildirir, kullanıcı manifesti onaylarken bu değerleri görür.
+
+| Alan | Varsayılan | Üst sınır |
+|---|---|---|
+| `storageKB` (değer başına ve toplam kv) | 256 | 16384 (16 MB) |
+| `fileKB` (tek dosya okuma/yazma) | 512 | 16384 (16 MB) |
+| `netKB` (tek ağ yanıtı) | 2048 | 16384 (16 MB) |
+| `totalKB` (uygulama klasörünün tümü) | 8192 (8 MB) | 262144 (256 MB) |
+| `keys` (anahtar sayısı) | 500 | 5000 |
+
+- Aşımda anlamlı hata döner (`depolama kotası aşıldı (…KB)`, `dosya kotası…`).
+  `totalKB` aşımında son yazılan dosya geri alınır.
+- Büyük dosyalar için parça API'si: `files.append({path, chunk})`,
+  `files.readChunk({path, offset, size})` (çalışma başına en çok 512 KB parça),
+  `files.size({path})`.
+- `info()` yanıtı `quota` nesnesini de döndürür.
+- Ağ yanıt tavanı `netKB`; URL'den `.mpkg` kurulumu 16 MB'a kadar.
+- Layout `list` 100 satır çizer, kalanı "+N daha" olarak özetler.
+
+## 5c. Uygulamalarım, Üretim ve Masaüstü
+
+- **Sohbet girişleri:** sohbet üst çubuğunda "Uygulamalarım" ve "Masaüstü"
+  düğmeleri (geniş ekran) / "..." menüsü hızlı bölümü (telefon). Her ikisi
+  `minis://apps` ve `minis://desktop` derin bağlantısını kullanır
+  (`ChatAppsShortcuts.kt`). Ek bağlantılar: `minis://production`,
+  `minis://miniapp/<id>`, `minis://linuxapp/<id>`.
+- **Uygulamalarım (`Routes.MINIAPP_HUB`):** kurulu uygulamalar + "Uygulama üret"
+  (şablonla oluştur → otomatik test → aç), Mağaza, Yönetici, Üretim.
+- **Uygulama Üretim (`Routes.MINIAPP_PRODUCTION`):**
+  - `shared/builds/…` derleme paketleri (APK/AAB/zip/…) — boyut, tür, yol kopyala, paylaş
+  - `shared/linux-apps/<id>/app.json + run.sh` Linux uygulamaları — terminalde çalıştır, kısayol
+  - MiniApp'ler için ana ekran kısayolu (`MiniAppShortcuts` → `requestPinShortcut`)
+  - Ajan aracı: `miniapp_platform action=production`
+- **Masaüstü (`Routes.DESKTOP`, hibrit):** Compose masaüstü + PRoot terminal
+  çalıştırma. Durum şeridi (saat/sayımlar), ikon ızgarası (Sohbet, Uygulamalarım,
+  Terminal, Üretim, MiniApp'ler, Linux uygulamaları), "son olaylar" şeridi
+  (`DesktopEvents`; MiniApp audit olaylarından yansır).
+- **Pencere yöneticisi:** `DesktopWindowStore` (en fazla 6 pencere, aynı tür+hedef tek örnek,
+  normalize 0..1 konum + kenar kırpma, z-sırası, küçült/öne al/kapat) ve
+  `DesktopWindowRouter` (tür → rota/komut). Masaüstü ikonları pencere açar;
+  başlıktan sürüklenir, `DesktopTaskbar` küçültülmüşleri listeler.
+  Ajan `miniapp_platform action=desktop op=open|close|minimize|focus|move|list`
+  ile pencere açar/kapatır; **değiştiren işlemler yalnız efektif AI kontrolü
+  açıkken** (aiView + aiControl + canlı ekran kapısı) çalışır, `list`/`state`
+  her zaman okunabilir.
+- **Yapay zekâ ekran erişimi (hibrit denetim):** `DesktopAccessController` iki
+  yöntemi birleştirir: masaüstü anahtarları (`DesktopPrefs`: aiView, aiControl,
+  concurrent, mirror) + uygulama geneli canlı ekran kapısı
+  (`LiveInterventionPrefs.enabled`) ve ekran-kapanınca-duraklat.
+  Efektif görme = ikisi de açık; efektif kontrol = görme + aiControl.
+  Anahtarlar masaüstü ekranında Switch olarak durur; ajan `miniapp_platform
+  action=desktop` ile durumu okur.
+
 ## 6. Arayüz kütüphanesi
 
 `ui/miniapp/MiniAppLayoutRenderer.kt`: `column, row, text, button, card,
@@ -154,6 +210,8 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 ## 12. Kalan eksikler
 
 - Otomatik bulut senkronu yerine Android yedekleme/cihaz aktarımı kullanılır; hesap tabanlı gerçek zamanlı senkron yok.
+- Masaüstü pencereleri oturumluk (ekran kapanınca sıfırlanır) ve tek pencere boyutu; pencere içi içerik hedef ekran açılarak görülür (iç içe uygulama render'ı yok).
+- AI ekran erişimi anahtarları denetleyici + ekranda anahtar; mevcut vscreen/canlı ekran hattı aynen kullanılır (yeni bir yakalama motoru yok).
 - Arka plan: periyodik (en az 15 dk) + olay tetikleyicileri; sürekli (dakikadan sık) arka plan için WorkManager gerekir.
 - Foto seçme köprüsü galeri listesi (metadata) verir; fotoğrafın kendisini uygulama klasörüne kopyalama (`device.photo.copy`) henüz yok.
 - Kayıt/oynatma yalnız uygulama içi dosyalarla; arka planda kayıt devam etmez (uygulama açıkken çalışır).

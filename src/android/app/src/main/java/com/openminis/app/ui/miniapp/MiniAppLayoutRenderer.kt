@@ -210,7 +210,9 @@ private fun RenderNodeCore(node: JSONObject, onAction: (String, Any?) -> Unit) {
             val items = node.optJSONArray("items")
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (items != null) {
-                    for (i in 0 until items.length()) {
+                    // [T-miniapp-platform] Büyük listeler: 100 satır çizilir, kalanı "+N daha" olarak özetlenir.
+                    val shownCount = minOf(items.length(), 100)
+                    for (i in 0 until shownCount) {
                         val it = items.optJSONObject(i) ?: continue
                         val itemId = it.optString("id", id)
                         Row(
@@ -232,7 +234,11 @@ private fun RenderNodeCore(node: JSONObject, onAction: (String, Any?) -> Unit) {
                                 Text(it.optString("trailing"), style = MaterialTheme.typography.labelMedium)
                             }
                         }
-                        if (i < items.length() - 1) HorizontalDivider()
+                        if (i < shownCount - 1) HorizontalDivider()
+                    }
+                    if (items.length() > shownCount) {
+                        Text("+${items.length() - shownCount} daha", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (node.optString("empty").isNotEmpty() && (items == null || items.length() == 0)) {

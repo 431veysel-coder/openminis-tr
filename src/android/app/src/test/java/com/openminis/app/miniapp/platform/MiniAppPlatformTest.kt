@@ -2,7 +2,11 @@ package com.openminis.app.miniapp.platform
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.openminis.app.desktop.DesktopAccessController
+import com.openminis.app.desktop.DesktopEvents
+import com.openminis.app.desktop.DesktopPrefs
 import com.openminis.app.miniapp.MiniAppStorage
+import com.openminis.app.tools.MiniAppPlatformTool
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -443,4 +447,203 @@ function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storag
         assertTrue(doc.contains("record.start") && doc.contains("photos"))
         assertEquals("device.clipboard", MiniAppApiCatalog.permissionFor("device.call", mapOf("op" to "clipboard.get")))
     }
+    @Test
+    fun `quota validates, overrides defaults and is enforced with chunked reads`() {
+        val bad = MiniAppManifest.parse("""{"id":"q.bad","name":"Q","quota":{"storageKB":10}}""")!!
+        assertTrue(bad.validate().any { it.contains("quota.storageKB") })
+        val unknown = MiniAppManifest.parse("""{"id":"q.unk","name":"Q","quota":{"nope":1}}""")!!
+        assertTrue(unknown.validate().any { it.contains("bilinmeyen alan") })
+
+        val big = MiniAppManifest.parse("""{"id":"q.big","name":"Q","ui":"layout","permissions":["storage","ui.layout","files.read","files.write"],"quota":{"storageKB":4096,"fileKB":1024,"netKB":4096,"totalKB":16384,"keys":2000}}""")!!
+        assertTrue(big.validate().isEmpty())
+        assertEquals(1024, big.quota.fileKB)
+        assertFalse(big.quota.isDefault())
+        // JSON gidiş-dönüş
+        val round = MiniAppManifest.parse(big.toJson())
+        assertEquals(big.quota, round.quota)
+
+        MiniAppPlatformStore.install(context, big, mapOf("main.js" to ""), "test", approvePermissions = true)
+        assertEquals(1024, MiniAppQuota.of(context, "q.big").fileKB)
+        // 64KB değer artık kabul (varsayılan 256KB storage kotası içinde), 4MB değer red
+        val okKv = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "storage.set", """{"key":"k","value":"${"a".repeat(70_000)}"}"""))
+        assertTrue(okKv.getBoolean("ok"))
+        val tooBig = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "storage.set", """{"key":"k2","value":"${"a".repeat(4096 * 1024 + 1)}"}"""))
+        assertFalse(tooBig.getBoolean("ok"))
+        assertTrue(tooBig.getString("error").contains("kota"))
+
+        // dosya kotası: 1024KB üstü tek yazım red, parça yazım + parça okuma çalışır
+        val over = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.write", """{"path":"data/big.txt","body":"${"x".repeat(1024 * 1024 + 1)}"}"""))
+        assertFalse(over.getBoolean("ok"))
+        val app = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.append", """{"path":"data/big.txt","chunk":"abcde"}"""))
+        assertTrue(app.getBoolean("ok"))
+        MiniAppBridgeV2.dispatch(context, "q.big", "files.append", """{"path":"data/big.txt","chunk":"fghij"}""")
+        // bayt ölçüsü: çok baytlı UTF-8 karakter 2 bayt sayılır
+        MiniAppBridgeV2.dispatch(context, "q.big", "files.append", """{"path":"data/big.txt","chunk":"ü"}""")
+        val size = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.size", """{"path":"data/big.txt"}"""))
+        assertEquals(12L, size.getJSONObject("data").getLong("bytes"))
+        val chunk = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.readChunk", """{"path":"data/big.txt","offset":0,"size":5}"""))
+        assertEquals("abcde", chunk.getJSONObject("data").getString("chunk"))
+        assertFalse(chunk.getJSONObject("data").getBoolean("eof"))
+        val chunk2 = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.readChunk", """{"path":"data/big.txt","offset":5,"size":5}"""))
+        assertEquals("fghij", chunk2.getJSONObject("data").getString("chunk"))
+        assertFalse(chunk2.getJSONObject("data").getBoolean("eof"))
+        val chunk3 = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.readChunk", """{"path":"data/big.txt","offset":10,"size":10}"""))
+        assertTrue(chunk3.getJSONObject("data").getBoolean("eof"))
+        assertEquals(12L, chunk3.getJSONObject("data").getLong("nextOffset"))
+        // readChunk yol kaçışı red
+        val esc = JSONObject(MiniAppBridgeV2.dispatch(context, "q.big", "files.readChunk", """{"path":"../x","offset":0,"size":10}"""))
+        assertFalse(esc.getBoolean("ok"))
+    }
+
+    @Test
+    fun `production lists build artifacts and linux apps`() {
+        val builds = File(context.filesDir, "shared/builds").apply { mkdirs() }
+        File(builds, "app-release.apk").writeBytes(ByteArray(2048))
+        File(builds, "nested").mkdirs()
+        File(builds, "nested/tool.zip").writeBytes(ByteArray(10))
+        val list = MiniAppProduction.listBuilds(context)
+        assertTrue(list.any { it.name == "app-release.apk" && it.kind == "APK" })
+        assertTrue(list.any { it.relPath == "nested/tool.zip" && it.kind == "Arşiv" })
+        assertEquals(null, MiniAppProduction.buildFile(context, "../escape"))
+        assertNotNull(MiniAppProduction.buildFile(context, "app-release.apk"))
+
+        val linux = File(context.filesDir, "shared/linux-apps").apply { mkdirs() }
+        val hello = File(linux, "hello").apply { mkdirs() }
+        File(hello, "app.json").writeText("""{"name":"Merhaba","desc":"test","icon":"terminal"}""")
+        File(hello, "run.sh").writeText("echo hi")
+        File(linux, "broken").mkdirs() // app.json yok → klasör adından türetilir
+        val apps = MiniAppProduction.listLinuxApps(context)
+        val h = apps.first { it.id == "hello" }
+        assertEquals("Merhaba", h.name)
+        assertEquals("bash /var/minis/shared/linux-apps/hello/run.sh", h.command)
+        assertTrue(apps.any { it.id == "broken" && it.name == "broken" })
+        assertEquals("2 KB", MiniAppProduction.formatBytes(2048))
+    }
+
+    @Test
+    fun `desktop access toggles are hybrid-gated and events mirror only when enabled`() {
+        DesktopPrefs.resetForTest(context)
+        DesktopEvents.resetForTest(context)
+        assertFalse(DesktopPrefs.aiView(context))
+        assertFalse(DesktopPrefs.aiControl(context))
+        DesktopPrefs.setAiControl(context, true)
+        assertTrue(DesktopPrefs.aiView(context)) // kontrol görmeden olmaz
+        assertTrue(DesktopPrefs.aiControl(context))
+        // global canlı ekran kapısı kapalıyken efektif görme kapalı
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, false)
+        assertFalse(DesktopAccessController.canAiView(context))
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, true)
+        assertTrue(DesktopAccessController.canAiView(context))
+        assertTrue(DesktopAccessController.canAiControl(context))
+        DesktopPrefs.setAiView(context, false)
+        assertFalse(DesktopPrefs.aiControl(context)) // görme kapanınca kontrol de kapanır
+
+        DesktopEvents.push(context, "olay bir")
+        assertEquals(1, DesktopEvents.events.value.size)
+        DesktopPrefs.setMirror(context, false)
+        DesktopEvents.push(context, "olay iki")
+        assertEquals(1, DesktopEvents.events.value.size)
+        DesktopPrefs.setMirror(context, true)
+        DesktopEvents.push(context, "olay üç")
+        assertEquals(2, DesktopEvents.events.value.size)
+        DesktopPrefs.resetForTest(context)
+        DesktopEvents.resetForTest(context)
+    }
+
+    @Test
+    fun `deep links route apps, desktop, production and miniapp shortcuts`() {
+        fun parse(link: String) = com.openminis.app.deeplink.DeepLinkHandler.parse(android.net.Uri.parse(link))
+        val apps = parse("minis://apps") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, apps.route)
+        val desktop = parse("minis://desktop") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
+        assertEquals(com.openminis.app.navigation.Routes.DESKTOP, desktop.route)
+        val prod = parse("minis://production") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_PRODUCTION, prod.route)
+        val app = parse("minis://miniapp/sample-notes") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
+        assertEquals(com.openminis.app.navigation.Routes.miniAppViewer("sample-notes"), app.route)
+        val linux = parse("minis://linuxapp/hello") as com.openminis.app.deeplink.DeepLinkAction.OpenTerminal
+        assertTrue(linux.initCommand.orEmpty().contains("run.sh"))
+        val hub = parse("minis://miniapp") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, hub.route)
+    }
+
+    @Test
+    fun `desktop windows open dedup move clamp minimize focus and close`() {
+        val store = com.openminis.app.desktop.DesktopWindowStore
+        store.resetForTest()
+        assertEquals(null, store.open("bogus", "x", "X"))
+        val w1 = store.open("miniapp", "sample-notes", "Notlar")
+        assertNotNull(w1)
+        val again = store.open("miniapp", "sample-notes", "Notlar")
+        assertEquals(1, store.windows.value.size) // aynı tür+hedef tek örnek
+        assertTrue(again!!.z >= w1!!.z)
+        store.open("terminal", "", "Terminal")
+        store.open("linux", "hello", "Merhaba")
+        assertEquals(3, store.windows.value.size)
+        // sürükleme + kenar kırpma
+        assertTrue(store.move("miniapp:sample-notes", 5f, 5f))
+        val moved = store.windows.value.first { it.id == "miniapp:sample-notes" }
+        assertEquals(1f - moved.w, moved.x, 0.0001f)
+        assertEquals(1f - moved.h, moved.y, 0.0001f)
+        assertTrue(store.move("miniapp:sample-notes", -10f, -10f))
+        val back = store.windows.value.first { it.id == "miniapp:sample-notes" }
+        assertEquals(0f, back.x, 0.0001f)
+        // küçült / öne al / kapat
+        assertTrue(store.minimize("terminal:_", true))
+        assertNotNull(store.top())
+        assertTrue(store.windows.value.first { it.id == "terminal:_" }.minimized)
+        assertTrue(store.focus("terminal:_"))
+        assertFalse(store.windows.value.first { it.id == "terminal:_" }.minimized)
+        assertTrue(store.close("linux:hello"))
+        assertFalse(store.close("linux:hello"))
+        store.closeAll()
+        assertTrue(store.windows.value.isEmpty())
+        // kapasite: en fazla MAX_WINDOWS, yeni açılan en arkadakini düşürür
+        for (i in 0 until 9) store.open("miniapp", "app$i", "A$i")
+        assertEquals(com.openminis.app.desktop.DesktopWindowStore.MAX_WINDOWS, store.windows.value.size)
+        store.resetForTest()
+    }
+
+    @Test
+    fun `desktop window router resolves targets and rejects unsafe ids`() {
+        val r = com.openminis.app.desktop.DesktopWindowRouter
+        assertTrue(r.resolve("miniapp", "", "x") == null)
+        val mini = r.resolve("miniapp", "sample-notes", "Notlar")!!
+        assertEquals(com.openminis.app.navigation.Routes.miniAppViewer("sample-notes"), mini.route)
+        val linux = r.resolve("linux", "../etc", "x")!!
+        assertTrue(linux.command!!.contains("linux-apps/etc/run.sh"))
+        assertFalse(linux.command!!.contains(".."))
+        assertEquals(null, r.resolve("linux", "..", "x"))
+        assertTrue(r.resolve("linux", "", "x") == null)
+        assertTrue(r.resolve("chat", "", "")!!.route != null)
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, r.resolve("apps", "", "")!!.route)
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_PRODUCTION, r.resolve("production", "", "")!!.route)
+        assertEquals(null, r.resolve("bogus", "", ""))
+    }
+
+    @Test
+    fun `ai window control is denied unless ai view and control and live gate are on`() {
+        DesktopPrefs.resetForTest(context)
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, false)
+        val off = MiniAppPlatformTool.execute("""{"action":"desktop","op":"open","kind":"terminal"}""", context)
+        assertFalse(off.success)
+        assertTrue(off.output.contains("kapalı") || off.output.contains("izin"))
+        // dinleme (list) izinsiz de çalışır
+        val list = MiniAppPlatformTool.execute("""{"action":"desktop","op":"list"}""", context)
+        assertTrue(list.success)
+        // tüm kapılar açılınca aç/kapat çalışır
+        DesktopPrefs.setAiControl(context, true)
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, true)
+        com.openminis.app.desktop.DesktopWindowStore.resetForTest()
+        val open = MiniAppPlatformTool.execute("""{"action":"desktop","op":"open","kind":"terminal"}""", context)
+        assertTrue(open.success)
+        assertEquals(1, com.openminis.app.desktop.DesktopWindowStore.windows.value.size)
+        val close = MiniAppPlatformTool.execute("""{"action":"desktop","op":"close","kind":"terminal"}""", context)
+        assertTrue(close.success)
+        assertTrue(com.openminis.app.desktop.DesktopWindowStore.windows.value.isEmpty())
+        DesktopPrefs.resetForTest(context)
+        com.openminis.app.screenuse.live.LiveInterventionPrefs.setEnabled(context, false)
+        com.openminis.app.desktop.DesktopWindowStore.resetForTest()
+    }
+
 }

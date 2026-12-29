@@ -12,6 +12,7 @@ import com.openminis.app.miniapp.platform.MiniAppManifest
 import com.openminis.app.miniapp.platform.MiniAppPackage
 import com.openminis.app.miniapp.platform.MiniAppPermissionStore
 import com.openminis.app.miniapp.platform.MiniAppPlatformStore
+import com.openminis.app.miniapp.platform.MiniAppProduction
 import com.openminis.app.miniapp.platform.MiniAppRuntimeHost
 import com.openminis.app.miniapp.platform.MiniAppSamples
 import com.openminis.app.miniapp.platform.MiniAppTemplates
@@ -44,6 +45,15 @@ object MiniAppPlatformTool {
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı."),
             "action" to AgentToolParam("string", "docs, create, list, get, test, export, install, uninstall, enable, disable, suspend, permissions, logs, stats, bus_poll, samples."),
             "id" to AgentToolParam("string", "MiniApp id'si."),
+            "op" to AgentToolParam("string", "desktop: open|close|minimize|focus|list|move."),
+            "kind" to AgentToolParam("string", "desktop open: miniapp|linux|terminal|chat|apps|production."),
+            "target" to AgentToolParam("string", "desktop open: MiniApp/Linux id'si."),
+            "title" to AgentToolParam("string", "desktop open: pencere başlığı."),
+            "x" to AgentToolParam("number", "desktop move: normalize x (0..1)."),
+            "y" to AgentToolParam("number", "desktop move: normalize y (0..1)."),
+            "window_id" to AgentToolParam("string", "desktop: pencere kimliği (kind:target)."),
+            "dx" to AgentToolParam("number", "desktop move: yatay kaydırma (normalize)."),
+            "dy" to AgentToolParam("number", "desktop move: dikey kaydırma (normalize)."),
             "name" to AgentToolParam("string", "create: uygulama adı."),
             "desc" to AgentToolParam("string", "create: açıklama."),
             "template" to AgentToolParam("string", "create: 'layout' (JSON→Compose) veya 'web' (HTML). Varsayılan layout."),
@@ -135,6 +145,20 @@ object MiniAppPlatformTool {
                     ToolExecutionResult(JSONArray(arr.map { it.toString() }).toString(2), true, toolTitle = title)
                 }
                 "samples" -> ToolExecutionResult("Kurulan örnek: ${MiniAppSamples.installAll(ctx)}", true, toolTitle = title)
+                "production" -> {
+                    val builds = org.json.JSONArray()
+                    MiniAppProduction.listBuilds(ctx, 50).forEach { b ->
+                        builds.put(JSONObject().put("name", b.name).put("path", "shared/builds/${b.relPath}")
+                            .put("bytes", b.bytes).put("kind", b.kind))
+                    }
+                    val linux = org.json.JSONArray()
+                    MiniAppProduction.listLinuxApps(ctx).forEach { a ->
+                        linux.put(JSONObject().put("id", a.id).put("name", a.name).put("command", a.command).put("desc", a.desc))
+                    }
+                    ToolExecutionResult(JSONObject().put("builds", builds).put("linuxApps", linux).toString(2),
+                        true, toolTitle = title)
+                }
+                "desktop" -> desktop(ctx, obj, title)
                 "export_data" -> {
                     val id = obj.optString("id")
                     val bundle = MiniAppBackgroundRuntime.exportData(ctx, id)
@@ -205,6 +229,43 @@ object MiniAppPlatformTool {
         val on = obj.optBoolean("approve", false)
         MiniAppPermissionStore.set(ctx, id, perm, on)
         return ToolExecutionResult(if (on) "İzin açıldı: $perm" else "İzin kapatıldı: $perm", true, toolTitle = title)
+    }
+
+    /** [T-miniapp-platform] Masaüstü durumu + denetimli pencere kontrolü (AI ekran erişimi). */
+    private fun desktop(ctx: Context, obj: JSONObject, title: String): ToolExecutionResult {
+        val st = com.openminis.app.desktop.DesktopAccessController.state(ctx)
+        val op = obj.optString("op", "state").lowercase()
+        val base = JSONObject()
+            .put("aiView", st.aiView).put("aiControl", st.aiControl)
+            .put("concurrent", st.concurrent).put("mirror", st.mirror).put("liveGate", st.liveGate)
+            .put("canAiView", st.canAiView).put("canAiControl", st.canAiControl)
+        if (op == "state" || op == "list") {
+            base.put("windows", com.openminis.app.desktop.DesktopWindowStore.toJson())
+            return ToolExecutionResult(base.toString(2), true, toolTitle = title)
+        }
+        // Yıkıcı/değiştiren pencil işlemleri yalnız canAiControl açıkken yapılabilir.
+        if (!com.openminis.app.desktop.DesktopAccessController.canAiControl(ctx)) {
+            return ToolExecutionResult("yapay zekâ ekran kontrolü kapalı — masaüstünde 'Yapay zekâ ekranı kullanabilsin' anahtarını ya da canlı ekran kapısını aç",
+                false, toolTitle = title)
+        }
+        val store = com.openminis.app.desktop.DesktopWindowStore
+        val ok: Boolean = when (op) {
+            "open" -> {
+                val kind = obj.optString("kind")
+                val target = obj.optString("target")
+                val t = com.openminis.app.desktop.DesktopWindowRouter.resolve(kind, target, obj.optString("title"))
+                if (t == null) return ToolExecutionResult("geçersiz pencere: kind=$kind target=$target", false, toolTitle = title)
+                store.open(kind, target, t.title) != null
+            }
+            "close" -> store.close(obj.optString("window_id").ifBlank { store.windowId(obj.optString("kind"), obj.optString("target")) })
+            "minimize" -> store.minimize(obj.optString("window_id").ifBlank { store.windowId(obj.optString("kind"), obj.optString("target")) }, true)
+            "focus" -> store.focus(obj.optString("window_id").ifBlank { store.windowId(obj.optString("kind"), obj.optString("target")) })
+            "move" -> store.move(obj.optString("window_id").ifBlank { store.windowId(obj.optString("kind"), obj.optString("target")) },
+                obj.optDouble("dx", 0.0).toFloat(), obj.optDouble("dy", 0.0).toFloat())
+            else -> return ToolExecutionResult("bilinmeyen desktop işlemi: $op", false, toolTitle = title)
+        }
+        base.put("op", op).put("done", ok).put("windows", store.toJson())
+        return ToolExecutionResult(base.toString(2), ok, toolTitle = title)
     }
 
     private fun listJson(ctx: Context): JSONArray {

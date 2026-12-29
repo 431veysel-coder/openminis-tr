@@ -161,6 +161,44 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
         )
     }
 
+    // [T-miniapp-platform] Uygulamalarım merkezi (sohbet üst çubuğu + minis://apps).
+    composable(Routes.MINIAPP_HUB) {
+        com.openminis.app.ui.miniapp.MiniAppHubScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+            onOpenManager = { navController.safeNavigate(Routes.MINIAPP_MANAGER) },
+            onOpenStore = { navController.safeNavigate(Routes.MINIAPP_STORE) },
+            onOpenCreate = { navController.safeNavigate(Routes.MINIAPP_CREATE) },
+            onOpenProduction = { navController.safeNavigate(Routes.MINIAPP_PRODUCTION) },
+            onOpenPerms = { id -> navController.safeNavigate(Routes.miniAppPerms(id)) },
+        )
+    }
+    composable(Routes.MINIAPP_CREATE) {
+        com.openminis.app.ui.miniapp.MiniAppCreateScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+        )
+    }
+    composable(Routes.MINIAPP_PRODUCTION) {
+        com.openminis.app.ui.miniapp.MiniAppProductionScreen(
+            onBack = { navController.safePopBackStack() },
+            onRunCommand = { cmd -> navController.safeNavigate(Routes.terminal(initCommand = cmd)) },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+        )
+    }
+    // [T-miniapp-platform] Mobil masaüstü (hibrit) — sohbet üst çubuğu + minis://desktop.
+    composable(Routes.DESKTOP) {
+        com.openminis.app.ui.desktop.DesktopScreen(
+            onBack = { navController.safePopBackStack() },
+            onOpenChat = { navController.safeNavigate(Routes.chat("__new__" + java.util.UUID.randomUUID())) },
+            onOpenApps = { navController.safeNavigate(Routes.MINIAPP_HUB) },
+            onOpenTerminal = { navController.safeNavigate(Routes.terminal()) },
+            onOpenProduction = { navController.safeNavigate(Routes.MINIAPP_PRODUCTION) },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+            onRunCommand = { cmd -> navController.safeNavigate(Routes.terminal(initCommand = cmd)) },
+        )
+    }
+
     // [T-tmux-lanes-screen] tmux benzeri terminal lane'leri ekranı.
     composable(
         Routes.TERMINAL_LANES_SESSION,

@@ -35,6 +35,9 @@ object MiniAppApiCatalog {
         Api("files.exists", "files.read", "Dosya var mı", "path", "{ exists }"),
         Api("files.mkdir", "files.write", "Klasör oluşturur", "path", "{ created }"),
         Api("files.info", "files.read", "Dosya boyutu/var mı", "path", "{ exists, size }"),
+        Api("files.size", "files.read", "Dosya bayt boyutu", "path", "{ exists, bytes }"),
+        Api("files.readChunk", "files.read", "Büyük dosyayı parça parça okur", "path, offset, size?", "{ chunk, nextOffset, totalBytes, eof }"),
+        Api("files.append", "files.write", "Dosyanın sonuna parça ekler", "path, chunk", "{ appended, size }"),
         // ağ
         Api("net.fetch", "net.http", "HTTPS isteği atar (zaman aşımı, iptal, host sınırı)", "url, method?, headers?, body?, timeoutMs?, id?", "{ status, body, headers }"),
         Api("net.abort", "net.http", "Uçuş halindeki isteği iptal eder", "id", "{ aborted }"),
