@@ -137,7 +137,7 @@ object GitCommandCenter {
     /** Kirli çalışma ağacında geçiş engeli: (dirtyCount, blocked). */
     fun checkoutBlocked(dirtyCount: Int, force: Boolean): Boolean = dirtyCount > 0 && !force
 
-    /** [T-git-mask] URL/komut satırındaki kimlik bilgisini gizler: https://user:token@host → https://***@host. */
+    // [T-git-mask] URL/komut satırındaki kimlik bilgisini gizler: user:token@ bölümü ***@ olur.
     fun maskCredentials(text: String): String =
         Regex("https?://[^/@\\s]+@").replace(text) { m -> m.value.substringBefore("://") + "://***@" }
 
