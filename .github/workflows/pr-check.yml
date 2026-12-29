@@ -93,8 +93,6 @@ jobs:
           restore-keys: |
             gradle-bc-${{ hashFiles('src/android/**/*.gradle.kts', 'src/android/gradle.properties') }}-
             gradle-bc-
-            # [T-derleme-hatti-v2] H11: android-apk.yml (main push) 'gradle-...' önekiyle
-            # dolduruyor; PR cache kapsamı branch ile sınırlı, taban dal cache'i buradan gelir.
             gradle-
 
       - name: Install Android SDK
