@@ -28,7 +28,7 @@ class FeatureHubTest {
     fun filter_by_query_category_and_only_on() {
         assertEquals(listOf("sandbox"), FeatureHub.filter(features, query = "SANDBOX").map { it.id })
         assertEquals(6, FeatureHub.filter(features, category = "Ağ").size)
-        assertEquals(listOf("web_search", "live_screen"), FeatureHub.filter(features, onlyOn = true).map { it.id }.take(2))
+        assertEquals(setOf("web_search", "shizuku_layer", "live_screen"), FeatureHub.filter(features, onlyOn = true).map { it.id }.toSet())
         assertTrue(FeatureHub.filter(features, query = "açıklaması", category = "Geliştirme", onlyOn = true).isEmpty())
     }
 
