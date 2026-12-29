@@ -88,7 +88,7 @@ class UsageCostBudgetTest {
 
         val last = UsageRangeBounds.bounds(UsageRangePreset.LAST_MONTH, now, 0L)
         assertEquals(Calendar.FEBRUARY, monthOf(last.startMs, tz))
-        assertEquals(Calendar.MARCH, monthOf(last.endMs - 1, tz))
+        assertEquals(Calendar.FEBRUARY, monthOf(last.endMs - 1, tz))
         assertEquals(28 * 86_400_000L, last.endMs - last.startMs)
 
         val week = UsageRangeBounds.bounds(UsageRangePreset.THIS_WEEK, now, 0L)
