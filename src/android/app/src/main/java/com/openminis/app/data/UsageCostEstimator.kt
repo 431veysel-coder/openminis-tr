@@ -20,12 +20,13 @@ fun estimateUsageCost(
     val priced = HashSet<String>()
     for (r in records) {
         val u = try { JSONObject(r.tokenUsage) } catch (_: Exception) { continue }
-        val price = UsagePricingCatalog.resolve(r.modelId, overrides)
+        val mid = r.modelId.orEmpty()
+        val price = UsagePricingCatalog.resolve(mid, overrides)
         if (price == null) {
-            unpriced += r.modelId
+            unpriced += mid
             continue
         }
-        priced += r.modelId
+        priced += mid
         usd += UsageCost.compute(
             inputTokens = u.optLong("inputTokens", 0),
             outputTokens = u.optLong("outputTokens", 0),

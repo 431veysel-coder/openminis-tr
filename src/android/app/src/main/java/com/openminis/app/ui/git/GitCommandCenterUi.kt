@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -90,6 +91,7 @@ internal fun GitInProgressBanner(viewModel: GitPanelViewModel) {
             TextButton(onClick = { viewModel.command.runRaw(cmds.second) }) { Text("İptal") }
         }
     }
+}
 
 /**
  * [T-git-command-center] Komut menüsü: katalogdaki tüm eylemler (yıkıcılar
@@ -122,5 +124,4 @@ internal fun GitActionMenuDialog(viewModel: GitPanelViewModel, onDismiss: () -> 
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
     )
-}
 }
