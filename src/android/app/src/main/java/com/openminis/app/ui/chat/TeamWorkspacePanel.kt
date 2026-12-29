@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -256,7 +255,7 @@ internal fun TeamWorkspaceSheet(
                         selected = tab == 3,
                         onClick = { tab = 3 },
                         text = { Text(stringResource(R.string.team_tab_agents)) },
-                        icon = { Icon(m3Icon(Icons.Filled.PlayCircle), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        icon = { Icon(m3Icon(Icons.Filled.Groups), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.height(48.dp),
                     )
                 }

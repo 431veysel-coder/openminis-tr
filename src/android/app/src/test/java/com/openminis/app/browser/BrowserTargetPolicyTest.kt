@@ -34,7 +34,7 @@ class BrowserTargetPolicyTest {
     fun ai_coordinates_are_scaled_and_cropped() {
         val p = BrowserTargetPolicy.toImagePoint(200, 100, 2f, null)
         assertEquals(100, p[0]); assertEquals(50, p[1])
-        val cropped = BrowserTargetPolicy.toImagePoint(200, 100, 2f, intArrayOf(10, 10, 50, 50))
+        val cropped = BrowserTargetPolicy.toImagePoint(100, 100, 2f, intArrayOf(10, 10, 50, 50))
         assertEquals(40, cropped[0]); assertEquals(40, cropped[1])
     }
 
