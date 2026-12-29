@@ -49,6 +49,18 @@ def main() -> int:
         db = b.stdout.split('"decision": "', 1)[1].split('"', 1)[0]
         assert da == db, f"{cmd}: check={da} explain={db}"
 
+    # [T-policy-local] yerel katman: ekle -> deny, rm -> allow
+    r = run(["policy", "local", "add", "--deny", "^ls ", "--reason", "yerel test"], env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    r = run(["policy", "check", "ls -la"], env)
+    assert r.returncode == 1, r.stdout + r.stderr
+    r = run(["--json", "policy", "explain", "ls -la"], env)
+    assert '"kind": "deny"' in r.stdout, r.stdout
+    r = run(["policy", "local", "rm", "^ls "], env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    r = run(["policy", "check", "ls -la"], env)
+    assert r.returncode == 0, r.stdout + r.stderr
+
     print("ok")
     return 0
 
