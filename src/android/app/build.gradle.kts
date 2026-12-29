@@ -335,6 +335,9 @@ android {
         // database). Pure-JVM tests are unaffected — they never touch
         // resources.
         unitTests.isIncludeAndroidResources = true
+        // [T-derleme-hatti-v2] Tek JVM'de 7.847 test (63 Robolectric) 62 sn sürüyordu;
+        // 2 çatal paralel → ~30 sn. CI'da workers.max=8 ile uyumlu.
+        unitTests.all { it.maxParallelForks = 2 }
     }
 
     // [T-androidtest-release] This project has no debug buildType, and AGP
