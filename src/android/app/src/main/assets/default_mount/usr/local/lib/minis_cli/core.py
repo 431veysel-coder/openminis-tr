@@ -52,6 +52,45 @@ def want_json() -> bool:
     return _OUT_JSON
 
 
+class Exit:
+    """[T-cli-envelope] Çıkış kodu sözlüğü (0..6) — minis help exit-codes listeler."""
+    OK = 0
+    POLICY_DENIED = 1
+    USAGE = 2
+    NOT_FOUND = 3
+    TIMEOUT = 4
+    PERMISSION = 5
+    INTERNAL = 6
+
+    LABELS = {
+        0: ("success", "başarılı"),
+        1: ("policy denied", "politika reddi"),
+        2: ("usage error", "kullanım hatası"),
+        3: ("not found", "bulunamadı"),
+        4: ("timeout", "zaman aşımı"),
+        5: ("permission denied", "izin yok"),
+        6: ("internal error", "iç hata"),
+    }
+
+
+def emit_envelope(command: str, data=None, error: dict | None = None) -> None:
+    """[T-cli-envelope] Standart --json zarfı: ok/command/data/error{code,message,hint}.
+
+    Yeni komutlar bunu kullanır; mevcut emit() davranışı değişmez.
+    """
+    payload = {
+        "ok": error is None,
+        "command": command,
+        "data": data if error is None else None,
+        "error": None if error is None else {
+            "code": str(error.get("code", "ERROR")),
+            "message": str(error.get("message", "")),
+            "hint": str(error.get("hint", "")),
+        },
+    }
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2, default=str) + "\n")
+
+
 def emit(obj, human: str | None = None) -> None:
     """--json modunda JSON, aksi hâlde insan metni yazdırır."""
     if _OUT_JSON:

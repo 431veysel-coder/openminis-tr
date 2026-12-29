@@ -284,6 +284,14 @@ def cmd_help(args: list[str]) -> int:
         return print_overview()
     if args[0] == "--all":
         return print_overview(show_all=True)
+    if args[0] == "exit-codes":
+        # [T-cli-envelope] çıkış kodu sözlüğü (0..6)
+        if C.want_json():
+            C.emit({"exit_codes": [{"code": k, "en": v[0], "tr": v[1]} for k, v in C.Exit.LABELS.items()]})
+        else:
+            for k, v in C.Exit.LABELS.items():
+                print(f"{k}  {v[1] if C._TR else v[0]}")
+        return 0
     if args[0] == "--search":
         # [T-cli-help-search] komut adı + en/tr açıklama + örneklerde arama
         word = " ".join(args[1:]).strip().lower()

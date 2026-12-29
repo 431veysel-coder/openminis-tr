@@ -111,6 +111,23 @@ def main(argv: list[str] | None = None) -> int:
         elif a in ("--json", "-j"):
             C.set_json(True)
             argv = argv[1:]
+        elif a == "--output" and len(argv) > 1:
+            # [T-cli-envelope] --output json|table|text (json == --json)
+            mode = argv[1].strip().lower()
+            if mode == "json":
+                C.set_json(True)
+            elif mode not in ("table", "text"):
+                sys.stderr.write("usage: --output json|table|text\n")
+                return C.Exit.USAGE
+            argv = argv[2:]
+        elif a.startswith("--output="):
+            mode = a.split("=", 1)[1].strip().lower()
+            if mode == "json":
+                C.set_json(True)
+            elif mode not in ("table", "text"):
+                sys.stderr.write("usage: --output json|table|text\n")
+                return C.Exit.USAGE
+            argv = argv[1:]
         elif a in ("-q", "--quiet"):
             os.environ["MINIS_QUIET"] = "1"
             argv = argv[1:]
