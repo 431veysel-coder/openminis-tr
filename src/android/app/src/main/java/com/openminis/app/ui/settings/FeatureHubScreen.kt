@@ -16,13 +16,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,8 +67,53 @@ internal fun FeatureHubScreen(
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
             )
 
+            var query by remember { mutableStateOf("") }
+            var onlyOn by remember { mutableStateOf(false) }
+            // [T-feature-hub] Saf filtre/arama modülü (FeatureBundles.kt) — ekran yalnız çizer.
+            val toggles = remember(version) {
+                FeatureRegistry.ALL.map { f ->
+                    FeatureToggle(
+                        id = f.id,
+                        title = context.getString(f.titleRes),
+                        description = context.getString(f.descRes),
+                        category = context.getString(f.category.labelRes),
+                        on = runCatching { f.isOn(context) }.getOrDefault(false),
+                        switchable = f.switchable,
+                        route = f.route,
+                    )
+                }
+            }
+            val visibleIds = remember(toggles, query, onlyOn) {
+                FeatureHub.filter(toggles, query, onlyOn = onlyOn).map { it.id }.toSet()
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                singleLine = true,
+                label = { Text("Özellik ara") },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = onlyOn,
+                    onClick = { onlyOn = !onlyOn },
+                    label = { Text("Yalnız açık") },
+                )
+                Text(
+                    text = "${visibleIds.size} sonuç",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             FeatureCategory.entries.forEach { cat ->
-                val items = remember(version, cat) { FeatureRegistry.byCategory(cat) }
+                val items = remember(version, cat, visibleIds) {
+                    FeatureRegistry.byCategory(cat).filter { it.id in visibleIds }
+                }
                 if (items.isEmpty()) return@forEach
                 Text(
                     text = stringResource(cat.labelRes),

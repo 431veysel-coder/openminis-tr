@@ -16,7 +16,7 @@ data class FeatureToggle(
     val route: String? = null,
 )
 
-/** Ön ayar demeti: bir tıkla açılacak/kapalı kalacak özellikler. */
+/** Ön ayar demeti: bir tıkla açılacak/kapalı kalacak özellikler. id'ler FeatureRegistry.ALL ile birebir eşleşir (FeatureHubTest doğrular). */
 data class FeatureBundle(
     val id: String,
     val title: String,
@@ -32,19 +32,19 @@ object FeatureHub {
         FeatureBundle(
             id = "privacy", title = "Gizlilik öncelikli",
             description = "Ağ tabanlı yardımcı özellikleri kapatır, yerel çalışanları korur.",
-            enable = listOf("auto_update_check"),
-            disable = listOf("web_search", "telemetry"),
+            enable = emptyList(),
+            disable = listOf("live_screen", "live_intervention"),
         ),
         FeatureBundle(
             id = "power", title = "Güç tasarrufu",
             description = "Arka plan tetikleyicileri ve yüksek yenileme oranını kapatır.",
-            enable = emptyList(),
-            disable = listOf("background_triggers", "high_refresh_rate"),
+            enable = listOf("pause_on_screen_off", "fold_ai_process"),
+            disable = listOf("live_screen", "live_intervention"),
         ),
         FeatureBundle(
             id = "developer", title = "Geliştirici",
             description = "Sandbox, kök/Shizuku hata ayıklama ve ayrıntılı günlükler.",
-            enable = listOf("sandbox", "debug_logs", "shizuku_layer"),
+            enable = listOf("terminal_lanes", "design_mode", "evolution", "git_panel", "fleet"),
             disable = emptyList(),
         ),
     )
