@@ -3652,4 +3652,12 @@
     <string name="git_panel_err_permission">Permission denied — the file or repository is read-only.</string>
     <string name="git_panel_err_not_repo">This folder is not a Git repository.</string>
     <string name="git_panel_err_locked">Another Git operation is in progress — try again in a moment.</string>
+    <string name="team_tab_agents">Ajanlar</string>
+    <string name="team_summary_counts">Çalışan: %1$d · Kuyruk: %2$d · Hata: %3$d</string>
+    <string name="team_search_hint">Üye ara: ad veya model</string>
+    <string name="team_filter_all">Tümü</string>
+    <string name="team_agents_summary">%1$d ajan · %2$d kuyrukta iş</string>
+    <string name="team_agents_tick">Turu çalıştır</string>
+    <string name="team_agents_empty">Henüz ajan yok. Ekip ekranından ekleyebilir veya fleet aracını çağırabilirsiniz.</string>
+    <string name="team_agents_queue">%1$d kuyruk · %2$d çalışan</string>
 </resources>

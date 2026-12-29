@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -36,7 +35,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.R
+import com.openminis.app.ui.uipatch.UiPatchRow
 import com.openminis.app.service.SubAgentActivityTracker
 import com.openminis.app.service.SubAgentEvent
 import com.openminis.app.service.SubAgentEventBus
@@ -140,9 +143,12 @@ internal fun TeamWorkspaceSheet(
     val selected = selectedId?.let { snapshots[it] }
     val selectedActive = selectedId != null && selectedId in liveIds
     if (selectedId != null && selected == null) selectedId = null
-    val orderedIds = remember(snapshots, liveIds) {
-        snapshots.keys.sortedWith(compareBy({ it !in liveIds }, { snapshots[it]?.startedAt ?: 0L }))
+    // [T-team-workspace] Saf durum modülü (TeamWorkspaceState) panelin sıralamasını,
+    // rozetini ve sayaçlarını besler: canlı/arşiv üye → TeamAgentRow → sortTeamAgents.
+    val agentRows = remember(snapshots, liveIds) {
+        snapshots.values.map { it.toAgentRow(isLive = it.id in liveIds) }
     }
+    val orderedIds = remember(agentRows) { sortTeamAgents(agentRows).map { it.id } }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -245,7 +251,15 @@ internal fun TeamWorkspaceSheet(
                         icon = { Icon(m3Icon(Icons.Filled.PlayCircleFilled), contentDescription = null, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.height(48.dp),
                     )
+                    Tab(
+                        selected = tab == 3,
+                        onClick = { tab = 3 },
+                        text = { Text(stringResource(R.string.team_tab_agents)) },
+                        icon = { Icon(m3Icon(Icons.Filled.Groups), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        modifier = Modifier.height(48.dp),
+                    )
                 }
+                UiPatchRow(screen = "team", sessionId = sessionId)
                 when (tab) {
                     0 -> MembersTab(
                         orderedIds = orderedIds,
@@ -255,7 +269,8 @@ internal fun TeamWorkspaceSheet(
                         onStop = onStop,
                     )
                     1 -> TasksTab(sessionId = sessionId, context = context)
-                    else -> ActivityTab(sessionId = sessionId, snapshots = snapshots)
+                    2 -> ActivityTab(sessionId = sessionId, snapshots = snapshots)
+                    else -> AgentsTab(context = context)
                 }
             }
         }
@@ -291,328 +306,57 @@ private fun MembersTab(
         }
         return
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-        contentPadding = PaddingValues(vertical = 4.dp),
-    ) {
-        items(orderedIds, key = { it }) { id ->
-            val m = snapshots[id] ?: return@items
-            TeamMemberRow(
-                member = m,
-                isActive = id in liveIds,
-                onOpen = { onOpen(id) },
-                onStop = { onStop(id) },
-            )
-        }
+    val rows = remember(orderedIds, snapshots, liveIds) {
+        orderedIds.mapNotNull { id -> snapshots[id]?.let { it.toAgentRow(isLive = id in liveIds) } }
     }
-}
-
-@Composable
-private fun TasksTab(sessionId: String, context: android.content.Context) {
-    val version by AgentPlanStore.version.collectAsStateWithLifecycle()
-    var plans by remember(sessionId) { mutableStateOf<List<AgentPlanStore.Plan>>(emptyList()) }
-    LaunchedEffect(version, sessionId) {
-        plans = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { AgentPlanStore.list(sessionId, context) }.getOrDefault(emptyList())
-        }
-    }
-    if (plans.isEmpty()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.team_tasks_empty),
-                fontSize = 14.sp,
-                color = ChatColors.secondaryText,
-            )
-        }
-        return
-    }
-    // [T-team-kanban] Four lanes: todo → doing → waiting for review → done.
-    // A failed item sits in the review lane because it needs a human/agent
-    // look before it can be closed. The board scrolls horizontally so each
-    // lane keeps a readable width on a phone screen.
-    val lanes = listOf(
-        KanbanLane(stringResource(R.string.team_kanban_todo), plans.filter { it.status == "pending" }, ChatColors.secondaryText),
-        KanbanLane(stringResource(R.string.team_kanban_doing), plans.filter { it.status == "active" }, IosBlue),
-        KanbanLane(stringResource(R.string.team_kanban_review), plans.filter { it.status == "review" || it.status == "failed" }, IosRed),
-        KanbanLane(stringResource(R.string.team_kanban_done), plans.filter { it.status == "done" }, ChatColors.primaryText.copy(alpha = 0.6f)),
-    )
-    KanbanBoard(lanes)
-}
-
-private data class KanbanLane(
-    val title: String,
-    val items: List<AgentPlanStore.Plan>,
-    val tint: Color,
-)
-
-@Composable
-private fun KanbanBoard(lanes: List<KanbanLane>) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        lanes.forEach { lane ->
-            Column(
-                modifier = Modifier
-                    .width(232.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(ChatColors.secondaryBg)
-                    .padding(vertical = 6.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = lane.title,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = lane.tint,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = lane.items.size.toString(),
-                        fontSize = 11.sp,
-                        color = ChatColors.secondaryText,
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    if (lane.items.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.team_kanban_empty),
-                            fontSize = 12.sp,
-                            color = ChatColors.secondaryText,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        )
-                    }
-                    lane.items.forEach { plan -> TaskRow(plan) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TaskRow(plan: AgentPlanStore.Plan) {
-    val icon = when (plan.status) {
-        "done" -> Icons.Filled.CheckCircle
-        "active" -> Icons.Filled.PlayCircle
-        "review" -> Icons.Filled.PlayCircle
-        "failed" -> Icons.Filled.Error
-        else -> Icons.Outlined.RadioButtonUnchecked
-    }
-    val tint = when (plan.status) {
-        "done" -> ChatColors.primaryText.copy(alpha = 0.6f)
-        "active" -> IosBlue
-        "review" -> ChatColors.secondaryText
-        "failed" -> IosRed
-        else -> ChatColors.secondaryText
-    }
-    val label = when (plan.status) {
-        "done" -> stringResource(R.string.subagent_status_done)
-        "active" -> stringResource(R.string.subagent_status_running)
-        "review" -> stringResource(R.string.team_task_review)
-        "failed" -> stringResource(R.string.subagent_status_failed)
-        else -> stringResource(R.string.team_task_pending)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(m3Icon(icon), contentDescription = label, tint = tint, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = plan.title,
-                fontSize = 14.sp,
-                color = ChatColors.primaryText,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (plan.description.isNotBlank()) {
-                Text(
-                    text = plan.description,
-                    fontSize = 12.sp,
-                    color = ChatColors.secondaryText,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                color = tint,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TeamMemberRow(
-    member: SubAgentActivityTracker.Member,
-    isActive: Boolean,
-    onOpen: () -> Unit,
-    onStop: () -> Unit,
-) {
-    val phase = SubAgentPhase.fromKey(member.phase)
-    val elapsedSeconds = rememberElapsedSeconds(member, isActive)
-    val dotColor: Color = when {
-        isActive -> phaseColor(phase)
-        member.error != null -> IosRed
-        else -> ChatColors.disabledText
-    }
-    val statusLine = when {
-        isActive -> {
-            val phaseLabel = stringResource(phase.labelRes())
-            if (member.currentTool.isNotBlank()) phaseLabel + " · " + member.currentTool else phaseLabel
-        }
-        member.error == "stopped" -> stringResource(R.string.team_status_stopped)
-        member.error != null -> stringResource(R.string.subagent_status_failed)
-        else -> stringResource(R.string.subagent_status_done)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 5.dp)
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(dotColor),
+    var query by remember { mutableStateOf("") }
+    var badgeFilter by remember { mutableStateOf<TeamBadge?>(null) }
+    val filtered = remember(rows, query, badgeFilter) { filterTeamAgents(rows, query, badgeFilter) }
+    val summary = remember(rows) { summarizeTeam(rows) }
+    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+        Text(
+            text = stringResource(R.string.team_summary_counts, summary.working, summary.queued, summary.errors),
+            fontSize = 12.sp,
+            color = ChatColors.secondaryText,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         )
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = member.title.ifBlank { stringResource(R.string.subagent_fallback_label) },
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = ChatColors.primaryText,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val identity = listOfNotNull(
-                member.role?.takeIf { it.isNotBlank() },
-                member.model?.takeIf { it.isNotBlank() },
-                if (member.turnCap > 0) {
-                    stringResource(R.string.subagent_turn_of, member.turnIndex.coerceAtLeast(1), member.turnCap)
-                } else null,
-                if (isActive && elapsedSeconds > 0L) {
-                    stringResource(R.string.team_member_elapsed, formatElapsed(elapsedSeconds))
-                } else null,
-            ).joinToString(" · ")
-            if (identity.isNotBlank()) {
-                Text(
-                    text = identity,
-                    fontSize = 12.sp,
-                    color = ChatColors.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = statusLine,
-                fontSize = 12.sp,
-                color = if (isActive) dotColor else ChatColors.secondaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            member.lastStep.takeIf { it.isNotBlank() }?.let { last ->
-                Text(
-                    text = stringResource(R.string.team_member_last_output, last),
-                    fontSize = 11.sp,
-                    color = ChatColors.secondaryText,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            member.error?.takeIf { it.isNotBlank() && it != "stopped" }?.let { err ->
-                Text(
-                    text = err,
-                    fontSize = 11.sp,
-                    color = IosRed,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (isActive) {
-            IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    m3Icon(Icons.Filled.Stop),
-                    contentDescription = stringResource(R.string.subagent_stop_desc, member.title),
-                    tint = IosRed,
-                )
-            }
-        }
-    }
-}
-
-/**
- * Sohbet ekranının sağ kenarındaki katlanmış "Ekip" sekmesi: ikon + üye sayısı.
- * Dokununca [TeamWorkspaceSheet] açılır. Küçük ekranlarda sohbetin genişliğini
- * yemez; yalnızca dar bir şerit kaplar.
- */
-@Composable
-internal fun TeamEdgeTab(
-    memberCount: Int,
-    activeCount: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = ChatColors.secondaryBg,
-        shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
-        shadowElevation = 2.dp,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            singleLine = true,
+            label = { Text(stringResource(R.string.team_search_hint)) },
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
-                m3Icon(Icons.Filled.Groups),
-                contentDescription = stringResource(R.string.team_panel_title),
-                tint = if (activeCount > 0) MaterialTheme.colorScheme.primary else ChatColors.secondaryText,
-                modifier = Modifier.size(18.dp),
+            FilterChip(
+                selected = badgeFilter == null,
+                onClick = { badgeFilter = null },
+                label = { Text(stringResource(R.string.team_filter_all)) },
             )
-            Text(
-                text = if (activeCount > 0) "$activeCount" else "$memberCount",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = ChatColors.primaryText,
-            )
-            Text(
-                text = stringResource(R.string.team_edge_tab),
-                fontSize = 9.sp,
-                color = ChatColors.secondaryText,
-                maxLines = 1,
-            )
+            listOf(TeamBadge.WORKING, TeamBadge.QUEUED, TeamBadge.ERROR, TeamBadge.PAUSED).forEach { b ->
+                FilterChip(
+                    selected = badgeFilter == b,
+                    onClick = { badgeFilter = if (badgeFilter == b) null else b },
+                    label = { Text(b.label) },
+                )
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(vertical = 4.dp),
+        ) {
+            items(filtered, key = { it.id }) { row ->
+                val m = snapshots[row.id] ?: return@items
+                TeamMemberRow(
+                    member = m,
+                    isActive = row.id in liveIds,
+                    onOpen = { onOpen(row.id) },
+                    onStop = { onStop(row.id) },
+                )
+            }
         }
     }
 }

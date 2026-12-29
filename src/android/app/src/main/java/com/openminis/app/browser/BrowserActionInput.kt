@@ -44,6 +44,10 @@ data class BrowserActionInput(
      * (Unix seconds). Values are loosely typed (String / Boolean / Number).
      */
     val cookies: List<Map<String, Any?>>? = null,
+    /** [T-browser-target] user | ai — ai = ajanın sanal ekranındaki tarayıcı. */
+    val target: String = "user",
+    /** [T-browser-region] screenshot için kırpma bölgesi: [x, y, w, h]. */
+    val region: List<Int>? = null,
 ) {
     companion object {
         fun parse(json: String): BrowserActionInput? {
@@ -83,6 +87,10 @@ data class BrowserActionInput(
                     timeoutMs = if (obj.has("timeout")) obj.optInt("timeout") else null,
                     fullPage = obj.optBoolean("full_page", false),
                     cookies = parseCookies(obj),
+                    target = BrowserTargetPolicy.normalizeTarget(obj.optString("target", "user")),
+                    region = obj.optJSONArray("region")?.let { a ->
+                        (0 until a.length()).map { a.optInt(it, -1) }.takeIf { it.size == 4 && it.all { v -> v >= 0 } }
+                    },
                 )
             } catch (_: Exception) {
                 null
