@@ -96,7 +96,7 @@ class GitPanelViewModel(
     internal var guestRoot: String? = null
 
     /** [T-git-command-center] Komuta merkezi durumu ayrı dosyada (GitPanelCommandExt.kt). */
-    val command: GitPanelCommandController by lazy {
+    internal val command: GitPanelCommandController by lazy {
         GitPanelCommandController(
             sessionId = sessionId,
             guestRoot = { guestRoot },
