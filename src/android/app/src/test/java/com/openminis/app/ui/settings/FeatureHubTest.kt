@@ -62,4 +62,14 @@ class FeatureHubTest {
         assertEquals(1, cov.first().second)
         assertEquals(3, cov.first().third)
     }
+
+    @Test
+    fun bundles_reference_real_registry_ids() {
+        val ids = FeatureRegistry.ALL.map { it.id }.toSet()
+        FeatureHub.BUNDLES.forEach { b ->
+            (b.enable + b.disable).forEach { id ->
+                assertTrue("demet '${b.id}' bilinmeyen id içeriyor: $id", id in ids)
+            }
+        }
+    }
 }
