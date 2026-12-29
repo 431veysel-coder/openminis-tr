@@ -18,11 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  */
 @Composable
 internal fun GitActionConfirmDialog(viewModel: GitPanelViewModel) {
-    val pending by viewModel.pendingConfirmation.collectAsStateWithLifecycle()
+    val pending by viewModel.command.pendingConfirmation.collectAsStateWithLifecycle()
     val spec = pending ?: return
     val previewArgs = com.openminis.app.git.GitCommandCenter.actionArgs(spec.id)
     AlertDialog(
-        onDismissRequest = { viewModel.cancelPending() },
+        onDismissRequest = { viewModel.command.cancelPending() },
         title = { Text(spec.title) },
         text = {
             Column {
@@ -39,10 +39,10 @@ internal fun GitActionConfirmDialog(viewModel: GitPanelViewModel) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { viewModel.confirmPending() }) { Text("Onayla") }
+            TextButton(onClick = { viewModel.command.confirmPending() }) { Text("Onayla") }
         },
         dismissButton = {
-            TextButton(onClick = { viewModel.cancelPending() }) { Text("Vazgeç") }
+            TextButton(onClick = { viewModel.command.cancelPending() }) { Text("Vazgeç") }
         },
     )
 }
@@ -53,7 +53,7 @@ internal fun GitActionConfirmDialog(viewModel: GitPanelViewModel) {
  */
 @Composable
 internal fun GitJournalList(viewModel: GitPanelViewModel, modifier: Modifier = Modifier) {
-    val journal by viewModel.journal.collectAsStateWithLifecycle()
+    val journal by viewModel.command.journal.collectAsStateWithLifecycle()
     if (journal.isEmpty()) {
         Text(
             "Henüz komut yok.",
@@ -75,7 +75,7 @@ internal fun GitJournalList(viewModel: GitPanelViewModel, modifier: Modifier = M
  */
 @Composable
 internal fun GitInProgressBanner(viewModel: GitPanelViewModel) {
-    val label by viewModel.inProgress.collectAsStateWithLifecycle()
+    val label by viewModel.command.inProgress.collectAsStateWithLifecycle()
     val l = label ?: return
     val cmds = com.openminis.app.git.GitCommandCenter.continueCommands(l) ?: return
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {

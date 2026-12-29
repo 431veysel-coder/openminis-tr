@@ -95,70 +95,15 @@ class GitPanelViewModel(
     /** Guest path of [hostDir] — what sandbox commands `-C` into. */
     internal var guestRoot: String? = null
 
-    /** [T-git-command-center] Son 50 komut günlüğü (kimlik bilgileri maskeli). */
-    private val _journal = MutableStateFlow<List<String>>(emptyList())
-    val journal: StateFlow<List<String>> = _journal.asStateFlow()
-
-    /** Onay bekleyen yıkıcı eylem (null = yok). */
-    private val _pendingConfirmation = MutableStateFlow<com.openminis.app.git.GitActionSpec?>(null)
-    val pendingConfirmation: StateFlow<com.openminis.app.git.GitActionSpec?> = _pendingConfirmation.asStateFlow()
-
-    private var pendingAction: Triple<String, String?, String?>? = null
-
-    /** Yarıda kalan işlem etiketi (rebase/merge/cherry-pick/revert/bisect) ya da null. */
-    private val _inProgress = MutableStateFlow<String?>(null)
-    val inProgress: StateFlow<String?> = _inProgress.asStateFlow()
-
-    /** [T-git-command-center] Eylem kataloğundan panel komutu; yıkıcıysa onay yayınlar. */
-    fun runAction(id: String, arg: String? = null, message: String? = null) {
-        val spec = com.openminis.app.git.GitCommandCenter.action(id) ?: run {
-            _state.value = _state.value.copy(notice = "Bilinmeyen eylem: $id")
-            return
-        }
-        if (com.openminis.app.git.GitCommandCenter.requiresConfirmation(id)) {
-            pendingAction = Triple(id, arg, message)
-            _pendingConfirmation.value = spec
-            return
-        }
-        executeAction(id, arg, message)
-    }
-
-    fun confirmPending() {
-        val p = pendingAction ?: return
-        pendingAction = null
-        _pendingConfirmation.value = null
-        executeAction(p.first, p.second, p.third)
-    }
-
-    fun cancelPending() {
-        pendingAction = null
-        _pendingConfirmation.value = null
-    }
-
-    fun dismissJournal() { _journal.value = emptyList() }
-
-    private fun executeAction(id: String, arg: String?, message: String?) {
-        val args = com.openminis.app.git.GitCommandCenter.actionArgs(id, arg, message) ?: run {
-            _state.value = _state.value.copy(notice = "Bu eylem için argüman eksik: $id")
-            return
-        }
-        recordJournal(args)
-        mutate {
-            val err = GitCli.execSimple(sessionId, *args.toTypedArray(), root = guestRoot)
-            if (err == null) null else "git ${args.joinToString(" ")}: $err"
-        }
-    }
-
-    private fun recordJournal(args: List<String>) {
-        val line = com.openminis.app.git.GitCommandCenter.maskCredentials("git " + args.joinToString(" ") { it.take(200) })
-        _journal.value = com.openminis.app.git.GitCommandCenter.trimJournal(_journal.value + line, 50)
-    }
-
-    /** [T-git-command-center] Yarıda işlem etiketini tazele (gitDir = repo/.git). */
-    fun refreshInProgress() {
-        val dir = listOfNotNull(hostDir?.let { java.io.File(it, ".git") }, guestRoot?.let { java.io.File(it, ".git") })
-            .firstOrNull { it.exists() }
-        _inProgress.value = com.openminis.app.git.GitCommandCenter.inProgressLabel(dir)
+    /** [T-git-command-center] Komuta merkezi durumu ayrı dosyada (GitPanelCommandExt.kt). */
+    val command: GitPanelCommandController by lazy {
+        GitPanelCommandController(
+            sessionId = sessionId,
+            guestRoot = { guestRoot },
+            hostDir = { hostDir },
+            mutate = { op -> mutate(op) },
+            notice = { msg -> _state.value = _state.value.copy(notice = msg) },
+        )
     }
 
     init {
