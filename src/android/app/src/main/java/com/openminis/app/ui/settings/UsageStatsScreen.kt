@@ -396,6 +396,7 @@ fun UsageStatsScreen(
 
         // ── Totals ───────────────────────────────────────────────────────────
         SettingsSection(header = stringResource(R.string.usage_section_total)) {
+            UsageCostLine(records = records)
             UsageSummaryCard(grandTotal = grandTotal, timeRange = timeRange)
         }
 
