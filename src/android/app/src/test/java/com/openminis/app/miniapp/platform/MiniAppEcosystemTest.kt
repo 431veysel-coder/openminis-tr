@@ -181,4 +181,33 @@ class MiniAppEcosystemTest {
         )
         assertEquals(listOf("Araç", "Oyun"), MiniAppEcosystem.categories(list))
     }
+
+    @Test
+    fun call_guard_decides_permission_cycle_and_depth() {
+        val dep = manifest("veri", extra = JSONObject().put(
+            "exports", org.json.JSONArray().put(JSONObject().put("id", "oku").put("permission", "clipboard")),
+        ))
+        val apps = listOf(rec(dep))
+        // izin yok → PERMISSION
+        assertEquals(CallDecision.PERMISSION, MiniAppCallGuard.decide("cagiran", "oku", apps, emptySet()).first)
+        // izin var → OK
+        assertEquals(CallDecision.OK, MiniAppCallGuard.decide("cagiran", "oku", apps, setOf("clipboard")).first)
+        // kendini çağırma
+        assertEquals(CallDecision.SELF, MiniAppCallGuard.decide("veri", "oku", apps, setOf("clipboard")).first)
+        // yığın döngüsü
+        assertEquals(CallDecision.CYCLE, MiniAppCallGuard.decide("cagiran", "oku", apps, setOf("clipboard"), stack = listOf("oku")).first)
+        // derinlik sınırı
+        assertEquals(CallDecision.DEPTH, MiniAppCallGuard.decide("cagiran", "oku", apps, setOf("clipboard"), depth = MiniAppCallGuard.MAX_DEPTH).first)
+        // hiç yok
+        assertEquals(CallDecision.NOT_FOUND, MiniAppCallGuard.decide("cagiran", "yok", apps, emptySet()).first)
+    }
+
+    @Test
+    fun call_guard_marks_suspended_provider() {
+        val dep = manifest("veri", extra = JSONObject().put(
+            "exports", org.json.JSONArray().put(JSONObject().put("id", "oku")),
+        ))
+        val suspended = MiniAppPlatformStore.Record(manifest = dep, enabled = true, suspended = true)
+        assertEquals(CallDecision.SUSPENDED, MiniAppCallGuard.decide("cagiran", "oku", listOf(suspended), emptySet()).first)
+    }
 }
