@@ -49,6 +49,8 @@ object GitTaskDesk {
     @Volatile private var loaded = false
     private var workerJob: Job? = null
 
+    private fun appCtx(ctx: Context): Context = ctx.applicationContext
+
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun ensureLoaded(ctx: Context) {
@@ -60,6 +62,38 @@ object GitTaskDesk {
             _tasks.value = GitTaskCodec.decode(prefs(app).getString(KEY, "") ?: "")
             loaded = true
         }
+        // [T-ci-event-loop] Uygulama yeniden açıldı: yarıda kalmış (RUNNING) görev
+        // varsa ajan kesilmiş demektir — otomatik yeniden kuyruğa al (döngü).
+        runCatching { recoverStalled(app) }
+    }
+
+    /**
+     * [T-ci-event-loop] İşçi yokken RUNNING görünen görevler kesilmiş ajanlardır:
+     * deneme hakkı varsa QUEUED'a geri alınır, yoksa FAILED. Dönüş: kurtarılan id'ler.
+     */
+    fun recoverStalled(ctx: Context): List<String> {
+        val now = System.currentTimeMillis()
+        val stalled = _tasks.value.filter { it.status == GitTaskStatus.RUNNING }
+        if (stalled.isEmpty()) return emptyList()
+        val recovered = ArrayList<String>()
+        val next = _tasks.value.map { t ->
+            if (t.status != GitTaskStatus.RUNNING) t
+            else {
+                recovered += t.id
+                if (t.attempt < t.maxAttempts) t.copy(status = GitTaskStatus.QUEUED, lastError = "kesildi: yeniden deneme", updatedAtMs = now)
+                else t.copy(status = GitTaskStatus.FAILED, lastError = "kesildi: deneme sınırı", updatedAtMs = now)
+            }
+        }
+        persist(next)
+        if (recovered.isNotEmpty()) {
+            AppLogger.info(TAG, "recoverStalled: ${recovered.size} görev yeniden kuyruğa alındı")
+            // [T-ci-event-loop] Kesilme bir OLAYDIR: dal döngüsüne bildir, yeniden dene.
+            stalled.map { it.branch }.filter { it.isNotBlank() }.distinct().forEach { br ->
+                runCatching { CiLoopStore.onAgentInterrupted(appCtx(ctx), br, reason = "yeniden başlatma") }
+            }
+            kick(ctx)
+        }
+        return recovered
     }
 
     private fun persist(list: List<GitTask>) {
@@ -124,12 +158,54 @@ object GitTaskDesk {
     /** BuildSeat bir CI kırmızısı bildirdi: açık görevi düzeltme turuna al. */
     fun feedCiFailure(ctx: Context, logTail: String) {
         ensureLoaded(ctx)
-        val now = System.currentTimeMillis()
         val target = _tasks.value.firstOrNull { it.status == GitTaskStatus.RUNNING || it.status == GitTaskStatus.DONE || it.status == GitTaskStatus.NEEDS_FIX }
             ?: return
+        feedTarget(ctx, target, logTail)
+    }
+
+    /**
+     * [T-ci-event-loop] Dal bazlı kırmızı besleme: yalnız o dala ait açık görev
+     * düzeltme turuna alınır. Birden çok dalda iş varken diğerleri karışmaz.
+     */
+    fun feedCiFailure(ctx: Context, branch: String, runId: Long, logTail: String) {
+        ensureLoaded(ctx)
+        val target = _tasks.value.firstOrNull {
+            it.branch.equals(branch, ignoreCase = true) &&
+                (it.status == GitTaskStatus.RUNNING || it.status == GitTaskStatus.DONE || it.status == GitTaskStatus.NEEDS_FIX)
+        } ?: _tasks.value.firstOrNull {
+            it.branch.isBlank() &&
+                (it.status == GitTaskStatus.RUNNING || it.status == GitTaskStatus.DONE || it.status == GitTaskStatus.NEEDS_FIX)
+        } ?: return
+        feedTarget(ctx, target, "[$branch #$runId] $logTail")
+    }
+
+    private fun feedTarget(ctx: Context, target: GitTask, logTail: String) {
+        val now = System.currentTimeMillis()
         val next = GitTaskFlow.needsFix(target, logTail, now) ?: return
         update(target.id) { next }
         kick(ctx)
+    }
+
+    /** [T-ci-event-loop] Kesilen ajanın dalındaki görevleri yeniden kuyruğa al. */
+    fun rekickBranch(ctx: Context, branch: String): Int {
+        ensureLoaded(ctx)
+        val now = System.currentTimeMillis()
+        var changed = 0
+        val next = _tasks.value.map { t ->
+            val mine = t.branch.equals(branch, ignoreCase = true) ||
+                (t.branch.isBlank() && t.status == GitTaskStatus.RUNNING)
+            if (mine && (t.status == GitTaskStatus.NEEDS_FIX || t.status == GitTaskStatus.RUNNING || t.status == GitTaskStatus.FAILED)) {
+                if (t.attempt < t.maxAttempts) {
+                    changed++
+                    t.copy(status = GitTaskStatus.QUEUED, lastError = "kesildi: yeniden deneme", updatedAtMs = now)
+                } else t
+            } else t
+        }
+        if (changed > 0) {
+            persist(next)
+            kick(ctx)
+        }
+        return changed
     }
 
     /** İşçiyi başlat (zaten çalışıyorsa dokunmaz). */
@@ -173,8 +249,17 @@ object GitTaskDesk {
                 update(task.id) { GitTaskFlow.onFailure(it, t.message ?: "bilinmeyen hata", now) }
             },
         )
+        // [T-ci-event-loop] Ajan turu bitti: dal döngüsüne OLAY olarak bildir.
+        val after = _tasks.value.firstOrNull { it.id == task.id }
+        if (task.branch.isNotBlank() && after != null) {
+            runCatching {
+                if (after.status == GitTaskStatus.DONE) {
+                    CiLoopStore.onAgentDone(appCtx(ctx), task.branch)
+                }
+            }
+        }
         // Başarısız görev hak varsa QUEUED'a döndü → döngü tekrar alır; sabit bekleme.
-        if (_tasks.value.firstOrNull { it.id == task.id }?.status == GitTaskStatus.QUEUED) delay(1_500)
+        if (after?.status == GitTaskStatus.QUEUED) delay(1_500)
     }
 
     internal fun buildPrompt(t: GitTask): String {
