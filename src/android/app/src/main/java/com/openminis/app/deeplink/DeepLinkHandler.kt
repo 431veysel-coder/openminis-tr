@@ -91,6 +91,9 @@ sealed class DeepLinkAction {
      */
     data class OpenSettingsScreen(val route: String) : DeepLinkAction()
 
+    /** [T-feature-deeplink] minis://feature/<id> — Özellik Merkezi'ni o özellikte açar/vurgular. */
+    data class OpenFeature(val featureId: String) : DeepLinkAction()
+
     /**
      * Launch the in-chat HTML preview, fullscreen, for a pinned home-screen
      * shortcut.
@@ -167,6 +170,10 @@ object DeepLinkHandler {
             "route" -> {
                 val route = uri.encodedPath?.removePrefix("/")?.let { Uri.decode(it) }.orEmpty()
                 if (route.isBlank()) DeepLinkAction.Unknown else DeepLinkAction.OpenSettingsScreen(route)
+            }
+            "feature" -> {
+                val id = uri.pathSegments.firstOrNull()?.trim()?.lowercase().orEmpty()
+                if (id.isEmpty()) DeepLinkAction.Unknown else DeepLinkAction.OpenFeature(id)
             }
             "settings" -> parseSettingsPath(uri)
             "session" -> {
