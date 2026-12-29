@@ -21,6 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,13 +57,88 @@ internal fun FeatureHubScreen(
 ) {
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
+    // [T-feature-hub] 08.2: toplu işlem menüsü + 5 sn "Geri al" şeridi.
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+    var undo by remember { mutableStateOf<Map<String, Boolean>?>(null) }
 
-    SettingsScaffold(title = stringResource(R.string.feature_hub_title), onBack = onBack) {
+    fun snapshot(): Map<String, Boolean> =
+        FeatureRegistry.ALL.associate { it.id to runCatching { it.isOn(context) }.getOrDefault(false) }
+
+    fun restore(snap: Map<String, Boolean>) {
+        snap.forEach { (id, on) -> FeatureRegistry.ALL.firstOrNull { it.id == id }?.setOn?.invoke(context, on) }
+        undo = null
+        version++
+    }
+
+    fun applyBulk(turnOn: Boolean) {
+        val before = snapshot()
+        FeatureRegistry.ALL.filter { it.switchable }.forEach { f ->
+            val cur = runCatching { f.isOn(context) }.getOrDefault(false)
+            if (cur != turnOn) f.setOn(context, turnOn)
+        }
+        version++
+        undo = before
+    }
+
+    fun resetDefaults() {
+        val before = snapshot()
+        FeatureRegistry.ALL.forEach { f -> if (f.switchable) f.setOn(context, f.defaultOn) }
+        version++
+        undo = before
+    }
+
+    // [T-feature-hub] şerit 5 sn sonra kendiliğinden kapanır
+    androidx.compose.runtime.LaunchedEffect(undo) {
+        if (undo != null) {
+            kotlinx.coroutines.delay(5_000)
+            undo = null
+        }
+    }
+
+    SettingsScaffold(
+        title = stringResource(R.string.feature_hub_title),
+        onBack = onBack,
+        actions = {
+            Box {
+                TextButton(onClick = { menuOpen = true }) { Text("⋯") }
+                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    TextButton(onClick = { menuOpen = false; applyBulk(true) }) { Text("Tümünü aç") }
+                    TextButton(onClick = { menuOpen = false; applyBulk(false) }) { Text("Tümünü kapat") }
+                    TextButton(onClick = { menuOpen = false; confirmReset = true }) { Text("Varsayılana sıfırla") }
+                }
+            }
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
         ) {
+            // [T-feature-hub] Geri al şeridi (5 sn) + sıfırlama onayı
+            undo?.let { snap ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Değişiklik uygulandı.", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = { restore(snap) }) { Text("Geri al") }
+                }
+            }
+            if (confirmReset) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmReset = false },
+                    title = { Text("Varsayılana sıfırla") },
+                    text = { Text("Tüm özellikler varsayılan değerlerine dönecek. Emin misiniz?") },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmReset = false; resetDefaults() }) { Text("Sıfırla") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmReset = false }) { Text("Vazgeç") }
+                    },
+                )
+            }
             Text(
                 text = stringResource(R.string.feature_hub_subtitle),
                 fontSize = 12.sp,

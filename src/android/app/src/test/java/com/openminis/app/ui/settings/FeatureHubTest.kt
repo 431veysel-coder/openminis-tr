@@ -77,4 +77,24 @@ class FeatureHubTest {
             }
         }
     }
+
+    @Test
+    fun defaultOn_matches_registry_contract() {
+        // Varsayılan açık olanlar bilinen üçlüdür (subagent_bar, floating_toolbar, mic_button)
+        val onByDefault = FeatureRegistry.ALL.filter { it.defaultOn }.map { it.id }.toSet()
+        assertTrue(onByDefault.containsAll(setOf("subagent_bar", "floating_toolbar", "mic_button")))
+        assertTrue(FeatureRegistry.ALL.none { !it.switchable && it.defaultOn })
+    }
+
+    @Test
+    fun bulk_plan_turns_everything_off_and_back_on() {
+        val toggles = FeatureRegistry.ALL.map {
+            FeatureToggle(it.id, "", "", "", on = it.defaultOn, switchable = it.switchable, route = it.route)
+        }
+        val on = FeatureHub.planBulk(toggles, toggles.map { it.id }, true)
+        assertTrue(on.isNotEmpty())
+        val allOn = toggles.map { it.copy(on = true) }
+        assertTrue(FeatureHub.planBulk(allOn, allOn.map { it.id }, true).isEmpty())
+        assertTrue(FeatureHub.planBulk(allOn, allOn.map { it.id }, false).size == allOn.count { it.switchable })
+    }
 }
