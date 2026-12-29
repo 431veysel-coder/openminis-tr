@@ -453,6 +453,35 @@ object MiniAppBridgeV2 {
                 else @Suppress("DEPRECATION") v?.vibrate(ms)
                 JSONObject().put("vibrated", ms)
             }
+            // [T-ecosystem-call] 01.1: uygulamalar arası çağrı — izin/döngü/derinlik denetimli.
+            "apps.call" -> {
+                val exportId = args.optString("export").trim()
+                if (exportId.isEmpty()) throw IllegalArgumentException("export alanı zorunlu")
+                MiniAppPlatformStore.ensureLoaded(context)
+                val apps = MiniAppPlatformStore.apps.value
+                val stack = args.optJSONArray("stack")?.let { a -> (0 until a.length()).map { a.optString(it) } }
+                    ?: emptyList()
+                val depth = args.optInt("depth", 0)
+                // İzin denetimi: hedef sağlayıcının onaylı izinleri bağlamında.
+                val provider = apps.firstOrNull { r -> r.manifest.ecoExports.any { it.id == exportId } }
+                val granted = provider?.let { MiniAppPermissionStore.granted(context, it.manifest.id) } ?: emptySet()
+                if (stack.contains(exportId)) throw IllegalStateException("E_CYCLE: döngüsel çağrı: $exportId")
+                if (depth >= MiniAppCallGuard.MAX_DEPTH) throw IllegalStateException("E_DEPTH: çağrı derinliği aşıldı")
+                val (decision, export) = MiniAppCallGuard.decide(appId, exportId, apps, granted, stack, depth)
+                when (decision) {
+                    CallDecision.OK -> {
+                        if (export == null) throw IllegalStateException("E_NOT_FOUND: $exportId")
+                        JSONObject().put("export", exportId).put("title", export.title)
+                            .put("async", export.async).put("provider", provider?.manifest?.id ?: "")
+                    }
+                    CallDecision.PERMISSION -> throw IllegalStateException("E_PERMISSION: izin yok: ${export?.permission}")
+                    CallDecision.SELF -> throw IllegalStateException("E_SELF: uygulama kendini çağıramaz")
+                    CallDecision.SUSPENDED -> throw IllegalStateException("E_SUSPENDED: sağlayıcı askıda")
+                    CallDecision.CYCLE -> throw IllegalStateException("E_CYCLE: döngüsel çağrı")
+                    CallDecision.DEPTH -> throw IllegalStateException("E_DEPTH: çağrı derinliği aşıldı")
+                    CallDecision.NOT_FOUND -> throw IllegalStateException("E_NOT_FOUND: dışa açım yok: $exportId")
+                }
+            }
             "alarm" -> {
                 val ms = args.optLong("delayMs", 0).coerceIn(1000, 24 * 3600 * 1000L)
                 MiniAppAlarmScheduler.schedule(context, appId, args.optString("label", appId), ms)

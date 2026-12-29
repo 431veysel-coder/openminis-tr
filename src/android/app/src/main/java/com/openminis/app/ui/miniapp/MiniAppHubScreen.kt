@@ -68,6 +68,14 @@ fun MiniAppHubScreen(
     val apps by MiniAppPlatformStore.apps.collectAsStateWithLifecycle()
     // [T-ecosystem-gate] 01.2: açma kapısı — eksik bağımlılık/izin varsa diyalog.
     var blockersFor by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    // [T-ecosystem-contributions] deeplink katkısı: sistem handler ile aç.
+    var deeplinkToOpen by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(deeplinkToOpen) {
+        deeplinkToOpen?.let { url ->
+            runCatching { android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).also { context.startActivity(it) } }
+            deeplinkToOpen = null
+        }
+    }
 
     fun openGuarded(rec: MiniAppPlatformStore.Record) {
         val granted = MiniAppPermissionStore.granted(context, rec.manifest.id)
@@ -98,6 +106,8 @@ fun MiniAppHubScreen(
         apps.associate { r -> r.manifest.id to r.manifest.permissions.count { it !in MiniAppPermissionStore.granted(context, r.manifest.id) && it != "background" } }
     }
     val installed = remember(apps, query, category, sort) { MiniAppEcosystem.query(apps, query, category, sort) }
+    // [T-ecosystem-contributions] 01.4: katkı yüzeyi — etkin uygulamaların contributes listesi.
+    val contributions = remember(apps) { MiniAppEcosystem.contributions(apps) }
 
     // [T-ecosystem-gate] 01.2: engel diyaloğu (nedenler + yalnız izinse "Yine de aç")
     blockersFor?.let { (id, blockers) ->
@@ -201,6 +211,29 @@ fun MiniAppHubScreen(
             }
             item {
                 Text("Kurulu uygulamalar (${installed.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            if (contributions.isNotEmpty()) {
+                item {
+                    Text("Katkılar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                items(contributions, key = { it.second.kind + ":" + it.second.id + ":" + it.first.manifest.id }) { (rec, c) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "＋ ", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(c.title.ifBlank { c.id }, style = MaterialTheme.typography.bodyMedium)
+                            Text("${rec.manifest.name} · ${c.kind}", style = MaterialTheme.typography.labelSmall)
+                        }
+                        if (c.kind == "deeplink" && c.deeplink.isNotBlank()) {
+                            TextButton(onClick = { deeplinkToOpen = c.deeplink }) { Text("Aç") }
+                        }
+                    }
+                }
             }
             if (installed.isEmpty()) {
                 item {
