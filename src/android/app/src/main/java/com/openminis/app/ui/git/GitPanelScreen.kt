@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ContentCopy
@@ -145,7 +145,7 @@ fun GitPanelScreen(
                     // [T-git-command-center] Komut menüsü (yıkıcılar onay geçidinden geçer).
                     IconButton(onClick = { showCommands = true }) {
                         Icon(
-                            m3Icon(Icons.Filled.PlayCircle),
+                            m3Icon(Icons.Filled.PlayCircleFilled),
                             contentDescription = "Git komutları",
                         )
                     }

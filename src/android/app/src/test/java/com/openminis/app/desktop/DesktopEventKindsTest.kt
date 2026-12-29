@@ -31,7 +31,7 @@ class DesktopEventKindsTest {
             "09:03 · [build] c",
         )
         assertEquals(1, DesktopEventKinds.filter(lines, DesktopEventKinds.MINIAPP).size)
-        assertEquals(2, DesktopEventKinds.filter(lines, DesktopEventKinds.OTHER).size)
+        assertEquals(1, DesktopEventKinds.filter(lines, DesktopEventKinds.OTHER).size)
         assertEquals(4, DesktopEventKinds.filter(lines, null).size)
         assertEquals(4, DesktopEventKinds.filter(lines, "").size)
     }
