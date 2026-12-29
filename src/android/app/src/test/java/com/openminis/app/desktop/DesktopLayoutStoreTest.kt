@@ -38,7 +38,7 @@ class DesktopLayoutStoreTest {
     }
 
     @Test
-    fun removed_appleaves_design_but_keeps_others() {
+    fun removed_item_drops_keeps_others() {
         DesktopLayoutStore.sync(context, listOf("miniapp:a" to "A", "miniapp:b" to "B"))
         val after = DesktopLayoutStore.sync(context, listOf("miniapp:b" to "B"))
         assertEquals(listOf("miniapp:b"), after.map { it.id })
