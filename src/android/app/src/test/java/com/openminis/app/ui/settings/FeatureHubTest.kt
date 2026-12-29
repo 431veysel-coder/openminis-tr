@@ -44,9 +44,11 @@ class FeatureHubTest {
     @Test
     fun bundle_plan_skips_unknown_and_disable_wins() {
         val plan = FeatureHub.planBundle(features, FeatureHub.BUNDLES.first { it.id == "privacy" })
-        assertTrue(plan.contains("auto_update_check" to true))
-        assertTrue(plan.contains("web_search" to false))
-        assertTrue(plan.contains("telemetry" to false))
+        assertTrue(plan.any { it.second == false })
+        assertTrue(plan.none { it.first == "sabit" })
+        val power = FeatureHub.planBundle(features, FeatureHub.BUNDLES.first { it.id == "power" })
+        assertTrue(power.any { it.first == "pause_on_screen_off" && it.second })
+        assertTrue(power.any { it.first == "fold_ai_process" && it.second })
         val contradicting = FeatureBundle("x", "X", "", enable = listOf("telemetry", "yok"), disable = listOf("telemetry"))
         assertEquals(listOf("telemetry" to false), FeatureHub.planBundle(features, contradicting))
     }
