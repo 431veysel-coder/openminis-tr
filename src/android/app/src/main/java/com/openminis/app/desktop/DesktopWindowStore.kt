@@ -155,7 +155,8 @@ object DesktopWindowStore {
  * çalıştır komutu, `terminal` → boş terminal, `chat`/`apps`/`production` → rota.
  */
 object DesktopWindowRouter {
-    private fun safe(t: String) = t.filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
+    /** Yalnız harf/rakam/tire/altçizgi — nokta da reddedilir (yol kaçışı imkânsız). */
+    private fun safe(t: String) = t.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
 
     data class Target(val kind: String, val title: String, val route: String?, val command: String?)
 

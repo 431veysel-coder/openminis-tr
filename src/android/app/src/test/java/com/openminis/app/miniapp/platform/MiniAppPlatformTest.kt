@@ -613,6 +613,7 @@ function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storag
         val linux = r.resolve("linux", "../etc", "x")!!
         assertTrue(linux.command!!.contains("linux-apps/etc/run.sh"))
         assertFalse(linux.command!!.contains(".."))
+        assertEquals(null, r.resolve("linux", "..", "x"))
         assertTrue(r.resolve("linux", "", "x") == null)
         assertTrue(r.resolve("chat", "", "")!!.route != null)
         assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, r.resolve("apps", "", "")!!.route)
