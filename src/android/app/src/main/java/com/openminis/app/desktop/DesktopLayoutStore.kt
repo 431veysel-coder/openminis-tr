@@ -60,7 +60,7 @@ object DesktopLayoutStore {
     fun sync(context: Context, present: List<Pair<String, String>>): List<DesktopItem> {
         val existing = load(context)
         val byId = existing.associateBy { it.id }
-        var out = existing.filter { e -> present.any { it.first == e.id } }.toMutableList()
+        var out: List<DesktopItem> = existing.filter { e -> present.any { it.first == e.id } }
         present.forEach { (id, title) ->
             if (byId[id] == null) out += DesktopLayoutEngine.placeNew(out, id, title)
             else out = out.map { if (it.id == id && it.title != title) it.copy(title = title) else it }.toMutableList()
