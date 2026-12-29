@@ -1,6 +1,7 @@
 package com.openminis.app.ciseat
 
 import android.content.Context
+import com.openminis.app.logging.AppLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
