@@ -133,7 +133,7 @@ class MiniAppEcosystemTest {
         )
         val sorted = MiniAppEcosystem.query(list).map { it.manifest.id }
         assertEquals(listOf("b", "c", "a"), sorted)
-        assertEquals(listOf("a", "c"), MiniAppEcosystem.query(list, category = "Araç").map { it.manifest.id })
+        assertEquals(listOf("c", "a"), MiniAppEcosystem.query(list, category = "Araç").map { it.manifest.id })
         assertEquals(listOf("c"), MiniAppEcosystem.query(list, text = "C").map { it.manifest.id })
         assertEquals(listOf("b"), MiniAppEcosystem.query(list, text = "oyun").map { it.manifest.id })
     }
