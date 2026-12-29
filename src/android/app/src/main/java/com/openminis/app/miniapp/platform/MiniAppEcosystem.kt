@@ -249,6 +249,8 @@ object MiniAppEcosystem {
             .forEach { out += "onay bekleyen izin: $it" }
         return out
     }
+}
+
 
 /** [T-ecosystem-call] Uygulamalar arası çağrı kararı. */
 enum class CallDecision { OK, NOT_FOUND, SELF, SUSPENDED, PERMISSION, CYCLE, DEPTH }
@@ -284,5 +286,4 @@ object MiniAppCallGuard {
         if (export.permission.isNotEmpty() && export.permission !in granted) return CallDecision.PERMISSION to export
         return CallDecision.OK to export
     }
-}
 }
