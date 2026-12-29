@@ -35,6 +35,14 @@ object DesktopWindowStore {
         val h: Float = 0.56f,
         val z: Int = 0,
         val minimized: Boolean = false,
+        /** [T-desktop-window-lock] true ise AI open/move/close reddedilir (E_LOCKED). */
+        val locked: Boolean = false,
+        /** [T-desktop-window-max] true ise tam ekran; çözmede [restoreW]/[restoreH] geri gelir. */
+        val maximized: Boolean = false,
+        val restoreX: Float = 0.08f,
+        val restoreY: Float = 0.12f,
+        val restoreW: Float = 0.84f,
+        val restoreH: Float = 0.56f,
     )
 
     val KINDS = listOf("miniapp", "linux", "terminal", "chat", "apps", "production")
@@ -114,7 +122,54 @@ object DesktopWindowStore {
         return true
     }
 
-    /** Emniyet için: konum/ boyut değerlerini aralığa sıkıştırır (AI'dan gelen isteklerde). */
+    /** [T-desktop-window-resize] Pencere boyutunu normalize aralıkta günceller. */
+    @Synchronized
+    fun resize(id: String, w: Float, h: Float): Boolean {
+        val cur = _windows.value.firstOrNull { it.id == id } ?: return false
+        if (cur.maximized) return false
+        val cw = w.coerceIn(0.3f, 1f)
+        val ch = h.coerceIn(0.2f, 1f)
+        _windows.value = _windows.value.map {
+            if (it.id == id) it.copy(w = cw, h = ch, x = clamp(it.x, 0f, 1f - cw), y = clamp(it.y, 0f, 1f - ch), z = nextZ++) else it
+        }
+        return true
+    }
+
+    /** [T-desktop-window-max] Büyüt/küçült; eski geometri restore* alanlarında saklanır. */
+    @Synchronized
+    fun maximize(id: String, on: Boolean): Boolean {
+        val cur = _windows.value.firstOrNull { it.id == id } ?: return false
+        if (cur.maximized == on) return true
+        _windows.value = _windows.value.map {
+            if (it.id != id) it else if (on) {
+                it.copy(
+                    maximized = true, x = 0f, y = 0f, w = 1f, h = 1f, z = nextZ++,
+                    restoreX = it.x, restoreY = it.y, restoreW = it.w, restoreH = it.h,
+                )
+            } else {
+                it.copy(
+                    maximized = false, x = it.restoreX, y = it.restoreY, w = it.restoreW, h = it.restoreH, z = nextZ++,
+                )
+            }
+        }
+        return true
+    }
+
+    /** [T-desktop-window-lock] Kilitli pencerede AI eylemleri reddedilir. */
+    @Synchronized
+    fun setLocked(id: String, locked: Boolean): Boolean {
+        if (_windows.value.none { it.id == id }) return false
+        _windows.value = _windows.value.map { if (it.id == id) it.copy(locked = locked) else it }
+        return true
+    }
+
+    /** [T-desktop-window-lock] AI eyleminin kapı denetimi: kilitliyse neden döner. */
+    fun aiBlockReason(id: String): String? {
+        val w = _windows.value.firstOrNull { it.id == id } ?: return "pencere yok: $id"
+        return if (w.locked) "E_LOCKED: pencere kilitli: $id" else null
+    }
+
+    /** Koordinat/ boyut değerlerini aralığa sıkıştırır (AI'dan gelen isteklerde). */
     fun clampWindow(x: Float, y: Float, w: Float, h: Float): Window {
         val cw = w.coerceIn(0.3f, 1f)
         val ch = h.coerceIn(0.2f, 1f)
@@ -134,7 +189,10 @@ object DesktopWindowStore {
         _windows.value.sortedBy { it.z }.forEach { w ->
             a.put(JSONObject().put("id", w.id).put("kind", w.kind).put("target", w.target)
                 .put("title", w.title).put("x", w.x).put("y", w.y).put("w", w.w).put("h", w.h)
-                .put("z", w.z).put("minimized", w.minimized))
+                .put("z", w.z).put("minimized", w.minimized)
+                .put("locked", w.locked).put("maximized", w.maximized)
+                .put("restoreX", w.restoreX).put("restoreY", w.restoreY)
+                .put("restoreW", w.restoreW).put("restoreH", w.restoreH))
         }
         return a
     }
