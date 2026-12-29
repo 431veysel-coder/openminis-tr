@@ -6,6 +6,7 @@ import com.openminis.app.desktop.DesktopAccessController
 import com.openminis.app.desktop.DesktopEvents
 import com.openminis.app.desktop.DesktopPrefs
 import com.openminis.app.miniapp.MiniAppStorage
+import com.openminis.app.tools.MiniAppPlatformTool
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
