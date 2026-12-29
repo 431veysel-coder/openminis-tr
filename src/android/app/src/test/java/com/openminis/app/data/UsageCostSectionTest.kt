@@ -1,6 +1,5 @@
-package com.openminis.app.ui.settings
+package com.openminis.app.data
 
-import com.openminis.app.data.db.UsageRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
