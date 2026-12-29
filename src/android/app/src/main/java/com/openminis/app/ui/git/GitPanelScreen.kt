@@ -86,6 +86,9 @@ fun GitPanelScreen(
     // open so the shortcuts work immediately after entering the panel.
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
+    // [T-git-command-center] Yıkıcı eylem onayı tek geçit + yarıda işlem şeridi.
+    GitActionConfirmDialog(viewModel)
+
     Box(
         Modifier
             .fillMaxSize()

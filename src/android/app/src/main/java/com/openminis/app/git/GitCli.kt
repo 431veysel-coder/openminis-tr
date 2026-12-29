@@ -659,7 +659,10 @@ object GitCli {
      * @return error text, or null on success.
      */
     suspend fun execSimple(sessionId: String, vararg argv: String, root: String? = null): String? {
-        val allowed = setOf("checkout")
+        val allowed = setOf(
+            "checkout", "reset", "tag", "remote", "rebase", "merge", "cherry-pick", "revert",
+            "commit", "add", "stash", "push", "pull", "fetch",
+        )
         val verb = argv.getOrNull(0) ?: return "no command"
         if (verb !in allowed) return "command not allowed: $verb"
         val r = runCatching {
