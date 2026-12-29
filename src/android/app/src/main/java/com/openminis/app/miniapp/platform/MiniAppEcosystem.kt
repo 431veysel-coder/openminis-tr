@@ -218,13 +218,13 @@ object MiniAppEcosystem {
                     r.manifest.category, r.manifest.author,
                 ).any { it.lowercase().contains(q) })
         }
-        val base = when (sort) {
-            Sort.NAME -> compareBy { it.manifest.name.lowercase() }
-            Sort.INSTALLED -> compareByDescending { it.installedAtMs }
-            Sort.VERSION -> compareByDescending { semver(it.manifest.version)[0] }
+        val base: Comparator<MiniAppPlatformStore.Record> = when (sort) {
+            Sort.NAME -> compareBy<MiniAppPlatformStore.Record> { it.manifest.name.lowercase() }
+            Sort.INSTALLED -> compareByDescending<MiniAppPlatformStore.Record> { it.installedAtMs }
+            Sort.VERSION -> compareByDescending<MiniAppPlatformStore.Record> { semver(it.manifest.version)[0] }
                 .thenByDescending { semver(it.manifest.version)[1] }
                 .thenByDescending { semver(it.manifest.version)[2] }
-            Sort.RECENT -> compareByDescending { it.lastOpenedAtMs }.thenByDescending { it.updatedAtMs }
+            Sort.RECENT -> compareByDescending<MiniAppPlatformStore.Record> { it.lastOpenedAtMs }.thenByDescending { it.updatedAtMs }
         }
         return filtered.sortedWith(compareByDescending<MiniAppPlatformStore.Record> { it.favoriteAtMs > 0L }.then(base))
     }
