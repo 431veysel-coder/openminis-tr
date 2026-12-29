@@ -1,0 +1,86 @@
+package com.openminis.app.ui.git
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/**
+ * [T-git-command-center] Yıkıcı eylem onay diyaloğu (tek tip): başlık = eylem adı,
+ * gövde = uyarı satırı + üretilecek komut. Onay → `confirmPending()`, vazgeç → `cancelPending()`.
+ */
+@Composable
+internal fun GitActionConfirmDialog(viewModel: GitPanelViewModel) {
+    val pending by viewModel.pendingConfirmation.collectAsStateWithLifecycle()
+    val spec = pending ?: return
+    val previewArgs = com.openminis.app.git.GitCommandCenter.actionArgs(spec.id)
+    AlertDialog(
+        onDismissRequest = { viewModel.cancelPending() },
+        title = { Text(spec.title) },
+        text = {
+            Column {
+                if (spec.warning.isNotBlank()) {
+                    Text(spec.warning, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (previewArgs != null) {
+                    Text(
+                        "git " + previewArgs.joinToString(" "),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { viewModel.confirmPending() }) { Text("Onayla") }
+        },
+        dismissButton = {
+            TextButton(onClick = { viewModel.cancelPending() }) { Text("Vazgeç") }
+        },
+    )
+}
+
+/**
+ * [T-git-command-center] İşlem günlüğü (son 50 komut, kimlik bilgileri maskeli) —
+ * başlıktaki "Günlük" satırının açılır içeriği.
+ */
+@Composable
+internal fun GitJournalList(viewModel: GitPanelViewModel, modifier: Modifier = Modifier) {
+    val journal by viewModel.journal.collectAsStateWithLifecycle()
+    if (journal.isEmpty()) {
+        Text(
+            "Henüz komut yok.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+        return
+    }
+    Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        journal.asReversed().forEach { line ->
+            Text(line, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * [T-git-command-center] Yarıda kalan işlem etiketi + devam/iptal satırı.
+ * Etiket yoksa hiçbir şey çizmez.
+ */
+@Composable
+internal fun GitInProgressBanner(viewModel: GitPanelViewModel) {
+    val label by viewModel.inProgress.collectAsStateWithLifecycle()
+    val l = label ?: return
+    val cmds = com.openminis.app.git.GitCommandCenter.continueCommands(l) ?: return
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(l, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+        Text(cmds.first, style = MaterialTheme.typography.bodySmall)
+        Text(cmds.second, style = MaterialTheme.typography.bodySmall)
+    }
+}

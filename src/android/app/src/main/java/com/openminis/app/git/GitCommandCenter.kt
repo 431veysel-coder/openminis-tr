@@ -136,4 +136,47 @@ object GitCommandCenter {
 
     /** Kirli çalışma ağacında geçiş engeli: (dirtyCount, blocked). */
     fun checkoutBlocked(dirtyCount: Int, force: Boolean): Boolean = dirtyCount > 0 && !force
+
+    /** [T-git-mask] URL/komut satırındaki kimlik bilgisini gizler: https://user:token@host → https://***@host. */
+    fun maskCredentials(text: String): String =
+        Regex("https?://[^/@\\s]+@").replace(text) { m -> m.value.substringBefore("://") + "://***@" }
+
+    /** [T-git-argv] Panel eylemi → git argv listesi (onay geçidinden sonra çalıştırılır). */
+    fun actionArgs(id: String, arg: String? = null, message: String? = null): List<String>? = when (id) {
+        "fetch" -> listOf("fetch", "--prune")
+        "pull" -> listOf("pull", "--ff-only")
+        "pull_rebase" -> listOf("pull", "--rebase")
+        "push" -> listOf("push")
+        "push_lease" -> listOf("push", "--force-with-lease")
+        "merge" -> listOfNotNull("merge", arg?.takeIf { it.isNotBlank() })
+        "rebase" -> listOfNotNull("rebase", arg?.takeIf { it.isNotBlank() })
+        "cherry_pick" -> listOfNotNull("cherry-pick", arg?.takeIf { it.isNotBlank() })
+        "revert" -> listOfNotNull("revert", "--no-edit", arg?.takeIf { it.isNotBlank() })
+        "reset_soft" -> resetArgs(GitResetMode.SOFT, arg?.takeIf { it.isNotBlank() } ?: "HEAD~1")
+        "reset_mixed" -> resetArgs(GitResetMode.MIXED, arg?.takeIf { it.isNotBlank() } ?: "HEAD~1")
+        "reset_hard" -> resetArgs(GitResetMode.HARD, arg?.takeIf { it.isNotBlank() } ?: "HEAD~1")
+        "tag_create" -> listOfNotNull("tag", arg?.takeIf { it.isNotBlank() })
+        "tag_delete" -> listOfNotNull("tag", "-d", arg?.takeIf { it.isNotBlank() })
+        "remote_add" -> arg?.split("=", limit = 2)?.takeIf { it.size == 2 }?.let { listOf("remote", "add", it[0], it[1]) }
+        "remote_edit" -> arg?.split("=", limit = 3)?.takeIf { it.size == 3 }?.let { listOf("remote", "set-url", it[0], it[2].ifBlank { it[1] }) }
+        "remote_remove" -> listOfNotNull("remote", "remove", arg?.takeIf { it.isNotBlank() })
+        "discard_file" -> listOfNotNull("checkout", "--", arg?.takeIf { it.isNotBlank() })
+        "stash_drop" -> listOf("stash", "drop", arg?.takeIf { it.isNotBlank() } ?: "stash@{0}")
+        "amend" -> listOf("commit", "--amend", "--no-edit")
+        "fixup" -> listOf("commit", "--fixup", arg?.takeIf { it.isNotBlank() } ?: "HEAD~1")
+        "revert_commit" -> listOf("revert", "--no-edit", arg?.takeIf { it.isNotBlank() } ?: "HEAD")
+        else -> null
+    }
+
+    /** [T-git-filetype] Dosya türü filtresi: "M" değişen, "A" eklenen, "D" silinen. */
+    fun matchesFileType(status: String?, wanted: String?): Boolean {
+        if (wanted.isNullOrBlank() || wanted.equals("ALL", true)) return true
+        val st = status?.trim().orEmpty()
+        return when (wanted.uppercase()) {
+            "M" -> st.contains("M") || st.contains("R")
+            "A" -> st.contains("A") || st.contains("?")
+            "D" -> st.contains("D")
+            else -> true
+        }
+    }
 }
