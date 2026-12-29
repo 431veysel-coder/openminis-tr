@@ -66,7 +66,9 @@ def rollup_state(pr: dict) -> tuple:
                 import datetime
                 a = datetime.datetime.fromisoformat(st_t.replace("Z", "+00:00"))
                 b = datetime.datetime.fromisoformat(end_t.replace("Z", "+00:00"))
-                secs = int((b - a).total_seconds())
+                d = int((b - a).total_seconds())
+                if 0 <= d < 6 * 3600:  # saat kaymasi/bozuk damgayi yoksay
+                    secs = d
             except Exception:
                 pass
     return st, secs
