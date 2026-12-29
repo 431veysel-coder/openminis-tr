@@ -32,6 +32,8 @@ t "help --examples"    "common mistakes"      help exec --examples
 t "tr help"            "Çekirdek"             --lang tr help
 t "policy deny"        "DENY"                 policy check "rm -rf /"
 t "policy allow"       "ALLOW"                policy check "ls -la"
+t "policy explain"     "matched rule"         policy explain "rm -rf /"
+t "policy explain ok"  "no rule matched"      policy explain "ls -la"
 
 # exec + audit + metrics
 t "exec echo"          "merhaba"              exec -- echo merhaba
