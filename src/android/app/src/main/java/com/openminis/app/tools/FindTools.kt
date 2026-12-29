@@ -39,7 +39,7 @@ object FindTools {
         return definitions.asSequence()
             .filter { it.name != NAME }
             .map { def ->
-                val haystack = "${def.name} ${def.description} ${def.parameters.keys.joinToString(" ")}".lowercase()
+                val haystack = (def.name + " " + def.description + " " + def.parameters.entries.joinToString(" ") { it.key + " " + it.value.description }).lowercase()
                 val score = terms.fold(0) { acc, term ->
                     acc + when {
                         def.name.equals(term, true) -> 10

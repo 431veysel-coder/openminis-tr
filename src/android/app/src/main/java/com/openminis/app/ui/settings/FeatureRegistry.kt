@@ -38,6 +38,8 @@ data class Feature(
     val isOn: (Context) -> Boolean,
     val setOn: (Context, Boolean) -> Unit,
     val route: String? = null,
+    /** [T-feature-hub] "Varsayılana sıfırla" hedefi; prefBool varsayılanıyla aynı. */
+    val defaultOn: Boolean = false,
 )
 
 object FeatureRegistry {
@@ -86,6 +88,7 @@ object FeatureRegistry {
             category = FeatureCategory.APPEARANCE,
             key = KEY_SHOW_SUBAGENT_BAR,
             switchable = true,
+            defaultOn = true,
             isOn = subBar.first,
             setOn = subBar.second,
         ),
@@ -96,6 +99,7 @@ object FeatureRegistry {
             category = FeatureCategory.APPEARANCE,
             key = KEY_SHOW_FLOATING_TOOL_BAR,
             switchable = true,
+            defaultOn = true,
             isOn = floatBar.first,
             setOn = floatBar.second,
         ),
@@ -198,6 +202,7 @@ object FeatureRegistry {
             category = FeatureCategory.WORKFLOW,
             key = KEY_SHOW_MIC_BUTTON,
             switchable = true,
+            defaultOn = true,
             isOn = micBtn.first,
             setOn = micBtn.second,
         ),

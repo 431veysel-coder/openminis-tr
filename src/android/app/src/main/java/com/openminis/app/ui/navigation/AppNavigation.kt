@@ -126,6 +126,7 @@ fun AppNavigation(
             }
             // T183: any settings screen reachable by route string; the parser already resolved the path → route mapping.
             is DeepLinkAction.OpenSettingsScreen -> navController.safeNavigate(initialDeepLink.route)
+            is DeepLinkAction.OpenFeature -> navController.safeNavigate(Routes.FEATURES)
             is DeepLinkAction.OpenPermissionSettings -> {
                 navController.safeNavigate(Routes.PERMISSIONS)
             }
@@ -711,7 +712,6 @@ fun AppNavigation(
                 sessionId = sessionId,
             )
         }
-
 
         featureRoutes(navController, providerRepository) // [T-feature-routes] git panel/chat, feature hub, design mode, mini apps
 

@@ -70,6 +70,7 @@ object MiniAppApiCatalog {
         Api("state.save", "storage", "Uygulama durumunu anlık görüntüler", "state (nesne)", "{ saved }"),
         Api("state.load", "storage", "Son anlık görüntüyü döndürür", "", "{ state }"),
         Api("crash.report", "", "Çökme/hata bildirir", "message", "{ reported }"),
+        Api("apps.call", "", "Başka uygulamanın dışa açtığı fonksiyonu çağırır (izin/döngü denetimli)", "export, args?, stack?", "{ result }"),
     )
 
     private val byMethod: Map<String, Api> = apis.associateBy { it.method }

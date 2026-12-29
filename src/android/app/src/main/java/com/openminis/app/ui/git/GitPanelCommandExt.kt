@@ -80,4 +80,16 @@ internal class GitPanelCommandController(
             .firstOrNull { it.exists() }
         _inProgress.value = GitCommandCenter.inProgressLabel(dir)
     }
+
+    /** [T-git-continue] Yarıda işlem devam/iptal komutunu doğrudan çalıştırır. */
+    fun runRaw(command: String) {
+        val argv = command.trim().removePrefix("git ").split(" ").filter { it.isNotBlank() }
+        if (argv.isEmpty()) return
+        record(argv)
+        val root = guestRoot()
+        mutate {
+            val err = GitCli.execSimple(sessionId, *argv.toTypedArray(), root = root)
+            if (err == null) null else "git ${argv.joinToString(" ")}: $err"
+        }
+    }
 }

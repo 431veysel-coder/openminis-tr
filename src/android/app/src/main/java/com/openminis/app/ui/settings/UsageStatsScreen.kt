@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.openminis.app.data.db.UsageRecord
+import com.openminis.app.data.estimateUsageCost
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -396,6 +397,10 @@ fun UsageStatsScreen(
 
         // ── Totals ───────────────────────────────────────────────────────────
         SettingsSection(header = stringResource(R.string.usage_section_total)) {
+            UsageCostLine(
+                usd = remember(records) { estimateUsageCost(records).usd },
+                unpricedModels = remember(records) { estimateUsageCost(records).unpricedModels },
+            )
             UsageSummaryCard(grandTotal = grandTotal, timeRange = timeRange)
         }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ContentCopy
@@ -78,6 +79,7 @@ fun GitPanelScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showBranchMenu by remember { mutableStateOf(false) }
+    var showCommands by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val clipboard = LocalClipboardManager.current
     val ctx = LocalContext.current
@@ -88,6 +90,8 @@ fun GitPanelScreen(
 
     // [T-git-command-center] Yıkıcı eylem onayı tek geçit + yarıda işlem şeridi.
     GitActionConfirmDialog(viewModel)
+    if (showCommands) GitActionMenuDialog(viewModel) { showCommands = false }
+    GitInProgressBanner(viewModel)
 
     Box(
         Modifier
@@ -138,6 +142,13 @@ fun GitPanelScreen(
                     // Disabled while a mutation settles — the old always-on
                     // button fired refresh() which silently returned (busy
                     // gate), leaving a tap with zero feedback.
+                    // [T-git-command-center] Komut menüsü (yıkıcılar onay geçidinden geçer).
+                    IconButton(onClick = { showCommands = true }) {
+                        Icon(
+                            m3Icon(Icons.Filled.PlayCircleFilled),
+                            contentDescription = "Git komutları",
+                        )
+                    }
                     IconButton(
                         onClick = { viewModel.refresh(force = true) },
                         enabled = !state.busy,

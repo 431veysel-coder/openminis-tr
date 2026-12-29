@@ -35,13 +35,23 @@ object DesktopEvents {
         }
     }
 
-    /** Yeni olay ekler (yansıtma kapalıysa yoksayar). */
+    /** [T-desktop-events-kind] Türlü olay ekler; satır `HH:mm · [tür] metin` olur. */
+    fun push(context: Context, kind: String, text: String) {
+        push(context, kind, text, prefixed = true)
+    }
+
+    /** Yeni olay ekler (yansıtma kapalıysa yoksayar). Geriye uyumlu türsüz yol. */
     fun push(context: Context, text: String) {
+        push(context, DesktopEventKinds.OTHER, text, prefixed = false)
+    }
+
+    private fun push(context: Context, kind: String, text: String, prefixed: Boolean) {
         val t = text.trim()
         if (t.isEmpty()) return
         runCatching {
             if (!DesktopPrefs.mirror(context)) return
-            val line = "${fmt.format(Date())} · ${t.take(160)}"
+            val clock = fmt.format(Date())
+            val line = if (prefixed) DesktopEventKinds.format(clock, kind, t) else "$clock · ${t.take(160)}"
             val next = (_events.value + line).takeLast(MAX)
             _events.value = next
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

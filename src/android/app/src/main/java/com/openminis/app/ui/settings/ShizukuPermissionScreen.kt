@@ -62,6 +62,7 @@ fun ShizukuPermissionScreen(onBack: () -> Unit) {
         title = stringResource(R.string.shizuku_title),
         onBack = onBack,
     ) {
+        ShizukuHealthCard()
         SettingsSection(
             header = stringResource(R.string.shizuku_status_header),
             footer = stringResource(R.string.shizuku_status_footer),

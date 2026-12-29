@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,11 +85,29 @@ internal fun GitPanelChanges(state: GitPanelState, viewModel: GitPanelViewModel)
             }
         } else {
             val groups = partitionChanges(entries)
-            val stagedRows = groups.staged
-            val changeRows = groups.changes
-            val untrackedRows = groups.untracked
+            // [T-git-filetype] 04.4: dosya türü filtresi (Tümü / M / A / D)
+            val typeFilter
+                = remember { mutableStateOf("ALL") }
+            fun keep(e: GitFileEntry) = com.openminis.app.git.GitCommandCenter.matchesFileType(e.code.toString(), typeFilter.value)
+            val stagedRows = groups.staged.filter { keep(it) }
+            val changeRows = groups.changes.filter { keep(it) }
+            val untrackedRows = groups.untracked.filter { keep(it) }
             LazyColumn(Modifier.weight(1f)) {
                 if (entries.isNotEmpty()) {
+                    item(key = "type-filter") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf("ALL" to "Tümü", "M" to "Değişen", "A" to "Yeni", "D" to "Silinen").forEach { (k, label) ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = typeFilter.value == k,
+                                    onClick = { typeFilter.value = k },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
                     item(key = "stats") {
                         StatsBar(changesTotals(state.status, state.stagedNumstat, state.unstagedNumstat))
                     }

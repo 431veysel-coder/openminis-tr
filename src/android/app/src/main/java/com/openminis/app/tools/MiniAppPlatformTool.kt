@@ -8,6 +8,8 @@ import com.openminis.app.miniapp.platform.MiniAppBackgroundRuntime
 import com.openminis.app.miniapp.platform.MiniAppBackgroundScheduler
 import com.openminis.app.miniapp.platform.MiniAppAudit
 import com.openminis.app.miniapp.platform.MiniAppEcosystem
+import com.openminis.app.miniapp.platform.MiniAppCallGuard
+import com.openminis.app.miniapp.platform.CallDecision
 import com.openminis.app.miniapp.platform.MiniAppEventBus
 import com.openminis.app.miniapp.platform.MiniAppManifest
 import com.openminis.app.miniapp.platform.MiniAppPackage
@@ -36,12 +38,16 @@ import java.io.File
 object MiniAppPlatformTool {
     const val NAME = "miniapp_platform"
 
+    /** [T-tool-actions-announced] Tek kaynak: description bu listeden üretilir. */
+    val ACTIONS: List<String> = listOf("docs", "create", "list", "get", "test", "export", "install", "install_url", "uninstall", "enable", "disable", "suspend", "permissions", "logs", "stats", "bus_poll", "samples", "ecosystem", "favorite", "production", "call", "export_data", "import_data", "run_background", "desktop", "open", "close", "minimize", "focus", "move")
+
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
-        description = "No-build MiniApp platform: create/test/install/manage small apps (manifest + JS + JSON layout or HTML UI). " +
-            "action=docs (API reference) | create (template scaffold) | list | get | test | export (.mpkg) | install (from package path) | " +
-            "uninstall | enable | disable | suspend | permissions (list/grant/revoke) | logs | stats | bus_poll | samples (install examples). " +
-            "Manifest permissions are explicit; without user approval permission-guarded calls fail with a clear error.",
+        description = "No-build MiniApp platform: create/test/install/manage small apps (manifest + JS + JSON layout or HTML UI). "
+            + "action=" + ACTIONS.joinToString(" | ") + ". "
+            + "ecosystem = app-to-app contract summary (exports/contributes/missing); favorite toggles a hub star; "
+            + "production/export_data/import_data/run_background manage builds and data; desktop open|close|minimize|focus|list|move manipulates the mobile desktop. "
+            + "Manifest permissions are explicit; without user approval permission-guarded calls fail with a clear error.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı."),
             "action" to AgentToolParam("string", "docs, create, list, get, test, export, install, uninstall, enable, disable, suspend, permissions, logs, stats, bus_poll, samples."),
@@ -156,6 +162,20 @@ object MiniAppPlatformTool {
                     ToolExecutionResult(if (fav) "Favorilere eklendi" else "Favorilerden çıkarıldı", true, toolTitle = title)
                 }
                 "ecosystem" -> ToolExecutionResult(ecosystemJson(ctx).toString(2), true, toolTitle = title)
+                // [T-ecosystem-call] 01.1: ajan çağrı yolu — izin/döngü/derinlik denetimli karar.
+                "call" -> {
+                    val exportId = obj.optString("export").trim()
+                    if (exportId.isEmpty()) return ToolExecutionResult("export alanı zorunlu", false, toolTitle = title)
+                    MiniAppPlatformStore.ensureLoaded(ctx)
+                    val apps = MiniAppPlatformStore.apps.value
+                    val caller = obj.optString("id", "agent")
+                    val granted = apps.firstOrNull { r -> r.manifest.ecoExports.any { it.id == exportId } }
+                        ?.let { MiniAppPermissionStore.granted(ctx, it.manifest.id) } ?: emptySet()
+                    val (decision, export) = MiniAppCallGuard.decide(caller, exportId, apps, granted)
+                    val out = JSONObject().put("decision", decision.name).put("export", exportId)
+                        .put("title", export?.title ?: "").put("permission", export?.permission ?: "")
+                    ToolExecutionResult(out.toString(2), decision == CallDecision.OK, toolTitle = title)
+                }
                 "production" -> {
                     val builds = org.json.JSONArray()
                     MiniAppProduction.listBuilds(ctx, 50).forEach { b ->

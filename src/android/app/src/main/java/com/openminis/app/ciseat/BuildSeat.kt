@@ -159,7 +159,19 @@ object BuildSeat {
         notifyFinished(context, run, ok)
         AppLogger.info(TAG, "run ${run.id} finished ok=$ok")
         // [T-git-task-desk] Kirmizi kosu: acik git gorevini duzeltme turuna al.
-        if (!ok) runCatching { GitTaskDesk.feedCiFailure(context, "run ${run.id} ${run.name} basarisiz") }
+        // [T-ci-event-loop] Olaya dayali dongu: kirmizi -> dal bazli duzeltme isi,
+        // yesil -> donguyu kapat. Ayni kosu icin ikinci gozlem is URETMEZ (dedupe).
+        val branch = run.branch.ifBlank { _state.value.branch }
+        runCatching {
+            CiLoopStore.onRunObserved(
+                context,
+                branch = branch,
+                runId = run.id,
+                sha = run.headSha,
+                ok = ok,
+                logTail = if (ok) "" else "run ${run.id} ${run.name} basarisiz (${branch})",
+            )
+        }
         // [T-auto-update-rule] Yesil kosu (main): kural geregi guncellemeyi indir + kur.
         if (ok) runCatching { AutoUpdateRule.onBuildFinished(context, run.id, true) }
     }

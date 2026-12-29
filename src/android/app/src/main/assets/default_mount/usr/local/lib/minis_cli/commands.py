@@ -71,6 +71,8 @@ SPEC: dict[str, dict] = {
               "tr": "hash zincirli denetim izi: list, tail, verify, export",
               "examples": ["minis audit verify", "minis audit list --failed --limit 20", "minis audit export -o trail.json"],
               "mistakes": ["Editing trail.jsonl by hand breaks `audit verify` — that is the point"], "group": "security"},
+    "doctor": {"fn": __import__("minis_cli.doctor", fromlist=["x"]).cmd_doctor, "en": "environment diagnosis (checks + hints)", "tr": "ortam teşhisi"}, 
+    "support": {"fn": __import__("minis_cli.doctor", fromlist=["x"]).cmd_support, "en": "masked support bundle", "tr": "maskeli destek paketi"},
     "policy": {"fn": policy.cmd_policy, "en": "command policy engine and RBAC: show, check, set, reset, violations",
                "tr": "komut politika motoru ve RBAC: show, check, set, reset, violations",
                "examples": ["minis policy check 'rm -rf /'", "minis policy set --deny 'curl.*\\|' --reason pipe-to-shell", "minis policy violations"],
@@ -282,6 +284,32 @@ def cmd_help(args: list[str]) -> int:
         return print_overview()
     if args[0] == "--all":
         return print_overview(show_all=True)
+    if args[0] == "exit-codes":
+        # [T-cli-envelope] çıkış kodu sözlüğü (0..6)
+        if C.want_json():
+            C.emit({"exit_codes": [{"code": k, "en": v[0], "tr": v[1]} for k, v in C.Exit.LABELS.items()]})
+        else:
+            for k, v in C.Exit.LABELS.items():
+                print(f"{k}  {v[1] if C._TR else v[0]}")
+        return 0
+    if args[0] == "--search":
+        # [T-cli-help-search] komut adı + en/tr açıklama + örneklerde arama
+        word = " ".join(args[1:]).strip().lower()
+        if not word:
+            print(C.L("usage: minis help --search <word>", "kullanim: minis help --search <kelime>"))
+            return 2
+        hits = []
+        for nme, sp in SPEC.items():
+            hay = " ".join([nme, sp.get("en", ""), sp.get("tr", ""), " ".join(sp.get("examples") or [])]).lower()
+            if word in hay:
+                hits.append((nme, (sp.get("tr" if C._TR else "en") or "").splitlines()[0] if (sp.get("tr" if C._TR else "en") or "") else ""))
+        if not hits:
+            print(C.L(f"no match for: {word}", f"eslesme yok: {word}"))
+            return 1
+        for nme, desc in sorted(hits):
+            print(f"{nme:16} {C.truncate(desc, 90)}")
+        print(C.L(f"{len(hits)} match(es)", f"{len(hits)} eslesme"))
+        return 0
     name = args[0].lstrip("@")
     examples = "--examples" in args
     if name in ("@", "alias", "list"):

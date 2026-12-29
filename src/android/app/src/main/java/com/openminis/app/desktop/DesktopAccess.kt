@@ -83,8 +83,31 @@ object DesktopAccessController {
         pauseOnScreenOff = ScreenUsePrefs.pauseOnScreenOff(context),
     )
 
+    /**
+     * [T-desktop-session-grant] Oturumluk geçici izin: yalnız bellekde durur,
+     * oturum sonunda [clearSession] ile silinir; kalıcı prefs'e yazılmaz.
+     */
+    private val sessionGrants: MutableSet<String> =
+        java.util.Collections.synchronizedSet(HashSet<String>())
+
+    fun grantForSession(sessionId: String) { sessionGrants.add(sessionId) }
+
+    fun clearSession(sessionId: String) { sessionGrants.remove(sessionId) }
+
+    fun clearAllSessions() { sessionGrants.clear() }
+
+    fun sessionGrant(sessionId: String?): Boolean =
+        !sessionId.isNullOrBlank() && sessionGrants.contains(sessionId)
+
     fun canAiView(context: Context): Boolean = state(context).canAiView
     fun canAiControl(context: Context): Boolean = state(context).canAiControl
+
+    /** [T-desktop-session-grant] Oturum verildiyse prefs kapalıyken de AI görebilir. */
+    fun canAiView(context: Context, sessionId: String?): Boolean =
+        canAiView(context) || sessionGrant(sessionId)
+
+    fun canAiControl(context: Context, sessionId: String?): Boolean =
+        canAiControl(context) || sessionGrant(sessionId)
     fun canConcurrent(context: Context): Boolean = DesktopPrefs.concurrent(context)
 
     /** Global canlı ekran kapısını da aç/kapat (aynı tercih dosyasına yazar). */

@@ -16,13 +16,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,13 +57,88 @@ internal fun FeatureHubScreen(
 ) {
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
+    // [T-feature-hub] 08.2: toplu işlem menüsü + 5 sn "Geri al" şeridi.
+    var menuOpen by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+    var undo by remember { mutableStateOf<Map<String, Boolean>?>(null) }
 
-    SettingsScaffold(title = stringResource(R.string.feature_hub_title), onBack = onBack) {
+    fun snapshot(): Map<String, Boolean> =
+        FeatureRegistry.ALL.associate { it.id to runCatching { it.isOn(context) }.getOrDefault(false) }
+
+    fun restore(snap: Map<String, Boolean>) {
+        snap.forEach { (id, on) -> FeatureRegistry.ALL.firstOrNull { it.id == id }?.setOn?.invoke(context, on) }
+        undo = null
+        version++
+    }
+
+    fun applyBulk(turnOn: Boolean) {
+        val before = snapshot()
+        FeatureRegistry.ALL.filter { it.switchable }.forEach { f ->
+            val cur = runCatching { f.isOn(context) }.getOrDefault(false)
+            if (cur != turnOn) f.setOn(context, turnOn)
+        }
+        version++
+        undo = before
+    }
+
+    fun resetDefaults() {
+        val before = snapshot()
+        FeatureRegistry.ALL.forEach { f -> if (f.switchable) f.setOn(context, f.defaultOn) }
+        version++
+        undo = before
+    }
+
+    // [T-feature-hub] şerit 5 sn sonra kendiliğinden kapanır
+    androidx.compose.runtime.LaunchedEffect(undo) {
+        if (undo != null) {
+            kotlinx.coroutines.delay(5_000)
+            undo = null
+        }
+    }
+
+    SettingsScaffold(
+        title = stringResource(R.string.feature_hub_title),
+        onBack = onBack,
+        actions = {
+            Box {
+                TextButton(onClick = { menuOpen = true }) { Text("⋯") }
+                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    TextButton(onClick = { menuOpen = false; applyBulk(true) }) { Text("Tümünü aç") }
+                    TextButton(onClick = { menuOpen = false; applyBulk(false) }) { Text("Tümünü kapat") }
+                    TextButton(onClick = { menuOpen = false; confirmReset = true }) { Text("Varsayılana sıfırla") }
+                }
+            }
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
         ) {
+            // [T-feature-hub] Geri al şeridi (5 sn) + sıfırlama onayı
+            undo?.let { snap ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Değişiklik uygulandı.", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = { restore(snap) }) { Text("Geri al") }
+                }
+            }
+            if (confirmReset) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmReset = false },
+                    title = { Text("Varsayılana sıfırla") },
+                    text = { Text("Tüm özellikler varsayılan değerlerine dönecek. Emin misiniz?") },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmReset = false; resetDefaults() }) { Text("Sıfırla") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmReset = false }) { Text("Vazgeç") }
+                    },
+                )
+            }
             Text(
                 text = stringResource(R.string.feature_hub_subtitle),
                 fontSize = 12.sp,
@@ -64,8 +146,53 @@ internal fun FeatureHubScreen(
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
             )
 
+            var query by remember { mutableStateOf("") }
+            var onlyOn by remember { mutableStateOf(false) }
+            // [T-feature-hub] Saf filtre/arama modülü (FeatureBundles.kt) — ekran yalnız çizer.
+            val toggles = remember(version) {
+                FeatureRegistry.ALL.map { f ->
+                    FeatureToggle(
+                        id = f.id,
+                        title = context.getString(f.titleRes),
+                        description = context.getString(f.descRes),
+                        category = context.getString(f.category.labelRes),
+                        on = runCatching { f.isOn(context) }.getOrDefault(false),
+                        switchable = f.switchable,
+                        route = f.route,
+                    )
+                }
+            }
+            val visibleIds = remember(toggles, query, onlyOn) {
+                FeatureHub.filter(toggles, query, onlyOn = onlyOn).map { it.id }.toSet()
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                singleLine = true,
+                label = { Text("Özellik ara") },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = onlyOn,
+                    onClick = { onlyOn = !onlyOn },
+                    label = { Text("Yalnız açık") },
+                )
+                Text(
+                    text = "${visibleIds.size} sonuç",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             FeatureCategory.entries.forEach { cat ->
-                val items = remember(version, cat) { FeatureRegistry.byCategory(cat) }
+                val items = remember(version, cat, visibleIds) {
+                    FeatureRegistry.byCategory(cat).filter { it.id in visibleIds }
+                }
                 if (items.isEmpty()) return@forEach
                 Text(
                     text = stringResource(cat.labelRes),

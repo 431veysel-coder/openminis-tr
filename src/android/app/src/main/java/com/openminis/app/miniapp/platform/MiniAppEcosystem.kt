@@ -250,3 +250,40 @@ object MiniAppEcosystem {
         return out
     }
 }
+
+
+/** [T-ecosystem-call] Uygulamalar arası çağrı kararı. */
+enum class CallDecision { OK, NOT_FOUND, SELF, SUSPENDED, PERMISSION, CYCLE, DEPTH }
+
+object MiniAppCallGuard {
+    const val MAX_DEPTH = 4
+
+    /**
+     * [T-ecosystem-call] Saf karar: çağıran uygulama [exportId]'yi çağırabilir mi?
+     * - sağlayıcı yok → NOT_FOUND; kendini çağırma → SELF; askıda → SUSPENDED
+     * - çağrı yığınında döngü → CYCLE; derinlik > [MAX_DEPTH] → DEPTH
+     * - export'un izni verilmemişse → PERMISSION
+     */
+    fun decide(
+        callerId: String,
+        exportId: String,
+        apps: List<MiniAppPlatformStore.Record>,
+        granted: Set<String>,
+        stack: List<String> = emptyList(),
+        depth: Int = 0,
+    ): Pair<CallDecision, MiniAppExport?> {
+        val provider = MiniAppEcosystem.providers(apps, exportId).firstOrNull()
+        if (provider == null) {
+            // askıda/etkin olmayan sağlayıcı varsa SUSPENDED ayırt et
+            val any = apps.firstOrNull { it.manifest.ecoExports.any { e -> e.id == exportId } }
+            if (any != null) return CallDecision.SUSPENDED to null
+            return CallDecision.NOT_FOUND to null
+        }
+        val (rec, export) = provider
+        if (rec.manifest.id == callerId) return CallDecision.SELF to export
+        if (depth >= MAX_DEPTH) return CallDecision.DEPTH to export
+        if (stack.contains(exportId)) return CallDecision.CYCLE to export
+        if (export.permission.isNotEmpty() && export.permission !in granted) return CallDecision.PERMISSION to export
+        return CallDecision.OK to export
+    }
+}
