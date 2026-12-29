@@ -48,7 +48,7 @@ data class ProviderEndpoint(
     val models: List<String> = emptyList(),
     val concurrentLimit: Int = 0,
 ) {
-    fun maskedKey(): String = maskApiKey(apiKey)
+    fun maskedKey(): String = ModelConnection.maskApiKey(apiKey)
 }
 
 object ModelConnection {
