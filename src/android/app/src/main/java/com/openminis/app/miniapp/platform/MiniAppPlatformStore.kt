@@ -30,6 +30,10 @@ object MiniAppPlatformStore {
         val packageHash: String = "",
         /** Uygulanmayı bekleyen migration versionCode'ları. */
         val migratedTo: Int = 0,
+        /** Favori işaretleme zamanı; 0 = favori değil. */
+        val favoriteAtMs: Long = 0L,
+        /** En son açılma zamanı (sıralama "son kullanılan"). */
+        val lastOpenedAtMs: Long = 0L,
     )
 
     private const val REGISTRY_FILE = "miniapp_platform/apps.json"
@@ -62,6 +66,8 @@ object MiniAppPlatformStore {
                         source = o.optString("source", "agent"),
                         packageHash = o.optString("packageHash", ""),
                         migratedTo = o.optInt("migratedTo", m.versionCode),
+                        favoriteAtMs = o.optLong("favoriteAtMs", 0L),
+                        lastOpenedAtMs = o.optLong("lastOpenedAtMs", 0L),
                     )
                 }
             }
@@ -78,7 +84,8 @@ object MiniAppPlatformStore {
                 .put("enabled", r.enabled).put("suspended", r.suspended)
                 .put("installedAtMs", r.installedAtMs).put("updatedAtMs", r.updatedAtMs)
                 .put("source", r.source).put("packageHash", r.packageHash)
-                .put("migratedTo", r.migratedTo))
+                .put("migratedTo", r.migratedTo)
+                .put("favoriteAtMs", r.favoriteAtMs).put("lastOpenedAtMs", r.lastOpenedAtMs))
         }
         registryFile(context).writeText(a.toString())
     }
@@ -123,6 +130,8 @@ object MiniAppPlatformStore {
             source = source,
             packageHash = packageHash,
             migratedTo = prev?.migratedTo ?: manifest.versionCode,
+            favoriteAtMs = prev?.favoriteAtMs ?: 0L,
+            lastOpenedAtMs = prev?.lastOpenedAtMs ?: 0L,
         )
         _apps.value = _apps.value.filter { it.manifest.id != manifest.id } + rec
         persist(context)
@@ -170,6 +179,26 @@ object MiniAppPlatformStore {
         ensureLoaded(context)
         val r = get(context, appId) ?: return
         _apps.value = _apps.value.map { if (it.manifest.id == appId) it.copy(migratedTo = maxOf(it.migratedTo, versionCode)) else it }
+        persist(context)
+    }
+
+    /** Favori aç/kapat; favori zamanı sıralamada öncelik verir. */
+    @Synchronized
+    fun setFavorite(context: Context, appId: String, favorite: Boolean) {
+        ensureLoaded(context)
+        val now = System.currentTimeMillis()
+        _apps.value = _apps.value.map {
+            if (it.manifest.id == appId) it.copy(favoriteAtMs = if (favorite) (it.favoriteAtMs.takeIf { t -> t > 0 } ?: now) else 0L) else it
+        }
+        persist(context)
+    }
+
+    /** Uygulama açıldığında çağrılır — "son kullanılan" sıralamasını besler. */
+    @Synchronized
+    fun markOpened(context: Context, appId: String) {
+        ensureLoaded(context)
+        val now = System.currentTimeMillis()
+        _apps.value = _apps.value.map { if (it.manifest.id == appId) it.copy(lastOpenedAtMs = now) else it }
         persist(context)
     }
 

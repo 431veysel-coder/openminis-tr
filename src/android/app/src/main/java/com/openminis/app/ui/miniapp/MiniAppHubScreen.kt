@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +29,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -34,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.R
+import com.openminis.app.miniapp.platform.MiniAppEcosystem
+import com.openminis.app.miniapp.platform.MiniAppPermissionStore
 import com.openminis.app.miniapp.platform.MiniAppPlatformStore
 import com.openminis.app.ui.theme.m3Icon
 
@@ -59,7 +66,24 @@ fun MiniAppHubScreen(
     val context = LocalContext.current
     LaunchedEffect(Unit) { MiniAppPlatformStore.ensureLoaded(context) }
     val apps by MiniAppPlatformStore.apps.collectAsStateWithLifecycle()
-    val installed = remember(apps) { apps }
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf<String?>(null) }
+    var sort by remember { mutableStateOf(MiniAppEcosystem.Sort.RECENT) }
+    val categories = remember(apps) { MiniAppEcosystem.categories(apps) }
+    // Dışa açım / katkı / eksik bağımlılık rozetleri — kayıt başına bir kez hesaplanır.
+    val ecosystem = remember(apps) {
+        apps.associate { r ->
+            r.manifest.id to Triple(
+                r.manifest.ecoExports.size,
+                r.manifest.ecoContributes.size,
+                MiniAppEcosystem.missingRequirements(r, apps).size,
+            )
+        }
+    }
+    val pendingPerms = remember(apps) {
+        apps.associate { r -> r.manifest.id to r.manifest.permissions.count { it !in MiniAppPermissionStore.granted(context, r.manifest.id) && it != "background" } }
+    }
+    val installed = remember(apps, query, category, sort) { MiniAppEcosystem.query(apps, query, category, sort) }
 
     Scaffold(
         topBar = {
@@ -102,6 +126,41 @@ fun MiniAppHubScreen(
                 }
             }
             item {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Ara: ad, açıklama, kategori") },
+                )
+            }
+            if (categories.size > 1) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { category = null }) { Text(if (category == null) "• Tümü" else "Tümü") }
+                        categories.take(3).forEach { c ->
+                            TextButton(onClick = { category = if (category == c) null else c }) {
+                                Text(if (category == c) "• $c" else c)
+                            }
+                        }
+                        TextButton(onClick = {
+                            sort = when (sort) {
+                                MiniAppEcosystem.Sort.RECENT -> MiniAppEcosystem.Sort.NAME
+                                MiniAppEcosystem.Sort.NAME -> MiniAppEcosystem.Sort.INSTALLED
+                                MiniAppEcosystem.Sort.INSTALLED -> MiniAppEcosystem.Sort.VERSION
+                                MiniAppEcosystem.Sort.VERSION -> MiniAppEcosystem.Sort.RECENT
+                            }
+                        }) {
+                            Text(when (sort) {
+                                MiniAppEcosystem.Sort.RECENT -> "↓ Son kullanılan"
+                                MiniAppEcosystem.Sort.NAME -> "↓ Ad"
+                                MiniAppEcosystem.Sort.INSTALLED -> "↓ Kurulum"
+                                MiniAppEcosystem.Sort.VERSION -> "↓ Sürüm"
+                            })
+                        }
+                    }
+                }
+            }
+            item {
                 Text("Kurulu uygulamalar (${installed.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             if (installed.isEmpty()) {
@@ -114,6 +173,14 @@ fun MiniAppHubScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                MiniAppPlatformStore.setFavorite(context, rec.manifest.id, rec.favoriteAtMs <= 0L)
+                            }) {
+                                Icon(
+                                    m3Icon(if (rec.favoriteAtMs > 0L) Icons.Filled.Star else Icons.Filled.StarBorder),
+                                    contentDescription = if (rec.favoriteAtMs > 0L) "Favoriden çıkar" else "Favoriye ekle",
+                                )
+                            }
                             Column(Modifier.weight(1f)) {
                                 Text(rec.manifest.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                                 Text("${rec.manifest.id} · v${rec.manifest.version} · ${rec.manifest.ui} · ${rec.manifest.quota.storageKB}KB/${rec.manifest.quota.totalKB}KB",
@@ -126,6 +193,16 @@ fun MiniAppHubScreen(
                         }
                         if (rec.manifest.description.isNotEmpty()) {
                             Text(rec.manifest.description, style = MaterialTheme.typography.bodySmall)
+                        }
+                        val eco = ecosystem[rec.manifest.id]
+                        val pend = pendingPerms[rec.manifest.id] ?: 0
+                        if (eco != null && (eco.first > 0 || eco.second > 0 || eco.third > 0) || pend > 0) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (eco != null && eco.first > 0) Text("⇄ ${eco.first} dışa açım", style = MaterialTheme.typography.labelSmall)
+                                if (eco != null && eco.second > 0) Text("＋ ${eco.second} katkı", style = MaterialTheme.typography.labelSmall)
+                                if (eco != null && eco.third > 0) Text("⚠ ${eco.third} eksik bağımlılık", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                                if (pend > 0) Text("🔒 $pend izin onayı bekliyor", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(onClick = { onOpenApp(rec.manifest.id) }) { Text("Aç") }

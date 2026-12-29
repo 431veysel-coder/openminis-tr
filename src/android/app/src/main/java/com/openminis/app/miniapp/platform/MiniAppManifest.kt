@@ -46,6 +46,12 @@ data class MiniAppManifest(
     /** Dil kodu → anahtar/değer sözlüğü (i18n). */
     val i18n: JSONObject = JSONObject(),
     val createdAtMs: Long = 0L,
+    /** Ekosistem sözleşmesi: dışa açılan fonksiyonlar (`exports`). */
+    val ecoExports: List<MiniAppExport> = emptyList(),
+    /** Ekosistem sözleşmesi: başka uygulamalara bağımlılıklar (`requires`). */
+    val ecoRequires: List<MiniAppRequirement> = emptyList(),
+    /** Ekosistem sözleşmesi: ekosisteme katkılar (`contributes`). */
+    val ecoContributes: List<MiniAppContribution> = emptyList(),
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -70,6 +76,27 @@ data class MiniAppManifest(
             val t = JSONArray()
             tests.forEach { t.put(JSONObject().put("name", it.name).put("code", it.code)) }
             o.put("tests", t)
+        }
+        if (ecoExports.isNotEmpty()) {
+            val a = JSONArray()
+            ecoExports.forEach { e ->
+                val p = JSONArray()
+                e.params.forEach { x -> p.put(JSONObject().put("name", x.name).put("type", x.type).put("required", x.required).put("desc", x.desc)) }
+                a.put(JSONObject().put("id", e.id).put("title", e.title).put("description", e.description)
+                    .put("permission", e.permission).put("async", e.async).put("params", p))
+            }
+            o.put("exports", a)
+        }
+        if (ecoRequires.isNotEmpty()) {
+            val a = JSONArray()
+            ecoRequires.forEach { r -> a.put(JSONObject().put("id", r.id).put("minVersion", r.minVersion).put("optional", r.optional)) }
+            o.put("requires", a)
+        }
+        if (ecoContributes.isNotEmpty()) {
+            val a = JSONArray()
+            ecoContributes.forEach { c -> a.put(JSONObject().put("kind", c.kind).put("id", c.id).put("title", c.title)
+                .put("description", c.description).put("deeplink", c.deeplink).put("action", c.action).put("icon", c.icon)) }
+            o.put("contributes", a)
         }
         return o
     }
@@ -96,10 +123,32 @@ data class MiniAppManifest(
         if (i18n.length() > 20) errs += "i18n dil sayısı 20'yi aşamaz"
         errs += MiniAppQuota.parse(if (quota.isDefault()) null else quota.toJson()).second
         quotaUnknown.forEach { errs += "quota: bilinmeyen alan: $it" }
+        errs += MiniAppEcosystem.parseExports(JSONObject().put("exports", exportJson())).second
+        errs += MiniAppEcosystem.parseRequires(JSONObject().put("requires", requireJson())).second
+        errs += MiniAppEcosystem.parseContributes(JSONObject().put("contributes", contributeJson())).second
+        errs += ecoExports.filter { it.permission.isNotEmpty() && it.permission !in permissions }
+            .map { "exports: '${it.id}' izni manifestte yok: ${it.permission}" }
+        errs += ecoRequires.filter { it.id == id }.map { "requires: uygulama kendisine bağımlı olamaz" }
         return errs
     }
 
     fun isValid(): Boolean = validate().isEmpty()
+
+    private fun exportJson(): JSONArray = JSONArray().apply {
+        ecoExports.forEach { e ->
+            val p = JSONArray()
+            e.params.forEach { x -> p.put(JSONObject().put("name", x.name).put("type", x.type)) }
+            put(JSONObject().put("id", e.id).put("permission", e.permission).put("params", p))
+        }
+    }
+
+    private fun requireJson(): JSONArray = JSONArray().apply {
+        ecoRequires.forEach { r -> put(JSONObject().put("id", r.id).put("minVersion", r.minVersion)) }
+    }
+
+    private fun contributeJson(): JSONArray = JSONArray().apply {
+        ecoContributes.forEach { c -> put(JSONObject().put("kind", c.kind).put("id", c.id)) }
+    }
 
     companion object {
         const val UI_LAYOUT = "layout"
@@ -110,8 +159,8 @@ data class MiniAppManifest(
             "boot", "screen.on", "screen.off", "power.connected", "power.disconnected",
             "time.tick", "network.change",
         )
-        private val ID_RE = Regex("^[a-z0-9][a-z0-9._-]{1,47}$")
-        private val VERSION_RE = Regex("^\\d+\\.\\d+\\.\\d+$")
+        internal val ID_RE = Regex("^[a-z0-9][a-z0-9._-]{1,47}$")
+        internal val VERSION_RE = Regex("^\\d+\\.\\d+\\.\\d+$")
         private val SHARED_VOCAB = listOf("mini", "app")
 
         fun parse(raw: String): MiniAppManifest? = runCatching { parse(JSONObject(raw)) }.getOrNull()
@@ -160,6 +209,9 @@ data class MiniAppManifest(
                 quotaUnknown = MiniAppQuota.parse(o.optJSONObject("quota")).second.filter { it.startsWith("quota: bilinmeyen") }
                     .map { it.removePrefix("quota: bilinmeyen alan: ") },
                 createdAtMs = o.optLong("createdAtMs", 0L),
+                ecoExports = MiniAppEcosystem.parseExports(JSONObject().put("exports", o.optJSONArray("exports") ?: JSONArray())).first,
+                ecoRequires = MiniAppEcosystem.parseRequires(JSONObject().put("requires", o.optJSONArray("requires") ?: JSONArray())).first,
+                ecoContributes = MiniAppEcosystem.parseContributes(JSONObject().put("contributes", o.optJSONArray("contributes") ?: JSONArray())).first,
             )
         }
     }

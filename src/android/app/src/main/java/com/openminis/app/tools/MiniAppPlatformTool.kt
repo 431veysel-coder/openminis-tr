@@ -7,6 +7,7 @@ import com.openminis.app.miniapp.platform.MiniAppApiCatalog
 import com.openminis.app.miniapp.platform.MiniAppBackgroundRuntime
 import com.openminis.app.miniapp.platform.MiniAppBackgroundScheduler
 import com.openminis.app.miniapp.platform.MiniAppAudit
+import com.openminis.app.miniapp.platform.MiniAppEcosystem
 import com.openminis.app.miniapp.platform.MiniAppEventBus
 import com.openminis.app.miniapp.platform.MiniAppManifest
 import com.openminis.app.miniapp.platform.MiniAppPackage
@@ -145,6 +146,16 @@ object MiniAppPlatformTool {
                     ToolExecutionResult(JSONArray(arr.map { it.toString() }).toString(2), true, toolTitle = title)
                 }
                 "samples" -> ToolExecutionResult("Kurulan örnek: ${MiniAppSamples.installAll(ctx)}", true, toolTitle = title)
+                "favorite" -> {
+                    MiniAppPlatformStore.ensureLoaded(ctx)
+                    val rec = MiniAppPlatformStore.apps.value.firstOrNull { it.manifest.id == obj.optString("id") }
+                        ?: return ToolExecutionResult("Uygulama bulunamadı: ${obj.optString("id")}", false,
+                            errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = title)
+                    val fav = obj.optBoolean("favorite", rec.favoriteAtMs <= 0L)
+                    MiniAppPlatformStore.setFavorite(ctx, rec.manifest.id, fav)
+                    ToolExecutionResult(if (fav) "Favorilere eklendi" else "Favorilerden çıkarıldı", true, toolTitle = title)
+                }
+                "ecosystem" -> ToolExecutionResult(ecosystemJson(ctx).toString(2), true, toolTitle = title)
                 "production" -> {
                     val builds = org.json.JSONArray()
                     MiniAppProduction.listBuilds(ctx, 50).forEach { b ->
@@ -217,6 +228,28 @@ object MiniAppPlatformTool {
             .put("note", "Kurulum izin onayı bekliyor (permissions action, approve=true ya da kullanıcı izin ekranı). Test: action=test")
             .put("files", JSONArray(files.keys.toList()))
             .toString(2), true, toolTitle = title)
+    }
+
+    /** Ekosistem sözleşmesi özeti: dışa açımlar, katkılar, karşılanmayan bağımlılıklar. */
+    private fun ecosystemJson(ctx: Context): JSONObject {
+        MiniAppPlatformStore.ensureLoaded(ctx)
+        val apps = MiniAppPlatformStore.apps.value
+        val exports = JSONArray()
+        apps.forEach { r -> r.manifest.ecoExports.forEach { e ->
+            exports.put(JSONObject().put("app", r.manifest.id).put("export", e.id).put("title", e.title)
+                .put("permission", e.permission).put("async", e.async))
+        } }
+        val contributes = JSONArray()
+        apps.forEach { r -> r.manifest.ecoContributes.forEach { c ->
+            contributes.put(JSONObject().put("app", r.manifest.id).put("kind", c.kind).put("id", c.id).put("title", c.title))
+        } }
+        val missing = JSONArray()
+        apps.forEach { r ->
+            val m = MiniAppEcosystem.missingRequirements(r, apps)
+            if (m.isNotEmpty()) missing.put(JSONObject().put("app", r.manifest.id)
+                .put("missing", JSONArray(m.map { it.id + ">=" + it.minVersion })))
+        }
+        return JSONObject().put("exports", exports).put("contributes", contributes).put("missing", missing)
     }
 
     private fun permissions(ctx: Context, obj: JSONObject, title: String): ToolExecutionResult {

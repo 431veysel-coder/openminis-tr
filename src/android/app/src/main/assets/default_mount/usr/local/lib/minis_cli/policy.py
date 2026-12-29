@@ -151,18 +151,75 @@ def log_violation(command: str, verdict: dict, source: str = "exec") -> None:
     C.append_jsonl(path, {"ts": C.now_ms(), "source": source, "command": command, **verdict})
 
 
+def explain(command: str, user: str | None = None, role: str | None = None) -> dict:
+    """[T-cli-policy-explain] evaluate() ile aynı karar, ama hangi kuralın
+    eşleştiğini (kind + match + reason) da döndürür: deny / rbac / confirm / allow."""
+    pol = load_policy()
+    u, r = current_user()
+    u = user or u
+    r = role or r
+    if u != "owner" and r == "admin" and user is None:
+        r = "viewer"
+    rbac = (pol.get("rbac") or {}).get(r) or {}
+    allow_pats = rbac.get("allow") or []
+    deny_pats = rbac.get("deny") or []
+
+    def _first(patterns, cmd):
+        for pat in patterns:
+            try:
+                if re.search(pat, cmd):
+                    return pat
+            except re.error:
+                continue
+        return None
+
+    base = {"command": command, "user": u, "role": r}
+    if r != "admin":
+        hit = _first(deny_pats, command)
+        allow_hit = _first(allow_pats, command)
+        if hit and not allow_hit:
+            return {**base, "allowed": False, "decision": "deny", "risk": "deny",
+                    "reason": f"role '{r}' cannot run this",
+                    "rule": {"kind": "rbac.deny", "match": hit, "reason": f"role '{r}'"}}
+        if allow_pats and not allow_hit:
+            return {**base, "allowed": False, "decision": "deny", "risk": "deny",
+                    "reason": f"role '{r}' has no allow rule for this",
+                    "rule": {"kind": "rbac.allow", "match": None, "reason": f"role '{r}' allow list"}}
+    deny_rule = _match_any(command, pol.get("deny", []))
+    if deny_rule:
+        return {**base, "allowed": False, "decision": "deny", "risk": "deny",
+                "reason": deny_rule.get("reason") or deny_rule.get("match"),
+                "rule": {"kind": "deny", "match": deny_rule.get("match"),
+                         "reason": deny_rule.get("reason") or ""}}
+    confirm_rule = _match_any(command, pol.get("require_approval", []))
+    if confirm_rule:
+        return {**base, "allowed": True, "decision": "confirm", "risk": "confirm",
+                "reason": confirm_rule.get("reason") or confirm_rule.get("match"),
+                "rule": {"kind": "require_approval", "match": confirm_rule.get("match"),
+                         "reason": confirm_rule.get("reason") or ""}}
+    if r != "admin":
+        rbac_confirm = _first(deny_pats, command)
+        if rbac_confirm:
+            return {**base, "allowed": True, "decision": "confirm", "risk": "confirm",
+                    "reason": "restricted for role " + r,
+                    "rule": {"kind": "rbac.deny", "match": rbac_confirm, "reason": "role " + r}}
+    return {**base, "allowed": True, "decision": "allow", "risk": "safe", "reason": None, "rule": None}
+
+
 def cmd_policy(args: list[str]) -> int:
     sub = args[0] if args else "show"
     if sub in ("-h", "--help", "help"):
         print(C.L(
             "minis policy — command policy engine\n\n"
             "  minis policy show\n  minis policy check <command...>\n"
+            "  minis policy explain <command...>   (which rule matched, and why)\n"
             "  minis policy set --deny REGEX --reason TXT | --confirm REGEX --reason TXT\n"
             "  minis policy reset      (restore built-in rules)\n"
             "  minis policy violations [--limit N]\n"
             "  minis user add <name> --role admin|operator|viewer  ·  minis user list|rm|role\n",
             "minis policy — komut politika motoru\n\n"
             "  minis policy show\n  minis policy check <komut...>\n"
+            "  minis policy explain <komut...>   (hangi kural eşleşti, neden)\n"
             "  minis policy set --deny REGEX --reason METİN | --confirm REGEX --reason METİN\n"
             "  minis policy reset      (yerleşik kurallara dön)\n"
             "  minis policy violations [--limit N]\n"
@@ -198,6 +255,26 @@ def cmd_policy(args: list[str]) -> int:
             print(f"{C.c(label[0] if not C._TR else label[1], label[2])}  {C.truncate(cmd, 100)}"
                   + (f"  — {v['reason']}" if v.get("reason") else ""))
         return 0 if v["allowed"] else 1
+    if sub == "explain":
+        cmd = " ".join(args[1:])
+        if not cmd:
+            print(C.L("usage: minis policy explain <command>", "kullanım: minis policy explain <komut>"))
+            return 2
+        info = explain(cmd)
+        if C.want_json():
+            C.emit(info)
+        else:
+            print(f"{C.L('command', 'komut')}: {C.truncate(cmd, 100)}")
+            print(f"{C.L('decision', 'karar')}: {info['decision']}  ({info['risk']})")
+            print(f"{C.L('user / role', 'kullanıcı / rol')}: {info['user']} / {info['role']}")
+            rule = info.get("rule")
+            if rule:
+                print(f"{C.L('matched rule', 'eşleşen kural')}: [{rule['kind']}] {rule['match']}")
+                if rule.get("reason"):
+                    print(f"{C.L('reason', 'neden')}: {rule['reason']}")
+            else:
+                print(C.L("no rule matched - default policy", "kural eşleşmedi - varsayılan politika"))
+        return 0 if info["allowed"] else 1
     if sub == "set":
         pol = load_policy()
         added = 0
