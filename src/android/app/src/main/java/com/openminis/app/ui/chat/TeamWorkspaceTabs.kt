@@ -69,39 +69,12 @@ import com.openminis.app.ui.theme.IosBlue
 import com.openminis.app.ui.theme.IosRed
 import com.openminis.app.ui.theme.m3Icon
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.openminis.app.R
 import com.openminis.app.fleet.AgentStatus
 import com.openminis.app.fleet.FleetRunner
 import com.openminis.app.fleet.FleetState
 import com.openminis.app.fleet.TaskStatus
-import com.openminis.app.service.SubAgentActivityTracker
-import com.openminis.app.ui.theme.ChatColors
-import com.openminis.app.ui.theme.IosRed
 import kotlinx.coroutines.launch
 
 /** [T-team-workspace] Canlı/arşiv üye → saf satır modeli (TeamWorkspaceState). */
@@ -229,7 +202,7 @@ internal fun TeamWorkspaceScreen(sessionId: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun TasksTab(sessionId: String, context: android.content.Context) {
+internal fun TasksTab(sessionId: String, context: android.content.Context) {
     val version by AgentPlanStore.version.collectAsStateWithLifecycle()
     var plans by remember(sessionId) { mutableStateOf<List<AgentPlanStore.Plan>>(emptyList()) }
     LaunchedEffect(version, sessionId) {
@@ -388,7 +361,7 @@ private fun TaskRow(plan: AgentPlanStore.Plan) {
 }
 
 @Composable
-private fun TeamMemberRow(
+internal fun TeamMemberRow(
     member: SubAgentActivityTracker.Member,
     isActive: Boolean,
     onOpen: () -> Unit,
