@@ -23,7 +23,9 @@ class ProviderHealthBoardTest {
         val probes = listOf(probe("iyi", true, 100), probe("kotu", false, 500))
         val order = ProviderHealthBoard.testAllOrder(listOf("iyi", "kotu", "yeni"), probes)
         assertEquals("kotu", order.first())
-        assertEquals("yeni", order.last())
+        // bilinmeyen (test edilmemiş) sağlık, iyi olanın önüne gelir (BAD → UNKNOWN → WARN → GOOD)
+        assertEquals("yeni", order[1])
+        assertEquals("iyi", order.last())
         assertEquals(3, order.size)
     }
 
