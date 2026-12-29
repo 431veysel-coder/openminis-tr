@@ -36,12 +36,16 @@ import java.io.File
 object MiniAppPlatformTool {
     const val NAME = "miniapp_platform"
 
+    /** [T-tool-actions-announced] Tek kaynak: description bu listeden üretilir. */
+    val ACTIONS: List<String> = listOf("docs", "create", "list", "get", "test", "export", "install", "install_url", "uninstall", "enable", "disable", "suspend", "permissions", "logs", "stats", "bus_poll", "samples", "ecosystem", "favorite", "production", "export_data", "import_data", "run_background", "desktop", "open", "close", "minimize", "focus", "move")
+
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
-        description = "No-build MiniApp platform: create/test/install/manage small apps (manifest + JS + JSON layout or HTML UI). " +
-            "action=docs (API reference) | create (template scaffold) | list | get | test | export (.mpkg) | install (from package path) | " +
-            "uninstall | enable | disable | suspend | permissions (list/grant/revoke) | logs | stats | bus_poll | samples (install examples). " +
-            "Manifest permissions are explicit; without user approval permission-guarded calls fail with a clear error.",
+        description = "No-build MiniApp platform: create/test/install/manage small apps (manifest + JS + JSON layout or HTML UI). "
+            + "action=" + ACTIONS.joinToString(" | ") + ". "
+            + "ecosystem = app-to-app contract summary (exports/contributes/missing); favorite toggles a hub star; "
+            + "production/export_data/import_data/run_background manage builds and data; desktop open|close|minimize|focus|list|move manipulates the mobile desktop. "
+            + "Manifest permissions are explicit; without user approval permission-guarded calls fail with a clear error.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı."),
             "action" to AgentToolParam("string", "docs, create, list, get, test, export, install, uninstall, enable, disable, suspend, permissions, logs, stats, bus_poll, samples."),

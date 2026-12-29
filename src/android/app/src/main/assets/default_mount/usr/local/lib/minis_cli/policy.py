@@ -49,13 +49,36 @@ def policy_path() -> Path:
     return C.subdir("policy") / "policy.json"
 
 
+def local_policy_path() -> Path:
+    """[T-policy-local] Kullanici kendi kurallari: yerlesik kurallara EKLENIR (ezmez)."""
+    return C.subdir("policy") / "policy.local.json"
+
+
+def load_local_policy() -> dict:
+    data = C.read_json(local_policy_path(), None)
+    if not isinstance(data, dict):
+        return {"deny": [], "require_approval": []}
+    return {
+        "deny": [r for r in (data.get("deny") or []) if isinstance(r, (dict, str))],
+        "require_approval": [r for r in (data.get("require_approval") or []) if isinstance(r, (dict, str))],
+    }
+
+
+def save_local_policy(data: dict) -> None:
+    C.write_json(local_policy_path(), data)
+
+
 def load_policy() -> dict:
     p = policy_path()
     data = C.read_json(p, None)
     if not isinstance(data, dict):
-        return {k: (v.copy() if isinstance(v, (dict, list)) else v) for k, v in DEFAULT_POLICY.items()}
+        data = {k: (v.copy() if isinstance(v, (dict, list)) else v) for k, v in DEFAULT_POLICY.items()}
     for k, v in DEFAULT_POLICY.items():
         data.setdefault(k, v)
+    # [T-policy-local] Yerel katman: yerlesik kurallarin ARDINA eklenir; ilk eslesme kazanir.
+    local = load_local_policy()
+    data["deny"] = list(data.get("deny") or []) + local["deny"]
+    data["require_approval"] = list(data.get("require_approval") or []) + local["require_approval"]
     return data
 
 
@@ -213,6 +236,7 @@ def cmd_policy(args: list[str]) -> int:
             "minis policy — command policy engine\n\n"
             "  minis policy show\n  minis policy check <command...>\n"
             "  minis policy explain <command...>   (which rule matched, and why)\n"
+            "  minis policy local ls|add|rm        (user rules layered AFTER built-ins)\n"
             "  minis policy set --deny REGEX --reason TXT | --confirm REGEX --reason TXT\n"
             "  minis policy reset      (restore built-in rules)\n"
             "  minis policy violations [--limit N]\n"
@@ -255,6 +279,80 @@ def cmd_policy(args: list[str]) -> int:
             print(f"{C.c(label[0] if not C._TR else label[1], label[2])}  {C.truncate(cmd, 100)}"
                   + (f"  — {v['reason']}" if v.get("reason") else ""))
         return 0 if v["allowed"] else 1
+    if sub == "local":
+        action = args[1] if len(args) > 1 else "ls"
+        data = load_local_policy()
+        if action in ("ls", "list", "show"):
+            if C.want_json():
+                C.emit({"local": data, "path": str(local_policy_path())})
+            else:
+                print(C.c("local policy", "yerel politika") + f"  {local_policy_path()}")
+                for kind in ("deny", "require_approval"):
+                    for r in data.get(kind, []):
+                        pat = r.get("match") if isinstance(r, dict) else str(r)
+                        reason = r.get("reason", "") if isinstance(r, dict) else ""
+                        print(f"  [{kind}] {pat}" + (f"  (# {reason})" if reason else ""))
+                if not data["deny"] and not data["require_approval"]:
+                    print(C.L("  (empty)", "  (bos)"))
+            return 0
+        if action == "add":
+            kind = None
+            val = None
+            rest = []
+            i = 2
+            while i < len(args):
+                a = args[i]
+                if a in ("--deny", "--confirm") and i + 1 < len(args):
+                    kind = "deny" if a == "--deny" else "require_approval"
+                    val = args[i + 1]
+                    i += 2
+                elif a.startswith("--deny=") or a.startswith("--confirm="):
+                    kind = "deny" if a.startswith("--deny") else "require_approval"
+                    val = a.split("=", 1)[1]
+                    i += 1
+                else:
+                    rest.append(a)
+                    i += 1
+            if kind is None or not val:
+                print(C.L("usage: minis policy local add --deny|--confirm REGEX --reason TXT",
+                          "kullanim: minis policy local add --deny|--confirm REGEX --reason METIN"))
+                return 2
+            try:
+                re.compile(val)
+            except re.error as e:
+                print(f"invalid regex: {e}")
+                return 2
+            reason = ""
+            if "--reason" in rest:
+                ri = rest.index("--reason")
+                reason = rest[ri + 1] if ri + 1 < len(rest) else ""
+            data.setdefault(kind, []).append({"match": val, "reason": reason})
+            save_local_policy(data)
+            print(C.L(f"added local {kind} rule: {val}", f"yerel {kind} kurali eklendi: {val}"))
+            return 0
+        if action in ("rm", "remove", "del"):
+            if len(args) < 3:
+                print(C.L("usage: minis policy local rm REGEX", "kullanim: minis policy local rm REGEX"))
+                return 2
+            target = args[2]
+            removed = 0
+            for kind in ("deny", "require_approval"):
+                keep = []
+                for r in data.get(kind, []):
+                    pat = r.get("match") if isinstance(r, dict) else str(r)
+                    if pat == target:
+                        removed += 1
+                    else:
+                        keep.append(r)
+                data[kind] = keep
+            save_local_policy(data)
+            if removed == 0:
+                print(C.L(f"no local rule matched: {target}", f"yerel kural bulunamadi: {target}"))
+                return 3
+            print(C.L(f"removed {removed} local rule(s): {target}", f"{removed} yerel kural silindi: {target}"))
+            return 0
+        print(C.L("usage: minis policy local ls|add|rm", "kullanim: minis policy local ls|add|rm"))
+        return 2
     if sub == "explain":
         cmd = " ".join(args[1:])
         if not cmd:
