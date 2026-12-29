@@ -95,6 +95,17 @@ class GitPanelViewModel(
     /** Guest path of [hostDir] — what sandbox commands `-C` into. */
     internal var guestRoot: String? = null
 
+    /** [T-git-command-center] Komuta merkezi durumu ayrı dosyada (GitPanelCommandExt.kt). */
+    internal val command: GitPanelCommandController by lazy {
+        GitPanelCommandController(
+            sessionId = sessionId,
+            guestRoot = { guestRoot },
+            hostDir = { hostDir },
+            mutate = { op -> mutate(op) },
+            notice = { msg -> _state.value = _state.value.copy(notice = msg) },
+        )
+    }
+
     init {
         refresh()
         observeWorkspaceChangesFromExt()
