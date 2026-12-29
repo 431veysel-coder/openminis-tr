@@ -47,6 +47,15 @@ object CiLoopStore {
         prefs(ctx).edit().putString(KEY, encode(_loops.value)).apply()
     }
 
+    /**
+     * [T-ci-webhook] GitHub `workflow_run` webhook gövdesi → döngü olayı.
+     * Tetikleyici zamanlayıcı değil, dış olay (POST). İlgisiz gövdede boş liste.
+     */
+    fun onWebhookPayload(ctx: Context, body: String?): List<CiAction> {
+        val sig = GitHubWebhookParser.toSignal(body, System.currentTimeMillis()) ?: return emptyList()
+        return onRunObserved(ctx, sig.branch, sig.runId, sig.sha, sig.ok)
+    }
+
     /** Koşu gözlendi (yeşil/kırmızı). Kırmızıysa döngü düzeltme işi başlatır. */
     fun onRunObserved(
         ctx: Context,
