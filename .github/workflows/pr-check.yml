@@ -14,7 +14,10 @@ name: PR Checks
 
 on:
   pull_request:
-    branches: [main]
+    # [T-derleme-hatti-v2] Bolum PR'lari integration/* hedefine gider; orada
+    # SERI degil: hizli kapilar + derleme + HEDEFLİ test. Tam test yalniz
+    # integration->main PR'inda (L4) ve merge_group'ta kosar.
+    branches: [main, 'integration/**']
   # [T-merge-queue] Merge queue builds test the merge_group commit (PR head
   # merged with everything ahead in the queue). Without this trigger the
   # queue reports no status check and every queue entry stalls/fails.
@@ -67,12 +70,30 @@ jobs:
             python3 "scripts/ci/$s.py"
           done
 
+      # [T-derleme-hatti-v2] preflight (L0): bu oturumda CI'i 7 kez kiran siniflar
+      # (KDoc icinde /*, parantez dengesi, package!=dizin, kayitsiz m3Icon, yeni dosya >800).
+      - name: Preflight (syntax / package / icon gates)
+        run: python3 scripts/preflight.py
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: gradle
+
+      # [T-derleme-hatti-v2] H1: Gradle gorev ciktilari (build-cache-1) + configuration-cache
+      # runner'da kalici degil: compileReleaseKotlin 155 sn -> cache hit'te ~15 sn.
+      - name: Cache Gradle build + configuration cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/build-cache-1
+            ~/.gradle/configuration-cache
+          key: gradle-bc-${{ hashFiles('src/android/**/*.gradle.kts', 'src/android/gradle.properties') }}-${{ github.sha }}
+          restore-keys: |
+            gradle-bc-${{ hashFiles('src/android/**/*.gradle.kts', 'src/android/gradle.properties') }}-
+            gradle-bc-
+            gradle-
 
       - name: Install Android SDK
         run: |
@@ -95,7 +116,23 @@ jobs:
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager \
             "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}"
 
-      - name: Compile Kotlin (release variant)
+      # [T-derleme-hatti-v2] Test kapsami: bolum PR'i (hedef integration/*) →
+      # degisen paketlerin testleri (affected_tests.py); main/merge_group → tam test.
+      - name: Decide test scope
+        id: scope
+        if: github.event_name == 'pull_request' && !startsWith(github.event.pull_request.base.ref, 'main')
+        run: |
+          ARGS=$(python3 scripts/ci/affected_tests.py --base "${{ github.event.pull_request.base.sha }}")
+          echo "kapsam: $ARGS"
+          if [ "$ARGS" = "FULL" ] || [ -z "$ARGS" ]; then
+            echo "mode=FULL" >> "$GITHUB_OUTPUT"
+            echo "args=" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=TARGETED" >> "$GITHUB_OUTPUT"
+            echo "args=$ARGS" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compile + unit tests (single gradle call)
         working-directory: src/android
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -106,13 +143,13 @@ jobs:
           sed -i 's|kotlin.daemon.jvmargs=.*|kotlin.daemon.jvmargs=-Xmx4g|' gradle.properties
           sed -i 's|org.gradle.workers.max=.*|org.gradle.workers.max=4|' gradle.properties
           chmod +x gradlew
-          ./gradlew :app:compileReleaseKotlin --parallel --stacktrace
-
-      - name: Unit tests (release variant)
-        working-directory: src/android
-        env:
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-        run: ./gradlew :app:testReleaseUnitTest --parallel --stacktrace
+          # [T-derleme-hatti-v2] Tek gradle cagrisi: 2 cagri = 2 konfigürasyon turu.
+          if [ "${{ steps.scope.outputs.mode }}" = "TARGETED" ]; then
+            ./gradlew :app:compileReleaseKotlin :app:testReleaseUnitTest \
+              ${{ steps.scope.outputs.args }} --parallel --stacktrace
+          else
+            ./gradlew :app:compileReleaseKotlin :app:testReleaseUnitTest --parallel --stacktrace
+          fi
 
       # [T-schema-drift] Hand-written migration DDL must agree with the
       # exported Room schema: an index created by a migration but undeclared

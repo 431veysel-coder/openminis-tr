@@ -91,8 +91,18 @@ git clone https://github.com/431veysel-coder/openminis-tr.git
 cd openminis-tr
 git submodule update --init deps/proot
 ./deps/build_proot.sh && ./scripts/prepare_android_sandbox.sh
-cd src/android && ./gradlew :app:assembleRelease
+
+# One command: preconditions -> preflight -> assembleRelease -> dist/
+export ANDROID_HOME=/path/to/android-sdk
+./scripts/build-apk.sh
+#   -> dist/minis-x-ultra-release.apk   (adb install -r dist/minis-x-ultra-release.apk)
+#   --check          only verify prerequisites (JDK, SDK, signing, gradlew)
+#   --no-preflight   skip the L0 syntax/package gate
 ```
+
+Under the hood this is still `./gradlew :app:assembleRelease`; the wrapper adds
+the JDK/SDK/signing precondition check, runs `scripts/preflight.py`, and copies
+the result to `dist/` with a stable name.
 
 Notes:
 
