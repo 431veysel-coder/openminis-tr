@@ -77,7 +77,7 @@ object MiniAppSettings {
         val seen = HashSet<String>()
         for (d in defs) {
             if (!KEY_RE.matches(d.key)) errs += "ayar anahtarı geçersiz: ${d.key}"
-            if (!seen.add(d.key)) errs += "ayar anahtarı tekrar ediyor: ${d.key}"
+            if (!seen.add(d.key)) errs += "anahtar tekrar ediyor: ${d.key}"
             if (d.type !in TYPES) errs += "ayar türü bilinmiyor: ${d.type} (${d.key})"
             when (d.type) {
                 "int" -> {

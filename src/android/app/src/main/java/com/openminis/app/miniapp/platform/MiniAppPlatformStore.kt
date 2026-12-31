@@ -84,8 +84,8 @@ object MiniAppPlatformStore {
                 .put("enabled", r.enabled).put("suspended", r.suspended)
                 .put("installedAtMs", r.installedAtMs).put("updatedAtMs", r.updatedAtMs)
                 .put("source", r.source).put("packageHash", r.packageHash)
-                .put("migratedTo", r.migratedTo)
-                .put("favoriteAtMs", r.favoriteAtMs).put("lastOpenedAtMs", r.lastOpenedAtMs))
+                .put("favoriteAtMs", r.favoriteAtMs).put("lastOpenedAtMs", r.lastOpenedAtMs)
+                .put("migratedTo", r.migratedTo))
         }
         registryFile(context).writeText(a.toString())
     }
@@ -116,7 +116,11 @@ object MiniAppPlatformStore {
         val dir = MiniAppStorage.ensure(context, manifest.id)
         files.forEach { (rel, body) ->
             if (rel == "manifest.json") return@forEach
-            MiniAppStorage.write(context, manifest.id, rel, body)
+            // [T-miniapp-04-kalan] kod dosyaları `code/` altına (v2);
+            // kökte kalmış eski kopya silinir ki okuma eskiyi görmesin.
+            val target = if (MiniAppStorage.isCodeRel(rel)) MiniAppStorage.codeRel(rel) else rel
+            MiniAppStorage.write(context, manifest.id, target, body)
+            if (target != rel) runCatching { java.io.File(MiniAppStorage.appDir(context, manifest.id), rel).delete() }
         }
         dir.resolve("manifest.json").writeText(manifest.toJson().toString())
         val now = System.currentTimeMillis()
@@ -129,9 +133,9 @@ object MiniAppPlatformStore {
             updatedAtMs = now,
             source = source,
             packageHash = packageHash,
-            migratedTo = prev?.migratedTo ?: manifest.versionCode,
             favoriteAtMs = prev?.favoriteAtMs ?: 0L,
             lastOpenedAtMs = prev?.lastOpenedAtMs ?: 0L,
+            migratedTo = prev?.migratedTo ?: manifest.versionCode,
         )
         _apps.value = _apps.value.filter { it.manifest.id != manifest.id } + rec
         persist(context)
@@ -149,13 +153,21 @@ object MiniAppPlatformStore {
         manifest: MiniAppManifest,
         files: Map<String, String> = emptyMap(),
         approvePermissions: Boolean = false,
+        // [T-miniapp-04-kalan] yeni içerik imzası; boşsa önceki kalır.
         packageHash: String = "",
     ): Record {
         ensureLoaded(context)
         val prev = get(context, manifest.id) ?: return install(context, manifest, files, "update", packageHash, approvePermissions = approvePermissions)
+        // [T-miniapp-v2-versions] Güncelleme öncesi mevcut kodun anlık görüntüsünü al;
+        // geri dönüş (rollback) bu snapshot'tan yapılır. Veri (data/) kopyalanmaz.
+        MiniAppVersions.snapshot(context, manifest.id, prev.manifest)
         files.forEach { (rel, body) ->
             if (rel == "manifest.json") return@forEach
-            MiniAppStorage.write(context, manifest.id, rel, body)
+            // [T-miniapp-04-kalan] kod dosyaları `code/` altına (v2);
+            // kökte kalmış eski kopya silinir ki okuma eskiyi görmesin.
+            val target = if (MiniAppStorage.isCodeRel(rel)) MiniAppStorage.codeRel(rel) else rel
+            MiniAppStorage.write(context, manifest.id, target, body)
+            if (target != rel) runCatching { java.io.File(MiniAppStorage.appDir(context, manifest.id), rel).delete() }
         }
         MiniAppStorage.appDir(context, manifest.id).resolve("manifest.json").writeText(manifest.toJson().toString())
         val rec = prev.copy(
@@ -184,6 +196,10 @@ object MiniAppPlatformStore {
         persist(context)
     }
 
+    /** [T-miniapp-v2-versions] Snapshot listesi (versionCode, version, atMs). */
+    fun versions(context: Context, appId: String): List<MiniAppVersions.Snapshot> =
+        MiniAppVersions.list(context, appId)
+
     /** Favori aç/kapat; favori zamanı sıralamada öncelik verir. */
     @Synchronized
     fun setFavorite(context: Context, appId: String, favorite: Boolean) {
@@ -204,7 +220,11 @@ object MiniAppPlatformStore {
         persist(context)
     }
 
-    /** [T-miniapp-04-kalan] Son (ya da verilen) sürüm anlık görüntüsüne dön. */
+    /**
+     * [T-miniapp-v2-versions] Son (veya [versionCode]) snapshot'a geri döner.
+     * Kayıt defterini geri yüklenen manifestle günceller; veri ve ayarlar korunur.
+     * Dönüş: yeni kayıt ya da null (snapshot yok / manifest bozuk).
+     */
     @Synchronized
     fun rollback(context: Context, appId: String, versionCode: Int? = null): Record? {
         ensureLoaded(context)
@@ -214,6 +234,7 @@ object MiniAppPlatformStore {
         val rec = cur.copy(manifest = restored, updatedAtMs = System.currentTimeMillis(), suspended = false)
         _apps.value = _apps.value.filter { it.manifest.id != appId } + rec
         persist(context)
+        MiniAppAudit.record(context, appId, "rollback", "v${cur.manifest.versionCode} → v${restored.versionCode}")
         return rec
     }
 

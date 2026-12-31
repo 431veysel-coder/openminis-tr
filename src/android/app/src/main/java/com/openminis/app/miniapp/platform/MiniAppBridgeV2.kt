@@ -92,8 +92,12 @@ object MiniAppBridgeV2 {
             when (method) {
                 "info" -> {
                     val m = MiniAppPlatformStore.manifest(context, appId)
+                    // v1 mağaza kaydı (MiniAppStore) v2 kaydı yoksa ad/kimlik bilgisini verir.
+                    val legacyName = if (m == null) runCatching {
+                        com.openminis.app.miniapp.MiniAppStore.find(context, appId)?.name
+                    }.getOrNull() else null
                     ok(JSONObject()
-                        .put("id", appId).put("name", m?.name ?: appId)
+                        .put("id", appId).put("name", m?.name ?: legacyName ?: appId)
                         .put("version", m?.version ?: "0.0.0").put("ui", m?.ui ?: MiniAppManifest.UI_LAYOUT)
                         .put("permissions", JSONArray(m?.permissions ?: emptyList<String>()))
                         .put("quota", (m?.quota ?: MiniAppQuota()).toJson()))
@@ -203,7 +207,7 @@ object MiniAppBridgeV2 {
                 }
                 "files.append" -> {
                     val path = args.optString("path").trim()
-                    val chunk = args.optString("chunk")
+                    val chunk = args.optString("chunk").ifEmpty { args.optString("body") }
                     if (path.isEmpty()) throw IllegalArgumentException("path gerekli")
                     if (chunk.isEmpty()) throw IllegalArgumentException("chunk gerekli")
                     val f = safeFile(context, appId, path) ?: throw IllegalArgumentException("yol geçersiz: $path")

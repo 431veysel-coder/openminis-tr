@@ -31,7 +31,7 @@ class MiniAppV2ContractTest {
     private val appId = "v2.app"
 
     private val manifestJson =
-        """{"id":"v2.app","name":"V2","version":"1.0.0","versionCode":1,"ui":"layout","permissions":["storage","ui.layout","files.read","files.write","config"],
+        """{"id":"v2.app","name":"V2","version":"1.0.0","versionCode":1,"ui":"layout","permissions":["storage","ui.layout","files.read","files.write","config","events"],
            "settings":[
              {"key":"tema","type":"enum","values":["light","dark"],"default":"dark"},
              {"key":"satir","type":"int","min":1,"max":50,"default":10},
