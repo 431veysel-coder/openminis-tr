@@ -149,9 +149,10 @@ object MiniAppPlatformStore {
         manifest: MiniAppManifest,
         files: Map<String, String> = emptyMap(),
         approvePermissions: Boolean = false,
+        packageHash: String = "",
     ): Record {
         ensureLoaded(context)
-        val prev = get(context, manifest.id) ?: return install(context, manifest, files, "update", approvePermissions = approvePermissions)
+        val prev = get(context, manifest.id) ?: return install(context, manifest, files, "update", packageHash, approvePermissions = approvePermissions)
         files.forEach { (rel, body) ->
             if (rel == "manifest.json") return@forEach
             MiniAppStorage.write(context, manifest.id, rel, body)
@@ -162,6 +163,7 @@ object MiniAppPlatformStore {
             updatedAtMs = System.currentTimeMillis(),
             migratedTo = if (manifest.versionCode > prev.manifest.versionCode) prev.manifest.versionCode else prev.migratedTo,
             suspended = false,
+            packageHash = packageHash.ifEmpty { prev.packageHash },
         )
         _apps.value = _apps.value.filter { it.manifest.id != manifest.id } + rec
         persist(context)
@@ -200,6 +202,19 @@ object MiniAppPlatformStore {
         val now = System.currentTimeMillis()
         _apps.value = _apps.value.map { if (it.manifest.id == appId) it.copy(lastOpenedAtMs = now) else it }
         persist(context)
+    }
+
+    /** [T-miniapp-04-kalan] Son (ya da verilen) sürüm anlık görüntüsüne dön. */
+    @Synchronized
+    fun rollback(context: Context, appId: String, versionCode: Int? = null): Record? {
+        ensureLoaded(context)
+        val cur = get(context, appId) ?: return null
+        val target = versionCode ?: MiniAppVersions.latest(context, appId)?.versionCode ?: return null
+        val restored = MiniAppVersions.restore(context, appId, target) ?: return null
+        val rec = cur.copy(manifest = restored, updatedAtMs = System.currentTimeMillis(), suspended = false)
+        _apps.value = _apps.value.filter { it.manifest.id != appId } + rec
+        persist(context)
+        return rec
     }
 
     @Synchronized
