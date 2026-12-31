@@ -17,7 +17,7 @@ class GitMaskTest {
         assertEquals("github.com/o/r", GitMask.displayRemote("https://github.com/o/r.git"))
         assertEquals("github.com/o/r", GitMask.displayRemote("https://user:ghp_secret@github.com/o/r.git"))
         assertEquals("github.com/o/r", GitMask.displayRemote("git@github.com:o/r.git"))
-        assertEquals("github.com", GitMask.displayRemote("ssh://git@github.com/o/r"))
+        assertEquals("github.com/o/r", GitMask.displayRemote("ssh://git@github.com/o/r"))
         assertNull(GitMask.displayRemote(null))
         assertNull(GitMask.displayRemote("  "))
     }

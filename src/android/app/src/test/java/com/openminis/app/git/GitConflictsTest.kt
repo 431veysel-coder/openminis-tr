@@ -14,7 +14,7 @@ class GitConflictsTest {
         başlık
         <<<<<<< HEAD
         bizim satır
-        ======
+        =======
         onların satırı
         >>>>>>> origin/main
         son

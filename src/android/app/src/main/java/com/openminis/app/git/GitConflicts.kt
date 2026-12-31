@@ -46,11 +46,12 @@ object GitConflicts {
             while (i < lines.size && !lines[i].startsWith(">>>>>>>")) {
                 val ln = lines[i]
                 when {
-                    ln.startsWith("=======") && !inTheirs -> { inTheirs = true }
+                    ln.startsWith("=======") && !inTheirs -> { inTheirs = true; inBase = false }
                     ln.startsWith("|||||||") -> { inBase = true }
-                    inTheirs && !inBase -> theirs.append(ln).append('\n')
-                    inTheirs && inBase && ln.startsWith("=======") -> { inBase = false; }
-                    !inTheirs -> ours.append(ln).append('\n')
+                    // diff3 taban bloğu iki taraftan da bağımsız: atlanır.
+                    inBase -> Unit
+                    inTheirs -> theirs.append(ln).append('\n')
+                    else -> ours.append(ln).append('\n')
                 }
                 i++
             }
