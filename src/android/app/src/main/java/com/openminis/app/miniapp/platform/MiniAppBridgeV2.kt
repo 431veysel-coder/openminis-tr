@@ -413,7 +413,7 @@ object MiniAppBridgeV2 {
                     val path = args.optString("path").trim()
                     val body = args.optString("body")
                     val cur = MiniAppStorage.read(context, appId, path) ?: ""
-                    if (cur.length + body.length > MAX_WRITE) throw IllegalArgumentException("dosya çok büyük")
+                    if (cur.length + body.length > MiniAppLimits.WRITE_BYTES) throw IllegalArgumentException("dosya çok büyük")
                     MiniAppStorage.write(context, appId, path, cur + body)
                         ?: throw IllegalArgumentException("yol geçersiz: $path")
                     ok(JSONObject().put("written", path))

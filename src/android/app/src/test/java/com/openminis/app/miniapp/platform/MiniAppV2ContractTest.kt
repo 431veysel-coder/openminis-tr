@@ -1,6 +1,7 @@
 package com.openminis.app.miniapp.platform
 
 import android.content.Context
+import com.openminis.app.miniapp.MiniAppStorage
 import androidx.test.core.app.ApplicationProvider
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

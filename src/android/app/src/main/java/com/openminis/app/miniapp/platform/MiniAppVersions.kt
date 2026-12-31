@@ -1,6 +1,7 @@
 package com.openminis.app.miniapp.platform
 
 import android.content.Context
+import com.openminis.app.miniapp.MiniAppStorage
 import org.json.JSONObject
 import java.io.File
 
