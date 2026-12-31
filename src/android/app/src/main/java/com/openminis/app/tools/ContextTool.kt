@@ -198,11 +198,15 @@ object ContextTool {
                         return ToolExecutionResult("Bağlam işlemi sürüyor (BUSY).", false, toolTitle = title)
                     }
                     try {
-                        val err = when (action) {
-                            "compact" -> h.compact(sid, obj.optString("throughId").takeIf { it.isNotBlank() })
-                            "clear_tool_results" -> h.clearToolResults(sid)
-                            "clear_reasoning" -> h.clearReasoning(sid)
-                            else -> h.undoCompact(sid, obj.optString("markerId").trim())
+                        // h.compact/clear*/undoCompact suspend — araç yüzeyi senkron olduğu
+                        // için ayrı bir bloklama köprüsüyle çağrılır (çağrı arka plan iş parçacığında).
+                        val err = kotlinx.coroutines.runBlocking {
+                            when (action) {
+                                "compact" -> h.compact(sid, obj.optString("throughId").takeIf { it.isNotBlank() })
+                                "clear_tool_results" -> h.clearToolResults(sid)
+                                "clear_reasoning" -> h.clearReasoning(sid)
+                                else -> h.undoCompact(sid, obj.optString("markerId").trim())
+                            }
                         }
                         if (err != null) ToolExecutionResult("İşlem başarısız: $err", false, toolTitle = title)
                         else ToolExecutionResult("Tamam: $action", true, toolTitle = title)
