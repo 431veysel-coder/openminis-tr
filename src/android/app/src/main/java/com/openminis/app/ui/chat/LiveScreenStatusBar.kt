@@ -107,6 +107,20 @@ internal fun LiveScreenStatusBar(modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        // [T-canli-ekran-05-arayuz] hat etiketi + gönderilen kare
+                        val frames = com.openminis.app.screenuse.LiveScreenMetrics.streamJson()
+                            .optInt("frames", 0)
+                        val laneLabel = when (intervention.lane) {
+                            com.openminis.app.screenuse.live.LiveLane.NATIVE_REALTIME -> "gerçek zamanlı"
+                            com.openminis.app.screenuse.live.LiveLane.PIPELINE -> "sesli+ekran hattı"
+                            else -> "sıralı döngü"
+                        }
+                        Text(
+                            text = "$laneLabel · $frames kare" +
+                                (intervention.lastError?.let { " · $it" } ?: ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     TextButton(onClick = {
                         LiveInterventionEngine.stop()

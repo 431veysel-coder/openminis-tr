@@ -44,7 +44,7 @@ object LiveScreenTool {
             "Erişilebilirlik izni gerekir; yoksa yol gösterir.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Ekranı gör' / 'Ekranı oku'."),
-            "action" to AgentToolParam("string", "start, stop, see, read, see_read, config veya status. Varsayılan: see."),
+            "action" to AgentToolParam("string", "start, stop, see, read, see_read, config, status veya history. Varsayılan: see."),
             "display" to AgentToolParam("integer", "Görüntü için ekran kimliği (varsayılan 0 = ana ekran)."),
             "scale" to AgentToolParam("number", "see: 0.05–1.0 ölçek (varsayılan 0.5)."),
             "max_chars" to AgentToolParam("integer", "read: dönülecek en fazla karakter (varsayılan 6000, en çok 12000)."),
@@ -86,8 +86,13 @@ object LiveScreenTool {
             "see_read" -> seeRead(obj, sessionId, toolTitle, context)
             "config" -> config(obj, context, toolTitle)
             "status" -> status(toolTitle, context)
+            // [T-canli-ekran-09-faz3-kalan] kare geçmişi (bellek içi, son 200 kare özeti)
+            "history" -> ToolExecutionResult(
+                com.openminis.app.screenuse.live.LiveFrameHistory.toJson(obj.optInt("limit", 20)).toString(2),
+                true, toolTitle = toolTitle,
+            )
             else -> ToolExecutionResult(
-                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read / config / status)", false,
+                "Error: bilinmeyen action '$action' (start / stop / see / read / see_read / config / status / history)", false,
                 errorCode = ToolErrorCode.INVALID_ARGUMENTS,
                 recoveryHint = "action=start oturumu açar, see ekran görüntüsü, read ekran metni, status oturum durumu, config akış ayarları.",
                 toolTitle = toolTitle,

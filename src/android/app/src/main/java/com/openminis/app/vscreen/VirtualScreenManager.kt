@@ -298,6 +298,14 @@ object VirtualScreenManager {
                     "virtual_screen needs an Android context to create displays",
             )
         }
+        // [T-canli-ekran-06-vscreen] arka plan anahtarı kapalıysa ya da pil kritikse açma.
+        if (context != null) {
+            val gate = VscreenBackgroundLifecycle.canCreate(
+                VscreenBackgroundPrefs.enabled(context),
+                VscreenBackgroundLifecycle.batteryPercent(context),
+            )
+            if (!gate.first) return CreateOutcome.Failed(gate.second ?: "sanal ekran kapalı")
+        }
         val orchestrator = ensureTierLadder(context)
             ?: return CreateOutcome.FactoryMissing(
                 "no display factory installed and no app context available — " +

@@ -36,6 +36,8 @@
          alive while the user is in another app (Android 11+ blocks background
          mic access without a microphone-typed FGS). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- [T-canli-ekran-01-akis] MediaProjection kare akışı için zorunlu (Android 14+). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- T50: PARTIAL_WAKE_LOCK held by AgentForegroundService while sessions
          are streaming so Doze + OEM CPU throttling don't stall long shell
          tools after screen-off. -->
@@ -529,7 +531,7 @@
         <service
             android:name=".service.LiveInterventionService"
             android:exported="false"
-            android:foregroundServiceType="microphone">
+            android:foregroundServiceType="microphone|mediaProjection">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="live_screen_microphone_stream" />
@@ -593,6 +595,11 @@
              which drives the agent loop headlessly. -->
         <receiver
             android:name=".scheduled.ScheduledTaskAlarmReceiver"
+            android:exported="false" />
+
+        <!-- [T-canli-ekran-09-faz3-kalan] Zamanlanmış canlı oturum alarmı -->
+        <receiver
+            android:name=".screenuse.live.LiveScheduleReceiver"
             android:exported="false" />
 
         <!-- [T-android-automation-rules] Conditional-trigger automation: the

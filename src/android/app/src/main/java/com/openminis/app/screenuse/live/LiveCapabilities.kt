@@ -41,12 +41,13 @@ object LiveCapabilityPolicy {
         return LIVE_MODEL_HINTS.any { id.contains(it) }
     }
 
-    /** Yalnızca Gemini'nin gerçek zamanlı (BidiGenerateContent) taşıması var.
-     *  OpenAI / OpenAIResponses realtime istemcisi henüz yazılmadı — onlar için
-     *  PILINE hattı doğru cevaptır (eski kod onları NATIVE sanıp Gemini soketi
-     *  açmaya çalışıyordu). */
+    /**
+     * [T-canli-ekran-03-model] Gerçek zamanlı taşıma **sağlayıcıya gömülü değil**:
+     * `provider_live.json` o sağlayıcı için `native` satırı tanımlamışsa true.
+     * Yeni sağlayıcı eklemek = JSON'a `native` satırı (kod değişikliği yok).
+     */
     fun isNativeRealtimeProvider(providerType: String): Boolean =
-        providerType == "gemini"
+        ProviderLivePolicy.hasNative(providerType)
 
     fun decide(p: LiveModelProfile): LiveLaneDecision {
         val native = isNativeRealtimeProvider(p.providerType) && looksLikeLiveModel(p.modelId)

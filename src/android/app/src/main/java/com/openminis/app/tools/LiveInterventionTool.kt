@@ -37,7 +37,7 @@ object LiveInterventionTool {
             "Çalışırken kalıcı bildirim + Durdur düğmesi görünür; kullanıcı durdurmadiği sürece süre otomatik yenilenir.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı, ör. 'Canlı müdahale'."),
-            "action" to AgentToolParam("string", "start, stop, status, say, pause, resume veya lanes."),
+            "action" to AgentToolParam("string", "start, stop, status, say, pause, resume, lanes veya models."),
             "text" to AgentToolParam("string", "say: modele iletilecek metin."),
             "model_entry_id" to AgentToolParam("string", "lanes: yetenek raporu istenen model girişi (isteğe bağlı)."),
         ),
@@ -89,6 +89,30 @@ object LiveInterventionTool {
             }
             "lanes" -> ToolExecutionResult(describeLanes(ctx, obj.optString("model_entry_id", "")),
                 true, toolTitle = toolTitle)
+            // [T-canli-ekran-03-model] sağlayıcıdan bağımsız model kataloğu (tüm etkin sağlayıcılar)
+            "models" -> {
+                val list = com.openminis.app.screenuse.live.LiveModelCatalog.list(ctx)
+                val arr = org.json.JSONArray()
+                list.forEach { e ->
+                    arr.put(
+                        org.json.JSONObject()
+                            .put("provider", e.providerInstanceLabel)
+                            .put("providerType", e.providerType)
+                            .put("model", e.modelId)
+                            .put("entryId", e.uuid)
+                            .put("lane", e.lane.name)
+                            .put("laneLabel", e.laneLabel)
+                            .put("canHear", e.canHear)
+                            .put("readsPixels", e.readsPixels),
+                    )
+                }
+                ToolExecutionResult(
+                    org.json.JSONObject()
+                        .put("summary", com.openminis.app.screenuse.live.LiveModelCatalog.summary(ctx))
+                        .put("count", arr.length()).put("models", arr).toString(2),
+                    true, toolTitle = toolTitle,
+                )
+            }
             else -> ToolExecutionResult("Bilinmeyen action: $action", false, errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = toolTitle)
         }
     }
