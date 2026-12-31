@@ -1,6 +1,7 @@
 package com.openminis.app.miniapp.platform
 
 import android.content.Context
+import com.openminis.app.miniapp.MiniAppStorage
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -24,6 +25,16 @@ object MiniAppRuntimeHost {
 
     /** Çökme döngüsü: 60 sn içinde [CRASH_LOOP_THRESHOLD] çökme → otomatik yeniden başlatma durur. */
     const val CRASH_LOOP_THRESHOLD = 3
+
+    /** Çökme döngüsü kilidi: kilit anındaki kod damgası (dosya boyu + mtime). */
+    private val loopStamps = ConcurrentHashMap<String, String>()
+
+    private fun codeStamp(context: Context, appId: String): String {
+        val root = MiniAppStorage.appDir(context, appId)
+        val f = listOf(java.io.File(root, "code/main.js"), java.io.File(root, "main.js"))
+            .firstOrNull { it.isFile }
+        return if (f == null) "yok" else "${f.length()}:${f.lastModified()}"
+    }
 
     @Synchronized
     fun open(context: Context, appId: String): MiniAppRhinoHost? {
@@ -70,8 +81,17 @@ object MiniAppRuntimeHost {
             }
             MiniAppAudit.onCrash(context, appId, lastErr ?: "bilinmeyen hata")
             if (attempt == 0 && MiniAppAudit.recentCrashCount(context, appId) >= CRASH_LOOP_THRESHOLD) {
-                lastErr = "çökme döngüsü: ${CRASH_LOOP_THRESHOLD} çökme/dk — otomatik yeniden başlatma durduruldu. Hata: $lastErr"
-                break
+                val cur = codeStamp(context, appId)
+                val locked = loopStamps[appId]
+                if (locked != null && locked != cur) {
+                    // Kod değişmiş: kullanıcı uygulamayı düzeltmiş olabilir → kilit açılır.
+                    loopStamps.remove(appId)
+                    MiniAppAudit.record(context, appId, "restart", "kod değişti — çökme döngüsü kilidi açıldı")
+                } else {
+                    loopStamps[appId] = cur
+                    lastErr = "çökme döngüsü: ${CRASH_LOOP_THRESHOLD} çökme/dk — otomatik yeniden başlatma durduruldu. Hata: $lastErr"
+                    break
+                }
             }
         }
         openErrors[appId] = lastErr ?: "Uygulama başlatılamadı"

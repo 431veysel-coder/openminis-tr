@@ -193,11 +193,7 @@ object MiniAppAudit {
 
     /** Son [windowMs] içindeki çökme kayıtlarının sayısı (çökme döngüsü koruması). */
     fun recentCrashCount(context: Context, appId: String, windowMs: Long = 60_000L): Int {
-        val entries = recent(context, appId, MAX_LINES)
-        // Kullanıcı "Yeniden başlat" dediyse (restart kaydı) çökme penceresi oradan başlar:
-        // manuel yeniden başlatma, çökme döngüsü kilidini açar.
-        val lastRestart = entries.filter { it.kind == "restart" }.maxOfOrNull { it.tsMs } ?: 0L
-        val since = maxOf(System.currentTimeMillis() - windowMs, lastRestart)
-        return entries.count { it.kind == "crash" && it.tsMs > since }
+        val since = System.currentTimeMillis() - windowMs
+        return recent(context, appId, MAX_LINES).count { it.kind == "crash" && it.tsMs >= since }
     }
 }
