@@ -17,6 +17,51 @@ def genesis() -> str:
     return "0" * 64
 
 
+# [T-cli-00-guvenlik] Rotasyon: 10 MB aşılırsa trail-<ts>.jsonl'e taşınır,
+# en fazla 5 arşiv tutulur; zincir kafa çapası (trail.head.json) süreklilik
+# taşır (son hash + son seq), böylece yeni dosya aynı zinciri sürdürür.
+ROTATE_BYTES = 10 * 1024 * 1024
+ROTATE_KEEP = 5
+
+
+def head_path() -> Path:
+    return C.subdir("audit") / "trail.head.json"
+
+
+def _read_head() -> tuple[str, int]:
+    data = C.read_json(head_path(), None)
+    if isinstance(data, dict) and isinstance(data.get("hash"), str):
+        return data["hash"], int(data.get("seq", 0))
+    return genesis(), 0
+
+
+def _write_head(prev_hash: str, seq: int) -> None:
+    C.write_json(head_path(), {"hash": prev_hash, "seq": seq, "ts": C.now_ms()}, mode=0o600)
+
+
+def rotate_if_needed() -> bool:
+    """Dosya sınırı aştıysa arşive alır; çağıran kilit altında olmalı."""
+    path = trail_path()
+    if not path.exists() or path.stat().st_size < ROTATE_BYTES:
+        return False
+    rows = read_all()
+    if rows:
+        _write_head(rows[-1]["hash"], int(rows[-1].get("seq", len(rows))))
+    arch = path.parent / f"trail-{C.now_ms()}.jsonl"
+    os.replace(path, arch)
+    try:
+        os.chmod(arch, 0o600)
+    except Exception:
+        pass
+    archives = sorted(path.parent.glob("trail-*.jsonl"))
+    for old in archives[:-ROTATE_KEEP]:
+        try:
+            old.unlink()
+        except Exception:
+            pass
+    return True
+
+
 def _entry_hash(prev: str, body: dict) -> str:
     canon = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return C.sha256_hex((prev + "\n" + canon).encode("utf-8"))
@@ -26,9 +71,14 @@ def record(command: str, exit_code: int, duration_ms: float, **extra) -> dict:
     """Bir CLI etkileşimini zincire ekler. Anahtar/değer yalnızca meta veridir."""
     path = trail_path()
     with C.file_lock(path.with_suffix(".lock")):
+        rotate_if_needed()
         last = read_all()[-1] if path.exists() and path.stat().st_size else None
-        prev = last["hash"] if last else genesis()
-        seq = (last["seq"] + 1) if last else 1
+        if last:
+            prev = last["hash"]
+            seq = int(last.get("seq", 0)) + 1
+        else:
+            prev, last_seq = _read_head()
+            seq = last_seq + 1
         body = {
             "seq": seq,
             "ts": C.now_ms(),
@@ -55,8 +105,16 @@ def read_all() -> list[dict]:
 
 
 def verify() -> tuple[bool, int, str | None]:
-    prev = genesis()
+    # [T-cli-00-guvenlik] Rotasyon sonrası zincir kafa çapasından devam eder:
+    # aktif dosya boşken/ilk kayıtta prev + beklenen seq çapadan okunur.
+    prev, head_seq = _read_head()
     rows = read_all()
+    if rows and head_seq:
+        first_seq = int(rows[0].get("seq", 0))
+        if first_seq > head_seq + 1:
+            return False, 1, C.L(
+                f"entry 1: chain gap (seq {head_seq} → {first_seq})",
+                f"kayıt 1: zincir boşluğu (seq {head_seq} → {first_seq})")
     for i, e in enumerate(rows, 1):
         body = {k: v for k, v in e.items() if k not in ("hash", "prev")}
         if e.get("prev") != prev:

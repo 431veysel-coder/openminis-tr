@@ -281,6 +281,12 @@ def _cmd_lang(args: list[str]) -> int:
 
 def cmd_help(args: list[str]) -> int:
     if not args or args[0] in ("-h", "--help"):
+        if C.want_json():
+            from . import envelope as E
+            # [cli-01-sozlesme] `minis help --json` — tüm SPEC'in makine okunur dökümü
+            C.emit({"commands": {k: E.help_payload(k, v) for k, v in sorted(SPEC.items())},
+                    "groups": sorted(GROUPS), "count": len(SPEC)})
+            return 0
         return print_overview()
     if args[0] == "--all":
         return print_overview(show_all=True)
@@ -316,10 +322,17 @@ def cmd_help(args: list[str]) -> int:
         pass
     spec = SPEC.get(name)
     if not spec:
-        print(C.L(f"unknown command: {name} — try `minis help`", f"bilinmeyen komut: {name} — `minis help` deneyin"))
-        return 1
+        from . import envelope as E
+        return E.fail("NOT_FOUND", C.L(f"unknown command: {name} — try `minis help`",
+                                       f"bilinmeyen komut: {name} — `minis help` deneyin"))
     title = f"minis {name}"
     desc = spec.get("tr" if C._TR else "en") or ""
+    if C.want_json() and not examples:
+        from . import envelope as E
+        # [cli-01-sozlesme] `minis help <cmd> --json`: name, group, en, tr, examples,
+        # mistakes, flags, mutating, jsonSchema
+        C.emit(E.help_payload(name, spec))
+        return 0
     if examples:
         ex = spec.get("examples") or []
         mis = spec.get("mistakes") or []
@@ -405,3 +418,8 @@ def print_overview(show_all: bool = False) -> int:
 
 def PQ(name: str):
     return SPEC[name]["fn"]
+
+
+# [cli-01-sozlesme] v2 komutları (capabilities, doctor, plugins, restore, bench).
+from .cmdv2 import register as _register_v2  # noqa: E402
+_register_v2(SPEC)

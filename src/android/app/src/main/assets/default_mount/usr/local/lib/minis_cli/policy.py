@@ -12,6 +12,26 @@ ROLES = ("admin", "operator", "viewer")
 import json as _json
 
 _RULES_FILE = Path(__file__).with_name("risk_rules.json")
+# [cli-01-sozlesme] RBAC rol kuralları da JSON'da yaşar (risk_rules.json'ın
+# kardeşi). Dosya yoksa/bozuksa aşağıdaki gömülü varsayılan devreye girer.
+_RBAC_FILE = Path(__file__).with_name("rbac_rules.json")
+
+
+def _load_rbac() -> dict | None:
+    try:
+        data = _json.loads(_RBAC_FILE.read_text(encoding="utf-8"))
+        roles = data.get("roles") if isinstance(data, dict) else None
+        if not isinstance(roles, dict) or not roles:
+            return None
+        out: dict = {}
+        for role, spec in roles.items():
+            if not isinstance(spec, dict):
+                continue
+            out[str(role)] = {"allow": list(spec.get("allow") or []),
+                              "deny": list(spec.get("deny") or [])}
+        return out or None
+    except Exception:
+        return None
 
 
 def _load_default_policy() -> dict:
@@ -40,6 +60,10 @@ def _load_default_policy() -> dict:
             "deny": [r".*"],
         },
     }
+    # [cli-01-sozlesme] rbac_rules.json varsa gömülü tabloyu geçersiz kılar.
+    override = _load_rbac()
+    if override:
+        base["rbac"] = override
     return base
 
 
@@ -93,11 +117,58 @@ def load_users() -> dict:
     return {"users": {"owner": {"role": "admin", "created": C.now_ms()}}}
 
 
+def session_path() -> Path:
+    return C.subdir("policy") / "session.json"
+
+
 def current_user() -> tuple[str, str]:
-    name = (os.environ.get("MINIS_USER") or "owner").strip() or "owner"
+    """[T-cli-00-guvenlik] Kimlik: oturum dosyası (user use) esas; env yalnız
+    MINIS_RBAC_SOURCE=env açıkça belirtilmişse okunur (otomasyon/test)."""
+    name = None
+    if os.environ.get("MINIS_RBAC_SOURCE") == "env" and os.environ.get("MINIS_USER"):
+        name = os.environ.get("MINIS_USER")
+    if not name:
+        data = C.read_json(session_path(), None)
+        if isinstance(data, dict) and isinstance(data.get("user"), str):
+            name = data.get("user")
+    name = (name or "owner").strip() or "owner"
     users = load_users()["users"]
     role = (users.get(name) or {}).get("role") or ("admin" if name == "owner" else "viewer")
     return name, role
+
+
+def set_session_user(name: str) -> None:
+    p = session_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    C.write_json(p, {"user": name, "ts": C.now_ms()}, mode=0o600)
+
+
+def tokenize(command: str) -> list[str]:
+    """[T-cli-00-guvenlik] Komutu belirteçlere ayırır (tırnak/kaçış farkında).
+    Bozuk tırnakta ham metne düşer — politika yine uygulanır."""
+    import shlex
+    try:
+        return shlex.split(command, posix=True)
+    except ValueError:
+        return command.split()
+
+
+_META = (";", "&&", "||", "|", "`", "$(", ">", "<")
+
+
+def has_shell_meta(command: str) -> bool:
+    """Kabuk yorumlaması içeren komut: boru, noktalı virgül, komut ikamesi…"""
+    return any(m in command for m in _META)
+
+
+def policy_text(command: str) -> str:
+    """[T-cli-00-guvenlik] Politika metni: ham komut + normalleştirilmiş belirteçler.
+    `rm -rf "/"` → belirteçler `rm`, `-rf`, `/` → `rm -rf /` olarak da taranır."""
+    toks = tokenize(command)
+    norm = " ".join(toks)
+    if norm and norm != command:
+        return command + "\n" + norm
+    return command
 
 
 def _match_any(command: str, rules: list[dict]) -> dict | None:
@@ -116,6 +187,8 @@ def _match_any(command: str, rules: list[dict]) -> dict | None:
 def classify_risk(command: str, policy: dict | None = None) -> str:
     """safe | confirm | deny"""
     pol = policy or load_policy()
+    raw_command = command
+    command = policy_text(command)
     if _match_any(command, pol.get("deny", [])):
         return "deny"
     if _match_any(command, pol.get("require_approval", [])):
@@ -126,6 +199,8 @@ def classify_risk(command: str, policy: dict | None = None) -> str:
 def evaluate(command: str, user: str | None = None, role: str | None = None) -> dict:
     """(allowed, decision, reason) sözlüğü döndürür: allow | confirm | deny."""
     pol = load_policy()
+    raw_command = command
+    command = policy_text(command)
     u, r = current_user()
     u = user or u
     r = role or r
@@ -156,6 +231,12 @@ def evaluate(command: str, user: str | None = None, role: str | None = None) -> 
         return {"allowed": False, "decision": "deny",
                 "reason": deny_rule.get("reason") or deny_rule.get("match"), "risk": "deny",
                 "user": u, "role": r}
+    # [T-cli-00-guvenlik] Kabuk yorumlaması (boru/;/$( )/yönlendirme) → onay:
+    # `$(echo rm) -rf /` gibi dolaylı komutlar ham regex'i atlamasın.
+    if has_shell_meta(raw_command):
+        return {"allowed": True, "decision": "confirm",
+                "reason": "shell metacharacters (pipe/;/$()/>) need approval",
+                "risk": "confirm", "user": u, "role": r}
     confirm_rule = _match_any(command, pol.get("require_approval", []))
     if confirm_rule:
         return {"allowed": True, "decision": "confirm",
@@ -453,6 +534,16 @@ def cmd_user(args: list[str]) -> int:
             return 0
         print(C.L("minis user add <name> --role admin|operator|viewer | list | rm <name> | role <name> <role>",
                   "minis user add <ad> --role admin|operator|viewer | list | rm <ad> | role <ad> <rol>"))
+        return 0
+    if sub == "use":
+        # [T-cli-00-guvenlik] Oturum kullanıcısı: kimlik dosyaya yazılır.
+        name = args[1] if len(args) > 1 else ""
+        if not name or name not in users:
+            print(C.L(f"unknown user: {name}", f"bilinmeyen kullanıcı: {name}"))
+            return 2
+        set_session_user(name)
+        print(C.L(f"session user: {name} ({users[name].get('role')})",
+                  f"oturum kullanıcısı: {name} ({users[name].get('role')})"))
         return 0
     if sub == "add":
         name = args[1] if len(args) > 1 else ""
