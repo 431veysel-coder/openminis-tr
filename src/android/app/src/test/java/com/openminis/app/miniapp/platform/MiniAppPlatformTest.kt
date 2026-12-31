@@ -134,7 +134,7 @@ class MiniAppPlatformTest {
             ZipOutputStream(tampered.outputStream()).use { zout ->
                 zin.entries().asSequence().forEach { e ->
                     val bytes = zin.getInputStream(zin.getEntry(e.name)).readBytes()
-                    val out = if (e.name == "main.js") bytes + "\n// evil".toByteArray() else bytes
+                    val out = if (e.name.endsWith("main.js")) bytes + "\n// evil".toByteArray() else bytes
                     zout.putNextEntry(ZipEntry(e.name)); zout.write(out); zout.closeEntry()
                 }
             }

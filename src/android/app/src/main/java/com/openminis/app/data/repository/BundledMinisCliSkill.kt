@@ -9,12 +9,12 @@ package com.openminis.app.data.repository
  * karakterlerden oluşur; Kotlin kaynağında CJK literali yoktur.
  */
 internal const val MINIS_CLI_SKILL_ID = "minis-cli"
-internal const val MINIS_CLI_SKILL_VERSION = "1.1.0"
+internal const val MINIS_CLI_SKILL_VERSION = "1.2.0"
 
 internal val MINIS_CLI_SKILL_CONTENT = """
 ---
 name: minis-cli
-version: 1.0.0
+version: 1.2.0
 description: Minis X Ultra sandbox'in akilli CLI katmani `minis` — politika/denetim, otomasyon, IaC, TUI, filo ve RAW broker komutlari.
 ---
 
@@ -103,6 +103,21 @@ Paket: `/usr/local/lib/minis_tools` · her araç `--help` ve `--json` destekler 
   `minis-sensors read|log|alert|check` · `minis-browser-bridge status|open|text|tabs|close` ·
   `minis-backup create|list|restore|verify|rm` (şifreli .minisbak) · `minis-a11y-audit check|dump|speak-check|strings`
 - **Yaşam alanı**: `MINIS_TOOLS_ROOT` (varsayılan `/var/minis`), durum `/var/minis/<alan>/`, denetim `/var/minis/audit/<alan>-YYYY-MM-DD.log`.
+
+## MiniApp platformu (`miniapp_platform` araci)
+- Arac `miniapp_platform`: okuma eylemleri otomatik, yazma eylemleri ASK.
+  `docs` (`format=json` API katalogu) · `capabilities` · `create {template|name|html}` · `list` · `get {id}` ·
+  `test {id}` · `export {id}` (.mpkg) · `install {path}` / `install_url {url}` · `uninstall {id}` ·
+  `enable|disable|suspend {id}` · `permissions {id, perm, approve}` · `configure {id, key?, value?}` ·
+  `versions {id}` · `rollback {id, versionCode?}` · `logs {id}` · `stats {id}` · `samples` · `bus_poll`
+- Klasor duzeni (v2): `files/miniapps/web/<id>/` — `manifest.json`, `code/` (main.js, index.html, lib/*.js),
+  `assets/`, `data/` (.minis-kv.json, .minis-state.json), `config/settings.json`, `versions/<n>/`, `logs/`.
+  Eski kok yerlesim (main.js kokte) okuma tarafinda gecerli kalir; `MiniAppMigration` sema 3 `code/`e tasir.
+- v2 sozlesmesi: 54 API metodu (`MiniAppApiCatalog`), 31 izin, manifest `settings` semasi, surum snapshot + `rollback`,
+  `.mpkg` paketi (`PACKAGE.json` icinde icerik ozeti + cihaz HMAC imzasi), `miniapp_platform` denetimi.
+- Guvenlik: imzasiz paket yalniz kullanici onayi (`approve`) ile kurulur; arac kapsami ekip `TeamPolicy` tavanina tabidir.
+- Magaza (UI): `MiniAppStoreScreen` imza durumunu gercek HMAC dogrulamasiyla gosterir; `MiniAppDrawerScreen`
+  v1 listesinin altinda v2 platform uygulamalarini da listeler.
 
 ## Notlar
 - Durum dizini: `~/.minis/` (`MINIS_HOME` ile degistirilebilir).

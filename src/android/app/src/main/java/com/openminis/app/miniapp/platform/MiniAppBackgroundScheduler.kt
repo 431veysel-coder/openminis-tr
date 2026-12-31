@@ -22,14 +22,34 @@ object MiniAppBackgroundScheduler {
     private const val PREFS = "miniapp_background"
     const val EXTRA_APP = "miniapp_bg_app"
 
+    /** [T-miniapp-bg-bounds] AlarmManager timing is minute-granular and Doze
+     * batches wakeups, so anything under 15 minutes only burns battery; a
+     * zero/negative value used to arm an alarm at `now` and re-arm itself in a
+     * tight loop. 24 hours is the ceiling. */
+    const val MIN_INTERVAL_MINUTES = 15
+    const val MAX_INTERVAL_MINUTES = 1440
+
+    /** [T-miniapp-bg-budget] Per-app daily tick budget. Exceeding it skips
+     * the tick (the chain keeps its schedule) and records an audit entry. */
+    const val MAX_TICKS_PER_DAY = 24
+
+    /** Pure: is this a legal interval at all? */
+    fun isValidInterval(minutes: Int): Boolean =
+        minutes in MIN_INTERVAL_MINUTES..MAX_INTERVAL_MINUTES
+
+    /** Pure: clamp a requested interval into the legal band. */
+    fun clampInterval(minutes: Int): Int =
+        minutes.coerceIn(MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES)
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun intervalMinutes(context: Context, appId: String): Int = prefs(context).getInt(appId, 0)
 
     fun start(context: Context, appId: String, minutes: Int) {
-        prefs(context).edit().putInt(appId, minutes).apply()
-        arm(context, appId, minutes)
+        val safe = clampInterval(minutes)
+        prefs(context).edit().putInt(appId, safe).apply()
+        arm(context, appId, safe)
     }
 
     fun stop(context: Context, appId: String) {
@@ -52,10 +72,27 @@ object MiniAppBackgroundScheduler {
 
     internal fun arm(context: Context, appId: String, minutes: Int) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val at = System.currentTimeMillis() + minutes * 60_000L
+        // A non-positive value would arm at `now`; clamp so a bad caller can
+        // never create a self-retriggering alarm chain.
+        val safe = clampInterval(minutes)
+        val at = System.currentTimeMillis() + safe * 60_000L
         runCatching {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, appId))
         }
+    }
+
+    /** [T-miniapp-bg-budget] Count one tick for today; false when the daily
+     * budget is spent. Pure counter in the same prefs file (day key + count). */
+    internal fun consumeDailyTick(context: Context, appId: String, dayKey: String): Boolean {
+        val p = prefs(context)
+        val key = "ticks:$appId"
+        val stored = p.getString(key, null).orEmpty()
+        val sep = stored.indexOf('|')
+        val sameDay = sep > 0 && stored.substring(0, sep) == dayKey
+        val count = if (sameDay) stored.substring(sep + 1).toIntOrNull() ?: 0 else 0
+        if (count >= MAX_TICKS_PER_DAY) return false
+        p.edit().putString(key, "$dayKey|${count + 1}").apply()
+        return true
     }
 
     /** Test/ajan için: tüm etkin arka plan kayıtlarını bırak. */
@@ -77,6 +114,12 @@ class MiniAppBackgroundReceiver : BroadcastReceiver() {
                 record?.enabled != false && record?.suspended != true
             if (!permitted) {
                 MiniAppBackgroundScheduler.stop(context, appId)
+                return
+            }
+            val dayKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(java.util.Date())
+            if (!MiniAppBackgroundScheduler.consumeDailyTick(context, appId, dayKey)) {
+                MiniAppAudit.record(context, appId, "background", "günlük tetik bütçesi aşıldı")
                 return
             }
             MiniAppRuntimeHost.runBackgroundTick(context, appId)

@@ -47,15 +47,28 @@ object MiniAppSamples {
 
     fun source(id: String): String = SOURCES[id] ?: ""
 
-    /** Tek örneği kurar (idempotent). */
+    /**
+     * [T-miniapp-04-kalan] Mağaza imza durumu — **gerçek** HMAC doğrulaması.
+     * Kurulu örnekte diskteki `main.js` ile kayıttaki `packageHash` (HMAC)
+     * karşılaştırılır; dosya değiştirilmişse "GEÇERSİZ" döner.
+     */
+    fun signatureState(context: Context, id: String): String {
+        val rec = MiniAppPlatformStore.get(context, id) ?: return "kurulu değil — kurulumda imzalanır"
+        val body = com.openminis.app.miniapp.MiniAppStorage.read(context, id, "main.js") ?: return "kod dosyası yok"
+        val ok = MiniAppPackage.verifyFiles(context, mapOf("main.js" to body), rec.packageHash)
+        return if (ok) "geçerli (HMAC-SHA256)" else "GEÇERSİZ — dosyalar değişmiş olabilir"
+    }
+
+    /** Tek örneği kurar (idempotent) — kurulum kaydı cihaz HMAC'iyle imzalanır. */
     fun install(context: Context, id: String, approvePermissions: Boolean = true): Boolean {
         val it = item(id) ?: return false
         val m = manifest(it)
         if (m.validate().isNotEmpty()) return false
         val files = mapOf("main.js" to source(id))
+        val sig = MiniAppPackage.signFiles(context, files)
         val existing = MiniAppPlatformStore.get(context, id)
-        if (existing == null) MiniAppPlatformStore.install(context, m, files, "store", "", approvePermissions)
-        else MiniAppPlatformStore.update(context, m, files, approvePermissions)
+        if (existing == null) MiniAppPlatformStore.install(context, m, files, "store", sig, approvePermissions)
+        else MiniAppPlatformStore.update(context, m, files, approvePermissions, sig)
         return true
     }
 

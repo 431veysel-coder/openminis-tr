@@ -2,7 +2,8 @@ package com.openminis.app.miniapp
 
 import android.content.Context
 import android.webkit.JavascriptInterface
-import org.json.JSONArray
+import com.openminis.app.miniapp.platform.MiniAppBridgeV2
+import com.openminis.app.miniapp.platform.MiniAppPermissionStore
 import org.json.JSONObject
 
 /**
@@ -34,9 +35,6 @@ object MiniAppBridge {
     const val BRIDGE_NAME = "__minis__"
     private const val PREFS = "miniapp_bridge"
     private const val KEY_PREFIX = "on_"
-    private const val MAX_READ_CHARS = 256 * 1024
-    private const val MAX_WRITE_CHARS = 512 * 1024
-    private const val KV_FILE = "data/kv.json"
 
     /** İzin verilen yöntem adları — tek kaynak (doküman + test + dağıtıcı). */
     val METHODS: Set<String> = setOf(
@@ -44,6 +42,9 @@ object MiniAppBridge {
         "storage.get", "storage.set",
         "files.list", "files.read", "files.write", "files.delete",
     )
+
+    /** v1 veri yüzeyinin izin kümesi: köprü açılınca kullanıcı onayı sayılır. */
+    private val V1_SCOPE: List<String> = listOf("storage", "files.read", "files.write")
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -53,6 +54,15 @@ object MiniAppBridge {
 
     fun setEnabled(context: Context, appId: String, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFIX + appId, on).apply()
+        // [T-miniapp-v1-bridge-delegate] The v1 data surface is exactly the
+        // storage + files scope. Enabling the legacy bridge IS the user's
+        // consent for those three permissions; without them the delegated v2
+        // dispatcher would (correctly) deny every call.
+        if (on) {
+            MiniAppPermissionStore.grant(context, appId, V1_SCOPE)
+        } else {
+            for (k in V1_SCOPE) MiniAppPermissionStore.revoke(context, appId, k)
+        }
     }
 
     /** WebView'a enjekte edilecek JS sarmalayıcı: `window.minis.call(...)`. */
@@ -83,85 +93,20 @@ object MiniAppBridge {
 
     // ---- dağıtıcı (saf; Android yalnız Context + dosya sistemi) ----
 
-    /** Gelen çağrıyı yöntem kurallarına göre yürütür; her zaman JSON metni döner. */
+    /**
+     * Gelen çağrıyı yöntem kurallarına göre yürütür; her zaman JSON metni döner.
+     *
+     * [T-miniapp-v1-bridge-delegate] v2'den itibaren tüm çağrılar
+     * `MiniAppBridgeV2.dispatch`'e delege edilir: izin denetimi, kota ve
+     * denetim tek kapıdan geçer. Köprü bayrağı kapalıysa hiçbir yöntem çalışmaz
+     * (eski sürüm bayrağa bakmadan doğrudan depoya erişiyordu).
+     */
     fun dispatch(context: Context, appId: String, method: String, argsJson: String): String {
         val m = method.trim()
         if (m !in METHODS) return error("bilinmeyen yöntem: $m")
-        val args = runCatching { JSONObject(argsJson.ifBlank { "{}" }) }.getOrElse { JSONObject() }
-        return runCatching {
-            when (m) {
-                "info" -> ok(
-                    JSONObject()
-                        .put("id", appId)
-                        .put("name", MiniAppStore.find(context, appId)?.name ?: appId)
-                        .put("version", 1),
-                )
-                "storage.get" -> {
-                    val key = args.optString("key", "").trim()
-                    if (key.isEmpty()) error("key gerekli")
-                    else ok(JSONObject().put("value", kvMap(context, appId)[key] ?: JSONObject.NULL))
-                }
-                "storage.set" -> {
-                    val key = args.optString("key", "").trim()
-                    if (key.isEmpty()) error("key gerekli")
-                    else {
-                        val map = kvMap(context, appId).toMutableMap()
-                        map[key] = args.optString("value", "")
-                        saveKv(context, appId, map)
-                        ok(JSONObject().put("saved", key))
-                    }
-                }
-                "files.list" -> {
-                    val arr = JSONArray()
-                    MiniAppStorage.list(context, appId).forEach { arr.put(it) }
-                    ok(JSONObject().put("files", arr))
-                }
-                "files.read" -> {
-                    val path = args.optString("path", "").trim()
-                    val body = MiniAppStorage.read(context, appId, path)
-                    when {
-                        body == null -> error("dosya yok: $path")
-                        body.length > MAX_READ_CHARS -> error("dosya çok büyük (en fazla $MAX_READ_CHARS karakter)")
-                        else -> ok(JSONObject().put("body", body))
-                    }
-                }
-                "files.write" -> {
-                    val path = args.optString("path", "").trim()
-                    val body = args.optString("body", "")
-                    when {
-                        path.isEmpty() -> error("path gerekli")
-                        body.length > MAX_WRITE_CHARS -> error("içerik çok büyük (en fazla $MAX_WRITE_CHARS karakter)")
-                        MiniAppStorage.write(context, appId, path, body) == null -> error("yol geçersiz: $path")
-                        else -> ok(JSONObject().put("written", path))
-                    }
-                }
-                "files.delete" -> {
-                    val path = args.optString("path", "").trim()
-                    if (path.isEmpty()) error("path gerekli")
-                    else ok(JSONObject().put("deleted", MiniAppStorage.delete(context, appId, path)))
-                }
-                else -> error("bilinmeyen yöntem: $m")
-            }
-        }.getOrElse { error(it.message ?: "hata") }
+        if (!enabled(context, appId)) return error("köprü kapalı: uygulama ayarlarından açın")
+        return MiniAppBridgeV2.dispatch(context, appId, m, argsJson)
     }
-
-    private fun kvMap(context: Context, appId: String): Map<String, String> = runCatching {
-        val raw = MiniAppStorage.read(context, appId, KV_FILE) ?: return emptyMap()
-        val o = JSONObject(raw)
-        val out = LinkedHashMap<String, String>()
-        o.keys().forEach { k -> out[k] = o.optString(k, "") }
-        out
-    }.getOrDefault(emptyMap())
-
-    private fun saveKv(context: Context, appId: String, map: Map<String, String>) {
-        val o = JSONObject()
-        map.forEach { (k, v) -> o.put(k, v) }
-        MiniAppStorage.write(context, appId, KV_FILE, o.toString())
-    }
-
-    private fun ok(data: JSONObject): String =
-        JSONObject().put("ok", true).put("data", data).toString()
-
     private fun error(msg: String): String =
         JSONObject().put("ok", false).put("error", msg).toString()
 }

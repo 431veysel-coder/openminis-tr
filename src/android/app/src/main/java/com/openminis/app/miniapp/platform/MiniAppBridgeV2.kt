@@ -373,6 +373,110 @@ object MiniAppBridgeV2 {
                     MiniAppAudit.onCrash(context, appId, args.optString("message", "bilinmeyen"))
                     ok(JSONObject().put("reported", true))
                 }
+
+                // ---- v2 (atolye/02-sozlesme/01-api-v2.md) ----
+                "app.version" -> {
+                    val m = MiniAppPlatformStore.manifest(context, appId)
+                    ok(JSONObject()
+                        .put("version", m?.version ?: "0.0.0")
+                        .put("versionCode", m?.versionCode ?: 0)
+                        .put("apiVersion", MiniAppLimits.API_VERSION))
+                }
+                "app.settings.get" -> {
+                    val m = MiniAppPlatformStore.manifest(context, appId)
+                    val key = args.optString("key").trim()
+                    val all = MiniAppSettings.effective(context, appId, m)
+                    if (key.isEmpty()) ok(JSONObject().put("values", all))
+                    else ok(JSONObject().put("value", if (all.has(key)) all.opt(key) else JSONObject.NULL))
+                }
+                "app.settings.set" -> {
+                    val m = MiniAppPlatformStore.manifest(context, appId)
+                    val key = args.optString("key").trim()
+                    val err = MiniAppSettings.set(context, appId, m, key, args.opt("value"))
+                    if (err != null) error(err) else ok(JSONObject().put("saved", key))
+                }
+                "app.share" -> {
+                    val text = args.optString("text").take(4000)
+                    if (text.isEmpty()) error("text gerekli") else {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, text)
+                            args.optString("title").takeIf { it.isNotBlank() }
+                                ?.let { putExtra(android.content.Intent.EXTRA_SUBJECT, it) }
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runCatching { context.startActivity(android.content.Intent.createChooser(send, null)) }
+                        ok(JSONObject().put("shared", true))
+                    }
+                }
+                "files.append" -> {
+                    val path = args.optString("path").trim()
+                    val body = args.optString("body")
+                    val cur = MiniAppStorage.read(context, appId, path) ?: ""
+                    if (cur.length + body.length > MAX_WRITE) throw IllegalArgumentException("dosya çok büyük")
+                    MiniAppStorage.write(context, appId, path, cur + body)
+                        ?: throw IllegalArgumentException("yol geçersiz: $path")
+                    ok(JSONObject().put("written", path))
+                }
+                "files.move" -> {
+                    val from = args.optString("from").trim()
+                    val to = args.optString("to").trim()
+                    val src = safeFile(context, appId, from) ?: throw IllegalArgumentException("yol geçersiz: $from")
+                    val dst = safeFile(context, appId, to) ?: throw IllegalArgumentException("yol geçersiz: $to")
+                    if (!src.isFile) throw IllegalArgumentException("dosya yok: $from")
+                    dst.parentFile?.mkdirs()
+                    if (dst.exists()) dst.delete()
+                    ok(JSONObject().put("moved", src.renameTo(dst)))
+                }
+                "files.stat" -> {
+                    val rel = args.optString("path").trim()
+                    val f = safeFile(context, appId, rel) ?: throw IllegalArgumentException("yol geçersiz")
+                    ok(JSONObject().put("exists", f.exists())
+                        .put("size", if (f.isFile) f.length() else 0L)
+                        .put("mtime", if (f.exists()) f.lastModified() else 0L))
+                }
+                "cache.get" -> {
+                    val key = args.optString("key").trim()
+                    if (key.isEmpty()) error("key gerekli") else {
+                        val c = readCache(context, appId)
+                        ok(JSONObject().put("value", if (c.has(key)) c.opt(key) else JSONObject.NULL))
+                    }
+                }
+                "cache.set" -> {
+                    val key = args.optString("key").trim()
+                    val value = args.optString("value")
+                    if (key.isEmpty()) error("key gerekli") else {
+                        val c = readCache(context, appId)
+                        c.put(key, value)
+                        writeCacheBounded(context, appId, c)
+                        ok(JSONObject().put("saved", key))
+                    }
+                }
+                "cache.clear" -> {
+                    MiniAppStorage.delete(context, appId, CACHE_FILE)
+                    ok(JSONObject().put("cleared", true))
+                }
+                "timer.cancelAll" -> {
+                    MiniAppTimerScheduler.cancelApp(appId)
+                    ok(JSONObject().put("cancelled", true))
+                }
+                "events.once" -> {
+                    val t = args.optString("topic").trim()
+                    if (t.isEmpty()) error("topic gerekli") else {
+                        MiniAppEventBus.subscribeOnce(appId, t)
+                        ok(JSONObject().put("subscribed", t))
+                    }
+                }
+                "power.wakeLock" -> {
+                    val secs = args.optInt("seconds", 30).coerceIn(1, 60)
+                    val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                    val lock = pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "miniapp:$appId")
+                    runCatching {
+                        lock?.acquire(secs * 1000L)
+                        lock?.release()
+                    }
+                    ok(JSONObject().put("held", secs))
+                }
                 else -> error("bilinmeyen yöntem: $method")
             }
         } catch (e: Exception) {
@@ -383,10 +487,42 @@ object MiniAppBridgeV2 {
     // ---- yardımcılar ----
 
     private const val KV_FILE = "data/.minis-kv.json"
+    private const val LEGACY_KV_FILE = "data/kv.json"
     private const val STATE_FILE = "data/.minis-state.json"
+    private const val CACHE_FILE = "data/.minis-cache.json"
 
-    private fun readKv(context: Context, appId: String): JSONObject =
-        runCatching { JSONObject(MiniAppStorage.read(context, appId, KV_FILE) ?: "{}") }.getOrDefault(JSONObject())
+    private fun readCache(context: Context, appId: String): JSONObject =
+        runCatching { JSONObject(MiniAppStorage.read(context, appId, CACHE_FILE) ?: "{}") }
+            .getOrDefault(JSONObject())
+
+    /** [T-miniapp-v2-cache] LRU benzeri kırpma: toplam değer boyutu 1 MB'ı aşarsa
+     * en eski eklenen anahtarlar düşer (JSONObject anahtar sırası korunur). */
+    private fun writeCacheBounded(context: Context, appId: String, cache: JSONObject) {
+        var total = cache.toString().length
+        if (total > MiniAppLimits.CACHE_BYTES) {
+            val keys = cache.keys()
+            val ordered = ArrayList<String>()
+            while (keys.hasNext()) ordered += keys.next()
+            for (k in ordered) {
+                if (total <= MiniAppLimits.CACHE_BYTES) break
+                total -= (cache.optString(k).length + k.length + 6)
+                cache.remove(k)
+            }
+        }
+        MiniAppStorage.write(context, appId, CACHE_FILE, cache.toString())
+    }
+
+    private fun readKv(context: Context, appId: String): JSONObject {
+        val raw = MiniAppStorage.read(context, appId, KV_FILE)
+        if (raw != null) return runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+        // [T-miniapp-v1-bridge-delegate] Legacy v1 apps kept their KV in
+        // data/kv.json; import once so their saved settings survive the move
+        // to the v2 store (the old file is left in place as a backup).
+        val legacy = MiniAppStorage.read(context, appId, LEGACY_KV_FILE) ?: return JSONObject()
+        val imported = runCatching { JSONObject(legacy) }.getOrDefault(JSONObject())
+        if (imported.length() > 0) writeKv(context, appId, imported)
+        return imported
+    }
 
     private fun writeKv(context: Context, appId: String, kv: JSONObject) {
         MiniAppStorage.write(context, appId, KV_FILE, kv.toString())
