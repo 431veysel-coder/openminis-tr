@@ -71,7 +71,6 @@ class LiveGateTest {
     }
 
     @Test
-    @Test
     fun `audit masks api keys and bearer tokens`() {
         val masked = com.openminis.app.screenuse.LiveScreenMetrics.maskSecrets(
             "wss://x/y?key=AIzaSyABCDEF123&foo=1 Bearer abcdefghijklmnop",
