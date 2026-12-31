@@ -1,8 +1,10 @@
 package com.openminis.app.ui.git
 
+import androidx.lifecycle.viewModelScope
 import com.openminis.app.git.GitCli
 import com.openminis.app.git.GitHostRepoDiff
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 

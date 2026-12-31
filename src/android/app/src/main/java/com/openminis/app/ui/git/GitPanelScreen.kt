@@ -221,6 +221,12 @@ fun GitPanelScreen(
                                     )
                                 },
                             )
+                            // [T-git-03-refs] Refs sekmesi: dal · etiket · uzak · stash.
+                            Tab(
+                                selected = state.tab == GitPanelTab.Refs,
+                                onClick = { viewModel.selectTab(GitPanelTab.Refs) },
+                                text = { Text("Refs") },
+                            )
                             // [T-build-seat] Build sekmesi: GitHub Actions kosulari + ayri model.
                             Tab(
                                 selected = state.tab == GitPanelTab.Build,
@@ -228,6 +234,8 @@ fun GitPanelScreen(
                                 text = { Text(uiText(R.string.git_tab_build)) },
                             )
                         }
+                        // [T-git-03-refs] Undo şeridi — son yıkıcı işlem varsa.
+                        GitPanelUndoStrip(state, viewModel)
                         state.notice?.let { notice ->
                             Text(
                                 notice,
@@ -243,6 +251,7 @@ fun GitPanelScreen(
                         when (state.tab) {
                             GitPanelTab.Changes -> GitPanelChanges(state, viewModel)
                             GitPanelTab.History -> GitPanelHistory(state, viewModel)
+                            GitPanelTab.Refs -> GitPanelRefs(state, viewModel)
                             GitPanelTab.Build -> GitPanelBuild(
                                 sessionId = viewModel.sessionId,
                                 remote = state.remote,
