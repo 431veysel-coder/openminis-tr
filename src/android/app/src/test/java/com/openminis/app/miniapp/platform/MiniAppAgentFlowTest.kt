@@ -131,6 +131,10 @@ class MiniAppAgentFlowTest {
         val m = MiniAppManifest.parse("""{"id":"$appId","name":"Eski","version":"1.0.0","versionCode":1,"ui":"layout"}""")!!
         MiniAppPlatformStore.install(context, m, mapOf("main.js" to "function onStart(){}"), "test", approvePermissions = true)
         val root = com.openminis.app.miniapp.MiniAppStorage.appDir(context, appId)
+        // install kod dosyalarını artık `code/` altına yazar; v1 yerleşimini taklit
+        // etmek için kodu köke geri taşı (şema 3 migrasyonunun girişi).
+        val codeFile = File(root, "code/main.js")
+        if (codeFile.isFile) codeFile.renameTo(File(root, "main.js"))
         assertTrue(File(root, "main.js").isFile)
 
         val rep = MiniAppMigration.migrateIfNeeded(context)
