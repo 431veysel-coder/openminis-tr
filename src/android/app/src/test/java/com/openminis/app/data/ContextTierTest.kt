@@ -71,7 +71,7 @@ class ContextTierTest {
     }
 
     @Test
-    fun `buffer tokens override the percent inside the 50..95 band`() {
+    fun `buffer tokens override the percent inside the 50 to 95 band`() {
         val t = ContextTier.forWindow(100_000, bufferTokens = 10_000)
         assertEquals(90_000, t.compactAt)
         val clamped = ContextTier.forWindow(100_000, bufferTokens = 90_000)
