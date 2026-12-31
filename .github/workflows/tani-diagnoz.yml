@@ -1,0 +1,235 @@
+name: Tani — Toleransli Derleme Raporu
+
+# AMAC: ilk hatada DURMAMAK. Her kapi / her derleme adimi kendi basina kosar,
+# devam eder (continue-on-error + gradle --continue), ve TUM hatalar tek bir
+# raporda toplanir (tani-raporu.md + .json artifact + is ozeti).
+# Bu bir BILGI kosusudur: hicbir isi kirmizi saymaz (rapor isi dahil).
+#
+# Tetik: workflow_dispatch (ref / etiket parametreli) + dalga/** dallarina push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Derlenecek ref (bos = bu dal)"
+        required: false
+        default: ""
+      etiket:
+        description: "Rapor basligi (ör. dalga-1)"
+        required: false
+        default: ""
+  push:
+    branches:
+      - 'dalga/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tani-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  JAVA_VERSION: "17"
+  ANDROID_PLATFORM: "android-36"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  ANDROID_CMDLINE_TOOLS: "11076708"
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+jobs:
+  statik:
+    name: Statik kapi — ${{ matrix.kapi }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        kapi:
+          - check_architecture_policy.py
+          - check_tool_execution_contract.py
+          - check_tool_title_and_budget_contract.py
+          - check_announced_tools.py
+          - check_string_refs.py
+          - check_cjk_literals.py
+          - check_schema_drift.py
+          - check_compat_matrix.py
+          - check_baseline_profile.py
+          - check_risk_policy_parity.py
+          - check_no_tracked_keystore.py
+          - lang_inventory.py
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+      - name: Kapiyi kos (kirmizi olsa da devam)
+        shell: bash
+        run: |
+          set +e
+          if [ "${{ matrix.kapi }}" = "lang_inventory.py" ]; then
+            python3 scripts/ci/lang_inventory.py --check docs/LANGUAGES.md
+          else
+            python3 "scripts/ci/${{ matrix.kapi }}"
+          fi
+          rc=$?
+          echo "### ${{ matrix.kapi }} → exit=$rc" >> "$GITHUB_STEP_SUMMARY"
+          if [ $rc -ne 0 ]; then
+            echo "::warning title=Kapi kirmizi::${{ matrix.kapi }} exit=$rc (bilgi amacli, isi durdurmaz)"
+          fi
+          exit 0
+
+  derleme:
+    name: Derleme — toleransli (--continue)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install Android SDK
+        run: |
+          set -e
+          mkdir -p /usr/local/lib/android/sdk/cmdline-tools
+          if [ ! -x /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager ]; then
+            rm -rf /usr/local/lib/android/sdk/cmdline-tools/latest
+            curl -fsSL -o /tmp/cmdline-tools.zip \
+              "https://dl.google.com/android/repository/commandlinetools-linux-${{ env.ANDROID_CMDLINE_TOOLS }}_latest.zip"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/sdk
+            mv /tmp/sdk/cmdline-tools /usr/local/lib/android/sdk/cmdline-tools/latest
+          fi
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: Derle (ilk hatada DURMA — --continue)
+        working-directory: src/android
+        run: |
+          set +e
+          sed -i 's|org.gradle.jvmargs=.*|org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8|' gradle.properties
+          sed -i 's|kotlin.daemon.jvmargs=.*|kotlin.daemon.jvmargs=-Xmx4g|' gradle.properties
+          sed -i 's|org.gradle.workers.max=.*|org.gradle.workers.max=4|' gradle.properties
+          chmod +x gradlew
+          ./gradlew \
+            :app:compileReleaseKotlin \
+            :core:model:compileKotlin \
+            :provider:api:compileKotlin \
+            --continue --parallel --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/tani-derleme.log"
+          echo "derleme-exit=${PIPESTATUS[0]}" | tee "$GITHUB_WORKSPACE/tani-derleme-exit.txt"
+          exit 0
+
+      - name: Derleme gunlugunu yukle (her durumda)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tani-derleme-log
+          path: |
+            tani-derleme.log
+            tani-derleme-exit.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  testler:
+    name: Birim testleri — toleransli (--continue)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install Android SDK
+        run: |
+          set -e
+          mkdir -p /usr/local/lib/android/sdk/cmdline-tools
+          if [ ! -x /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager ]; then
+            rm -rf /usr/local/lib/android/sdk/cmdline-tools/latest
+            curl -fsSL -o /tmp/cmdline-tools.zip \
+              "https://dl.google.com/android/repository/commandlinetools-linux-${{ env.ANDROID_CMDLINE_TOOLS }}_latest.zip"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/sdk
+            mv /tmp/sdk/cmdline-tools /usr/local/lib/android/sdk/cmdline-tools/latest
+          fi
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: Testler (ilk hatada DURMA — --continue)
+        working-directory: src/android
+        run: |
+          set +e
+          sed -i 's|org.gradle.jvmargs=.*|org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8|' gradle.properties
+          sed -i 's|kotlin.daemon.jvmargs=.*|kotlin.daemon.jvmargs=-Xmx4g|' gradle.properties
+          sed -i 's|org.gradle.workers.max=.*|org.gradle.workers.max=4|' gradle.properties
+          chmod +x gradlew
+          ./gradlew :app:testReleaseUnitTest --continue --parallel --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/tani-test.log"
+          echo "test-exit=${PIPESTATUS[0]}" | tee "$GITHUB_WORKSPACE/tani-test-exit.txt"
+          exit 0
+
+      - name: Test gunlugunu yukle (her durumda)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tani-test-log
+          path: |
+            tani-test.log
+            tani-test-exit.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  rapor:
+    name: Tani raporu (hep yesil)
+    if: always()
+    needs: [statik, derleme, testler]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Tani raporunu topla
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          python3 scripts/ci/tani_rapor.py --run-id "${{ github.run_id }}" \
+            --out tani-raporu.md --json tani-raporu.json
+          echo "rapor-exit=$?"
+          if [ -f tani-raporu.md ]; then
+            cat tani-raporu.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
+
+      - name: Raporu yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tani-raporu
+          path: |
+            tani-raporu.md
+            tani-raporu.json
+          if-no-files-found: warn
+          retention-days: 30
