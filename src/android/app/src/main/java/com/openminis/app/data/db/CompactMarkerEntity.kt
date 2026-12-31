@@ -69,4 +69,19 @@ data class CompactMarkerEntity(
     @ColumnInfo(name = "summary_ref") val summaryRef: String? = null,
     /** Bounded references to assets in the verified compacted range. */
     @ColumnInfo(name = "assets_json") val assetsJson: String? = null,
+    // [T-oturum-baglam-01] v2 (migration 35 -> 36). Eski satırlar
+    // active=1, actor="system", diğerleri null okunur.
+    /** Sıkıştırma öncesi bağlam token'ı (ölçüldüyse). */
+    @ColumnInfo(name = "token_before") val tokenBefore: Int? = null,
+    /** Sıkıştırma sonrası bağlam token'ı (ölçüldüyse). */
+    @ColumnInfo(name = "token_after") val tokenAfter: Int? = null,
+    /**
+     * 1 = etkin marker. Budama/undo satırı SİLMEZ: `active = 0` + `invalidated_at`.
+     * `latestCompactMarker` yalnız active=1 okur; pasif satır arşivde durur.
+     */
+    @ColumnInfo(name = "active") val active: Int = 1,
+    /** Marker'ı bu hale getiren taraf: user | agent | system. */
+    @ColumnInfo(name = "actor") val actor: String? = "system",
+    /** Pasifleştirme zamanı (ms); active=1 iken null. */
+    @ColumnInfo(name = "invalidated_at") val invalidatedAt: Long? = null,
 )

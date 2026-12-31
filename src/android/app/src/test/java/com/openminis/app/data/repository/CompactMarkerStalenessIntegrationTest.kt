@@ -110,6 +110,25 @@ class CompactMarkerStalenessIntegrationTest {
     }
 
     @Test
+    fun `prune deactivates the row instead of deleting it and undo reactivates`() = runBlocking {
+        // [T-oturum-baglam-01] v2: satır silinmez → active=0 + invalidated_at.
+        marker("k1", anchor = "m4", at = 10L)
+
+        repo.deleteMessagesAfter(sessionId, 3) // m4 gone
+        assertEquals(1, pruneStaleCompactMarkers(db.chatDao(), sessionId))
+
+        // Satır duruyor, active=0, invalidated_at dolu.
+        db.query("SELECT active, invalidated_at FROM compact_markers WHERE id = 'k1'", null).use { c ->
+            assertEquals(true, c.moveToFirst())
+            assertEquals(0, c.getInt(0))
+            assertEquals(false, c.isNull(1))
+        }
+        // Undo: geri açılır ve okuma tarafı yine görür.
+        assertEquals(1, db.chatDao().reactivateCompactMarker("k1"))
+        assertEquals("k1", db.chatDao().latestCompactMarker(sessionId)?.id)
+    }
+
+    @Test
     fun `the walk stops at the first marker that is still anchored`() = runBlocking {
         // Two-level chain: k1 folds m0..m1, k2 folds m2..m4. A cut at 3 kills
         // k2's anchor but leaves k1 perfectly valid — pruning k1 would throw

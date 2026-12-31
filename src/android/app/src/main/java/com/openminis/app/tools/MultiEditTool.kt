@@ -125,6 +125,11 @@ object MultiEditTool {
                     FileIdentity.of(file)?.let {
                         SessionFileReadCaches.forSession(sessionId).recordWrite(it)
                     }
+                    // [T-baglam-kanca] Otomatik defter satırı — best-effort.
+                    ContextLedgerHook.record(
+                        context, sessionId, path, file,
+                        summary = toolTitle.ifBlank { "multi_edit $path" }, status = "M",
+                    )
                     ToolExecutionResult(
                         "Applied ${edits.length()} edits to $path " +
                             "(${outcome.replacements} replacement(s), ${outcome.newContent.length} bytes)",
