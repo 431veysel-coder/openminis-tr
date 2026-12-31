@@ -236,8 +236,11 @@ object LiveInterventionEngine {
                 onPartialOrFinal = { text, isFinal ->
                     if (isFinal && text.isNotBlank() && asrActive && isRunning()) {
                         // [T-canli-ekran-04-gorev] doğal dil → niyet → eylem / ajan görevi
-                        scope.launch { runCatching { handleUtterance(ctx, text.trim()) } }
-                        scope.launch { delay(2_500); armAsr(mgr) }
+                        val c = appContext
+                        if (c != null) {
+                            scope.launch { runCatching { handleUtterance(c, text.trim()) } }
+                            scope.launch { delay(2_500); armAsr(mgr) }
+                        }
                     }
                 },
                 onError = { _, _ ->
@@ -483,7 +486,7 @@ object LiveInterventionEngine {
                     if (decision.emit || heartbeat) {
                         if (!decision.emit) com.openminis.app.screenuse.LiveScreenMetrics.recordForced()
                         // Tek kare tavanı: aşılırsa kalite kademeli düşer (en çok 2 basamak).
-                        var jpeg = snap.jpeg
+                        var jpeg: ByteArray = snap.jpeg ?: ByteArray(0)
                         var attempt = 1
                         while (jpeg.size > contract.maxFrameBytes && attempt <= 2) {
                             val retry = withContext(Dispatchers.IO) {
