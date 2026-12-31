@@ -106,7 +106,7 @@ class MiniAppHardeningTest {
     // ---- background ----
 
     @Test
-    fun `background interval is clamped to 15..1440 minutes`() {
+    fun `background interval is clamped to 15 to 1440 minutes`() {
         assertTrue(MiniAppBackgroundScheduler.isValidInterval(15))
         assertTrue(MiniAppBackgroundScheduler.isValidInterval(1440))
         assertFalse(MiniAppBackgroundScheduler.isValidInterval(14))

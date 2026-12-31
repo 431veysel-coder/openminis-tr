@@ -131,7 +131,7 @@ class MiniAppV2ContractTest {
         val v2 = MiniAppManifest.parse(
             manifestJson.replace("\"version\":\"1.0.0\",\"versionCode\":1", "\"version\":\"1.1.0\",\"versionCode\":2"),
         )!!
-        MiniAppPlatformStore.update(context, v2, mapOf("main.js" to "// v2 kod"), "test", approvePermissions = true)
+        MiniAppPlatformStore.update(context, v2, mapOf("main.js" to "// v2 kod"), approvePermissions = true)
 
         val snaps = MiniAppVersions.list(context, appId)
         assertEquals(1, snaps.size)
@@ -156,7 +156,7 @@ class MiniAppV2ContractTest {
             val m = MiniAppManifest.parse(
                 manifestJson.replace("\"version\":\"1.0.0\",\"versionCode\":1", "\"version\":\"1.$code.0\",\"versionCode\":$code"),
             )!!
-            MiniAppPlatformStore.update(context, m, mapOf("main.js" to "// v$code"), "test", approvePermissions = true)
+            MiniAppPlatformStore.update(context, m, mapOf("main.js" to "// v$code"), approvePermissions = true)
         }
         val snaps = MiniAppVersions.list(context, appId)
         assertEquals(MiniAppLimits.SNAPSHOTS, snaps.size)

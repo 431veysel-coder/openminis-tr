@@ -35,9 +35,6 @@ object MiniAppApiCatalog {
         Api("files.exists", "files.read", "Dosya var mı", "path", "{ exists }"),
         Api("files.mkdir", "files.write", "Klasör oluşturur", "path", "{ created }"),
         Api("files.info", "files.read", "Dosya boyutu/var mı", "path", "{ exists, size }"),
-        Api("files.size", "files.read", "Dosya bayt boyutu", "path", "{ exists, bytes }"),
-        Api("files.readChunk", "files.read", "Büyük dosyayı parça parça okur", "path, offset, size?", "{ chunk, nextOffset, totalBytes, eof }"),
-        Api("files.append", "files.write", "Dosyanın sonuna parça ekler", "path, chunk", "{ appended, size }"),
         // ağ
         Api("net.fetch", "net.http", "HTTPS isteği atar (zaman aşımı, iptal, host sınırı)", "url, method?, headers?, body?, timeoutMs?, id?", "{ status, body, headers }"),
         Api("net.abort", "net.http", "Uçuş halindeki isteği iptal eder", "id", "{ aborted }"),
@@ -70,8 +67,43 @@ object MiniAppApiCatalog {
         Api("state.save", "storage", "Uygulama durumunu anlık görüntüler", "state (nesne)", "{ saved }"),
         Api("state.load", "storage", "Son anlık görüntüyü döndürür", "", "{ state }"),
         Api("crash.report", "", "Çökme/hata bildirir", "message", "{ reported }"),
-        Api("apps.call", "", "Başka uygulamanın dışa açtığı fonksiyonu çağırır (izin/döngü denetimli)", "export, args?, stack?", "{ result }"),
+        // ---- v2 (atolye/02-sozlesme/01-api-v2.md) ----
+        Api("app.version", "", "Sürüm bilgisi", "", "{ version, versionCode, apiVersion }"),
+        Api("app.settings.get", "config", "Ayar değeri (manifest settings şeması)", "key?", "{ values } veya { value }"),
+        Api("app.settings.set", "config", "Ayar yazar (şema doğrulamalı)", "key, value", "{ saved } | INVALID_ARGS"),
+        Api("app.share", "share", "Metni sistem paylaşım sayfasına gönderir", "text, title?", "{ shared }"),
+        Api("files.append", "files.write", "Dosyanın sonuna ekler", "path, body", "{ written } "),
+        Api("files.move", "files.write", "Kendi klasörü içinde taşır", "from, to", "{ moved }"),
+        Api("files.stat", "files.read", "Dosya durumu", "path", "{ exists, size, mtime }"),
+        Api("cache.get", "storage", "Geçici önbellekten okur (kota dışı)", "key", "{ value }"),
+        Api("cache.set", "storage", "Geçici önbelleğe yazar (LRU 1 MB)", "key, value", "{ saved }"),
+        Api("cache.clear", "storage", "Önbelleği temizler", "", "{ cleared }"),
+        Api("timer.cancelAll", "", "Tüm zamanlayıcıları iptal eder", "", "{ cancelled }"),
+        Api("events.once", "events", "Konuya tek sefer abone olur", "topic", "{ subscribed }"),
+        Api("power.wakeLock", "background", "Kısa süreli uyandırma (en fazla 60 sn)", "seconds", "{ held }"),
     )
+
+    /** Makine okunur katalog (`docs --format json`). */
+    fun json(): org.json.JSONArray {
+        val arr = org.json.JSONArray()
+        for (a in apis) {
+            arr.put(
+                org.json.JSONObject()
+                    .put("method", a.method).put("permission", a.permission)
+                    .put("summary", a.summary).put("params", a.params).put("returns", a.returns),
+            )
+        }
+        return arr
+    }
+
+    /** Tüm izinler (key, grup, etiket, risk) — ajan araçı + ayar ekranı. */
+    fun permissionsJson(): org.json.JSONArray {
+        val arr = org.json.JSONArray()
+        MiniAppPermissions.catalog.values.forEach { d ->
+            arr.put(org.json.JSONObject().put("key", d.key).put("group", d.group).put("label", d.label).put("risk", d.risk))
+        }
+        return arr
+    }
 
     private val byMethod: Map<String, Api> = apis.associateBy { it.method }
 
