@@ -48,6 +48,9 @@ object MiniAppPermissions {
         Def("widget", "Ana ekran", "Widget güncelle", "Ana ekran widget'ına metin yazar.", "normal"),
         Def("background", "Yaşam döngüsü", "Arka planda çalış", "Arka plana geçince kısa görev sürdürür.", "dikkat"),
         Def("agent", "Ajan", "Ajanla mesajlaş", "Ana ajana olay/mesaj gönderir.", "normal"),
+        // [T-miniapp-v2-perms] v2: ayar şemasına yazma + paylaşım sayfası.
+        Def("config", "Ayarlar", "Kendi ayarlarını oku/yaz", "Manifest `settings` şemasına uygun ayar değerleri (config/settings.json).", "normal"),
+        Def("share", "Paylaşım", "Paylaşım sayfası", "Metni sistem paylaşım sayfasına gönderir (kullanıcı hedefi seçer).", "dikkat"),
     ).associateBy { it.key }
 
     fun label(key: String): String = catalog[key]?.label ?: key

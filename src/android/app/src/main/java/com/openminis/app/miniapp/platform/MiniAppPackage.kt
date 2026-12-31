@@ -41,6 +41,36 @@ object MiniAppPackage {
     private const val PREFS = "miniapp_pkg_secret"
     private const val ALGO = "HmacSHA256"
 
+    /** [T-miniapp-pkg-hardening] Hard caps applied before anything is written. */
+    const val MAX_ENTRY_BYTES = 20L * 1024 * 1024
+    const val MAX_TOTAL_BYTES = 100L * 1024 * 1024
+    const val MAX_ENTRIES = 2000
+    private val ALLOWED_EXT = setOf(
+        "json", "js", "html", "htm", "css", "md", "txt", "svg", "png", "jpg", "jpeg",
+        "webp", "gif", "woff2", "wav", "mp3", "ico",
+    )
+
+    /** Pure: reject absolute paths, dot-dot segments, backslashes and empty names. */
+    fun isSafeEntryName(name: String): Boolean {
+        if (name.isBlank()) return false
+        if (name.startsWith("/") || name.contains('\\')) return false
+        if (name.contains('\u0000')) return false
+        val parts = name.split('/')
+        if (parts.any { it.isEmpty() || it == "." || it == ".." }) return false
+        return true
+    }
+
+    /** Pure: allow-list on the file suffix (no extension → rejected). */
+    fun isAllowedExtension(name: String): Boolean {
+        if (name == PKG_META || name == MANIFEST) return true
+        val ext = name.substringAfterLast('.', missingDelimiterValue = "").lowercase()
+        return ext in ALLOWED_EXT
+    }
+
+    /** Pure: compressed/uncompressed ratio ceiling (zip-bomb guard). */
+    fun ratioOverLimit(uncompressed: Long, compressed: Long): Boolean =
+        compressed > 0 && uncompressed > 1024 * 1024 && uncompressed / compressed > 100
+
     data class Inspect(
         val manifest: MiniAppManifest? = null,
         val contentHash: String = "",
@@ -73,6 +103,30 @@ object MiniAppPackage {
         val mac = Mac.getInstance(ALGO)
         mac.init(SecretKeySpec(deviceSecret(context), ALGO))
         return Base64.encodeToString(mac.doFinal(contentHash.toByteArray()), Base64.NO_WRAP)
+    }
+
+    /**
+     * [T-miniapp-04-kalan] Sözlü içerik özeti: ad+bayt sıralı SHA-256
+     * (`export` ile aynı kural). Mağaza imza durumu bu özeti imzalar.
+     */
+    fun contentHashOf(files: Map<String, String>): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        files.keys.sorted().forEach { n ->
+            md.update(n.toByteArray())
+            md.update((files[n] ?: "").toByteArray())
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** [T-miniapp-04-kalan] Dosya kümesinin cihaz imzası (HMAC-SHA256, base64). */
+    fun signFiles(context: Context, files: Map<String, String>): String =
+        hmac(context, contentHashOf(files))
+
+    /** [T-miniapp-04-kalan] İmza doğrulama — sabit zamanlı karşılaştırma. */
+    fun verifyFiles(context: Context, files: Map<String, String>, sig: String): Boolean {
+        if (sig.isBlank()) return false
+        val want = hmac(context, contentHashOf(files)).toByteArray()
+        return MessageDigest.isEqual(want, sig.toByteArray())
     }
 
     /** Kurulu uygulamadan .mpkg üretir (veri/ dahil edilmez). */
@@ -122,17 +176,35 @@ object MiniAppPackage {
     fun inspect(context: Context, file: File): Inspect {
         return runCatching {
             ZipFile(file).use { zip ->
-                val names = zip.entries().asSequence().filter { !it.isDirectory }.map { it.name }.toList()
+                val entries = zip.entries().asSequence().filter { !it.isDirectory }.toList()
+                val names = entries.map { it.name }
+                // [T-miniapp-pkg-hardening] Structural guards first: nothing is
+                // read or inflated until every name, the count and the declared
+                // sizes pass the caps.
+                if (names.size > MAX_ENTRIES) return Inspect(error = "paket çok fazla dosya içeriyor (en fazla $MAX_ENTRIES)")
+                if (names.any { !isSafeEntryName(it) }) return Inspect(error = "paket yolu güvenli değil")
+                if (names.any { !isAllowedExtension(it) }) return Inspect(error = "izin verilmeyen dosya türü var")
+                var declaredTotal = 0L
+                for (e in entries) {
+                    if (e.size > MAX_ENTRY_BYTES) return Inspect(error = "dosya çok büyük: ${e.name}")
+                    if (ratioOverLimit(e.size, e.compressedSize)) return Inspect(error = "sıkıştırma oranı anormal: ${e.name}")
+                    if (e.size > 0) declaredTotal += e.size
+                }
+                if (declaredTotal > MAX_TOTAL_BYTES) return Inspect(error = "paket açılmış boyutu çok büyük")
                 if (PKG_META !in names) return Inspect(error = "PACKAGE.json yok — geçerli bir .mpkg değil")
                 val meta = JSONObject(zip.getInputStream(zip.getEntry(PKG_META)).readBytes().toString(Charsets.UTF_8))
                 val hashes = meta.optJSONObject("files") ?: JSONObject()
                 val contentFiles = names.filter { it != PKG_META }
-                if (names.any { it.startsWith("/") || it.contains("..") }) return Inspect(error = "paket yolu güvenli değil")
                 if (contentFiles.any { it !in hashes.keys().asSequence().toList() }) return Inspect(error = "özetlenmemiş dosya var")
                 val digest = MessageDigest.getInstance("SHA-256")
                 var ok = true
+                var actualTotal = 0L
                 for (n in contentFiles.sorted()) {
                     val bytes = zip.getInputStream(zip.getEntry(n)).readBytes()
+                    actualTotal += bytes.size
+                    if (bytes.size > MAX_ENTRY_BYTES || actualTotal > MAX_TOTAL_BYTES) {
+                        return Inspect(error = "paket açılmış boyutu çok büyük")
+                    }
                     val h = sha256(bytes)
                     if (h != hashes.optString(n)) ok = false
                     digest.update(n.toByteArray()); digest.update(bytes)
@@ -210,8 +282,13 @@ object MiniAppPackage {
         if (!u.startsWith("https://")) return RecordOrError(error = "yalnızca https:// URL'den kurulum yapılabilir")
         val host = u.removePrefix("https://").substringBefore('/').substringBefore('?').substringBefore('#')
             .substringAfterLast('@').substringBefore(':')
-        if (host.isEmpty() || host == "localhost" || host == "127.0.0.1" || host.endsWith(".local")) {
+        // [T-miniapp-pkg-hardening] Same host policy as net.fetch: no
+        // loopback/mDNS names and no private/reserved address after DNS.
+        if (host.isEmpty() || MiniAppNet.isBlockedHostName(host)) {
             return RecordOrError(error = "host reddedildi: $host")
+        }
+        if (MiniAppNet.resolvesToPrivate(host)) {
+            return RecordOrError(error = "host özel/ayrılmış adrese çözülüyor: $host")
         }
         val client = okhttp3.OkHttpClient.Builder()
             .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)

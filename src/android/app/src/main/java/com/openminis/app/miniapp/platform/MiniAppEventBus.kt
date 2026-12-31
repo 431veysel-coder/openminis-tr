@@ -29,11 +29,19 @@ object MiniAppEventBus {
     private val queues = ConcurrentHashMap<String, ConcurrentLinkedQueue<String>>()
     /** Dinlenen konular: appId → set (yoksa tümü). */
     private val topics = ConcurrentHashMap<String, MutableSet<String>>()
+    /** [T-miniapp-v2-events] Tek seferlik dinlenen konular (ilk olayda düşer). */
+    private val onceTopics = ConcurrentHashMap<String, MutableSet<String>>()
 
     @Volatile private var receiverInstalled = false
 
     fun subscribe(appId: String, topic: String) {
         topics.computeIfAbsent(appId) { ConcurrentHashMap.newKeySet() }.add(topic)
+    }
+
+    /** [T-miniapp-v2-events] `events.once`: ilk olay teslim edilince abonelik kalkar. */
+    fun subscribeOnce(appId: String, topic: String) {
+        subscribe(appId, topic)
+        onceTopics.computeIfAbsent(appId) { ConcurrentHashMap.newKeySet() }.add(topic)
     }
 
     fun unsubscribe(appId: String, topic: String? = null) {
@@ -45,6 +53,7 @@ object MiniAppEventBus {
     fun forget(appId: String) {
         queues.remove(appId)
         topics.remove(appId)
+        onceTopics.remove(appId)
     }
 
     fun publish(context: Context, from: String, topic: String, payload: String, to: String? = null) {
@@ -82,6 +91,12 @@ object MiniAppEventBus {
             val topic = o.optString("topic")
             if (subs != null && subs.isNotEmpty() && topic !in subs && topic != SYSTEM_TOPIC) continue
             out += o
+            // [T-miniapp-v2-events] Tek seferlik abonelik teslimden sonra düşer.
+            val once = onceTopics[appId]
+            if (once != null && topic in once) {
+                once.remove(topic)
+                topics[appId]?.remove(topic)
+            }
             if (out.size >= 32) break
         }
         return out
@@ -152,7 +167,7 @@ object MiniAppEventBus {
     }
 
     internal fun resetForTest() {
-        queues.clear(); topics.clear(); receiverInstalled = false
+        queues.clear(); topics.clear(); onceTopics.clear(); receiverInstalled = false
     }
 
     @Suppress("unused")

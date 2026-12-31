@@ -94,6 +94,8 @@ object MiniAppPlatformBoot {
     fun ensure(context: Context) {
         if (done) return
         done = true
+        // [T-miniapp-v2-migration] Depolama şeması göçü (idempotent, şema ≥ 2 ise no-op).
+        runCatching { MiniAppMigration.migrateIfNeeded(context) }
         runCatching { MiniAppRuntimeHost.recoverCrashedSessions(context) }
         runCatching { MiniAppTriggerRegistry.install(context) }
     }

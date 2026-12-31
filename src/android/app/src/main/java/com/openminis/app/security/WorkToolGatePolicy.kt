@@ -23,10 +23,35 @@ internal object WorkToolGatePolicy {
     val READ_ACTIONS: Map<String, Set<String>> = mapOf(
         "git_task" to setOf("list", "status"),
         "git_prep" to setOf("status", "gate"),
+        // [T-git-panel-tool] Git paneli ajan aracı: okumalar otomatik,
+        // stage/unstage/commit/switch_branch/create_branch onay ister.
+        "git_panel" to setOf(
+            "status", "log", "show", "diff", "branches", "stashes", "remote", "conflicts", "conflict_show",
+            "tags", "audit",
+        ),
         "app_map" to setOf("overview", "search", "screen"),
         "ui_patch" to setOf("list", "texts"),
         "miniapp" to setOf("list", "icons", "file_list", "file_read", "script_list"),
         "tmux" to setOf("list", "output"),
+        // [T-miniapp-platform-gate] The platform tool is registered in
+        // AgentTools but had no branch here → every action, including the
+        // read-only docs/list/get/test/stats/logs, fell into the
+        // UNKNOWN/IRREVERSIBLE fallback: ASK confirmed even `list`, and
+        // PLAN/READ_ONLY blocked it. Only the read set is low-risk;
+        // create/update/install/install_url/uninstall/clear_data/enable/
+        // disable/suspend/configure/export/import_data/export_data/rollback/
+        // run_background still confirm (they write workspace files).
+        // [T-ekip-00-guvenlik] team aracı: okumalar otomatik, yazmalar (assign,
+        // dispatch, stop, handoff_create, role_add) onay ister.
+        // [T-oturum-baglam-00] context aracı: 4 okuma otomatik, 4 yazma ASK.
+        "context" to setOf("status", "breakdown", "stats", "markers", "defter", "audit"),
+        "team" to setOf(
+            "status", "members", "tasks", "activity", "playbook", "roles", "triage", "handoffs", "stats",
+        ),
+        "miniapp_platform" to setOf(
+            "docs", "capabilities", "list", "get", "test", "samples", "stats", "logs",
+            "permissions", "bus_poll", "versions",
+        ),
     )
 
     /** Tek kaynak: [ExtraToolGatePolicy] bu kümeyi doğrudan kullanır. */
@@ -35,9 +60,13 @@ internal object WorkToolGatePolicy {
     private val DEFAULT_ACTION: Map<String, String> = mapOf(
         "git_task" to "list",
         "git_prep" to "status",
+        "git_panel" to "status",
         "app_map" to "overview",
         "ui_patch" to "list",
         "miniapp" to "list",
+        "miniapp_platform" to "list",
+        "team" to "status",
+        "context" to "status",
         "tmux" to "list",
     )
 

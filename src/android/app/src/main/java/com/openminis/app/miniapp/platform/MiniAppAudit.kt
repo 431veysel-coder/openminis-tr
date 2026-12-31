@@ -17,10 +17,26 @@ import java.util.Locale
  *   çağrı sayısı — `files/miniapp_metrics.json`.
  */
 object MiniAppAudit {
-    private const val MAX_LINES = 200
+    /** [T-miniapp-v2-audit] Tek satır sınırı; aşan satırlar günlük arşive taşınır. */
+    private const val MAX_LINES = MiniAppLimits.LOG_LINES
     private const val METRICS_FILE = "miniapp_metrics.json"
     private const val LOG_DIR = "miniapp_logs"
     private val MIRRORED = setOf("net", "background", "timer", "restart", "device.record", "device.audio")
+
+    private fun archiveFile(context: Context, appId: String, day: String = today()): File =
+        File(File(context.applicationContext.filesDir, LOG_DIR).apply { mkdirs() }, "$appId-$day.jsonl")
+
+    private fun today(): String =
+        SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+
+    /** [T-miniapp-v2-audit] 7 günden eski arşiv günlüklerini siler. */
+    private fun pruneArchives(context: Context, appId: String) {
+        val cutoff = System.currentTimeMillis() - MiniAppLimits.LOG_RETENTION_DAYS * 24L * 3600 * 1000
+        val dir = File(context.applicationContext.filesDir, LOG_DIR)
+        dir.listFiles()?.forEach { f ->
+            if (f.isFile && f.name.startsWith("$appId-") && f.lastModified() < cutoff) runCatching { f.delete() }
+        }
+    }
 
     data class Entry(val tsMs: Long, val kind: String, val detail: String, val denied: Boolean)
 
@@ -50,7 +66,17 @@ object MiniAppAudit {
                 .put("denied", denied)
                 .toString()
             val existing = if (f.isFile) f.readLines() else emptyList()
-            val trimmed = (existing + line).takeLast(MAX_LINES)
+            val all = existing + line
+            val trimmed = all.takeLast(MAX_LINES)
+            val overflow = all.dropLast(MAX_LINES)
+            if (overflow.isNotEmpty()) {
+                // [T-miniapp-v2-audit] Taşan satırlar günlük arşive eklenir; 7 günden
+                // eski arşivler state sırasında temizlenir.
+                val arch = archiveFile(context, appId)
+                val prev = if (arch.isFile) arch.readLines() else emptyList()
+                arch.writeText((prev + overflow).takeLast(MAX_LINES * 2).joinToString("\n"))
+                pruneArchives(context, appId)
+            }
             f.writeText(trimmed.joinToString("\n"))
             // [T-miniapp-platform] masaüstü "son olaylar" şeridine yansıt (yansıtma anahtarı açıksa).
             if (denied || kind == "crash" || kind.startsWith("call") || kind in MIRRORED) {

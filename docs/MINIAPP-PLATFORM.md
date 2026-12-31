@@ -216,3 +216,120 @@ device/ui) Rhino'da koşar; `miniapp_platform test` sonuçları ajan'a döner.
 - Foto seçme köprüsü galeri listesi (metadata) verir; fotoğrafın kendisini uygulama klasörüne kopyalama (`device.photo.copy`) henüz yok.
 - Kayıt/oynatma yalnız uygulama içi dosyalarla; arka planda kayıt devam etmez (uygulama açıkken çalışır).
 - Çökme sonrası tek otomatik yeniden başlatma, 3 çökme/dk döngü koruması, "Yeniden başlat" düğmesi ve WebView `onRenderProcessGone` kurtarması eklendi.
+
+## 13. Faz 0 güvenlik sıkılaştırması (v2 hazırlığı)
+
+`/var/minis/mounts/çevrimdışı_Hafıza/miniapp-atolye/08-yol-haritasi/01-fazlar.md`
+planındaki P0 kalemleri uygulandı:
+
+- **Gate kaydı (`WorkToolGatePolicy`):** `miniapp_platform` artık `READ_ACTIONS` içinde
+  (`docs, list, get, test, samples, stats, logs, permissions, bus_poll`) ve varsayılan
+  eylemi `list` (salt okunur). Önceden `else` dalına düşüp UNKNOWN/IRREVERSIBLE
+  sayılıyordu; yazma/etkili eylemler (`install_url`, `install`, `uninstall`, `update`,
+  `configure`, `rollback`, `run_background` …) hâlâ onay ister.
+- **v1 köprüsü tek kapıya delege:** `MiniAppBridge.dispatch` tüm çağrıları
+  `MiniAppBridgeV2.dispatch`'e yollar; köprü bayrağı kapalıysa çağrı reddedilir
+  (`köprü kapalı`). `setEnabled(true)` v1 veri kapsamını (`storage`, `files.read`,
+  `files.write`) **kullanıcı onayı** olarak kaydeder; `setEnabled(false)` geri alır.
+  Eski `data/kv.json` ilk okumada v2 deposuna (`data/.minis-kv.json`) taşınır.
+- **Ağ (`MiniAppNet`):** yalnız `https://`; `localhost` / `*.local` / özel ve ayrılmış
+  IP aralıkları reddedilir (IPv4 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12,
+  192.168/16, 198.18/15, 224/4; IPv6 ::1, fc00::/7, fe80::/10); DNS sonucu da denetlenir;
+  `allowedHosts` doluysa ona sınırlanır; yönlendirmeler elle izlenir (≤3, her sıçrama
+  yeniden doğrulanır); yanıt gövdesi 2 MB'ta kesilir (`truncated`).
+- **Arka plan:** `background.start` aralığı 15–1440 dk'ya kırpılır (0/negatif artık
+  "şimdi" alarmı kurmaz), uygulama başına günlük 24 tetik bütçesi (`consumeDailyTick`).
+- **Rota önceliği:** `FeatureRoutes` artık önce v2 platform kaydına bakar; eski v1
+  kaydı yalnız v2 kaydı yoksa açılır.
+- **Paket (`.mpkg`):** giriş adı doğrulaması (zip-slip/abs/ters bölü), uzantı allow-list,
+  2000 dosya / 20 MB dosya / 100 MB toplam / 100:1 sıkıştırma oranı sınırı; `install_url`
+  yalnız https + same host politikası.
+- **`install_url` onayı:** `miniapp_platform` `install_url` eylemi `approve=true`
+  taşımadan hiçbir şey indirmez (gate onayı + açık kullanıcı onayı).
+- **Testler:** `WorkToolGatePolicyTest` (miniapp_platform okuma/yazma sınıfları),
+  `MiniAppHardeningTest` (ağ aralıkları, arka plan bandı, paket kuralları).
+
+## 14. Faz 1 sözleşme + kalıcılık (v2)
+
+`atolye/02-sozlesme/` sözleşmesinin uygulanan kısmı:
+
+- **`MiniAppLimits` (yeni):** tüm kota/sınır tek dosyada — KV (500 / 64 KB / 256 KB),
+  dosya (512 KB okuma/yazma, önbellek 1 MB, kod 20 MB, veri 50 MB), snapshot 5,
+  günlük 2000 satır / 7 gün, manifest (settings 32, allowedHosts 16, izin 64…),
+  ağ (2 MB, 3 yönlendirme, 30 sn, 30 çağrı/dk), zamanlayıcı 20, arka plan 15–1440 dk /
+  24 tetik, `API_VERSION = "2.0.0"`.
+- **Manifest `settings` şeması (yeni):** `MiniAppSettings.validateDefs/parseArray` —
+  `int` (min/max), `enum` (values), `bool`, `string` (maxLength); anahtar regex +
+  tekrar + toplam 32 sınırı. `allowedHosts` da biçim + ≤16 doğrulamasına girdi.
+- **`config/settings.json` (yeni):** `MiniAppSettings.effective/set` — varsayılan +
+  kayıtlı değer birleşimi; `set` şemaya göre doğrular (`INVALID_ARGS`), `config.change`
+  denetim kaydı yazar (değer `MiniAppSecretMask` ile maskeli).
+- **Köprü v2 yeni metotları:** `app.version`, `app.settings.get/set` (`config` izni),
+  `app.share` (`share` izni), `files.append/move/stat`, `cache.get/set/clear`
+  (1 MB sınırlı, KV'den ayrı `data/.minis-cache.json`), `timer.cancelAll`,
+  `events.once` (EventBus'a tek seferlik abonelik), `power.wakeLock` (≤60 sn).
+- **İzin kataloğu:** `config`, `share` eklendi (toplam 31).
+- **`MiniAppApiCatalog.json()` / `permissionsJson()`:** makine okunur katalog
+  (`docs --format json` için).
+- **Sürüm snapshot + rollback (yeni):** `MiniAppVersions` — `versions/<versionCode>/`
+  altında kod + manifest kopyası (veri/ayar hariç), en fazla 5 snapshot;
+  `MiniAppPlatformStore.update` öncesi otomatik snapshot; `rollback(appId, versionCode?)`
+  kod+manifesti geri yükler, `data/` ve `config/` korunur, `rollback` denetim kaydı.
+- **Ajan aracı yeni eylemleri:** `miniapp_platform` → `configure` (ayar oku/yaz),
+  `versions` (snapshot listesi), `rollback`, `capabilities` (eylem/limit/şablon keşfi).
+  Gate: `capabilities` ve `versions` okuma; `configure`/`rollback` onaylı.
+- **`MiniAppSecretMask` (yeni):** `sk-…`, `sk-ant-…`, `ghp_/gho_/github_pat_`,
+  `AKIA…`, `password=/token:/api_key:`, PEM özel anahtar blokları → `••••`.
+- **Test:** `MiniAppV2ContractTest` — settings şeması/akışı, izin, snapshot/rollback,
+  kırpma, secret mask, yeni köprü metotları, katalog kapsamı.
+
+### Sonraki faz (Faz 2 — ajan + kalıcılık dizini)
+
+- `apps/<id>/{code,assets,data,config,versions,logs}` taşıma (v1→v2 göç) ve `MiniAppMigration`.
+- `miniapp_platform` eylemleri için yetenek kartı güncellemesi (`docs --format json`).
+- `context`-benzeri bağlam entegrasyonu değil — MiniApp tarafı: çalışma zamanı günlük rotasyonu,
+  `MiniAppAudit` 2000 satır + 7 gün.
+
+## 15. Faz 1 devamı: depolama şeması ve günlük rotasyonu
+
+- **`MiniAppMigration` (yeni):** v1→v2 depolama şeması göçü, idempotent.
+  `files/miniapp_platform/schema.json` sürüm işaretini tutar; şema < 2 ise her uygulama için
+  `assets/ data/ config/ versions/ logs/` klasörlerini tamamlar, eksik `manifest.json`
+  kopyasını yazar. `data/` `config/` `versions/` taşınmaz. `MiniAppPlatformBoot.ensure`
+  içinden bir kez çağrılır.
+- **`MiniAppStorage.ensure`:** `config/` klasörünü de oluşturur (ayar dosyası yolu hazır).
+- **`MiniAppAudit`:** satır sınırı 200 → **2000** (`MiniAppLimits.LOG_LINES`); taşan satırlar
+  `miniapp_logs/<id>-<YYYYMMDD>.jsonl` günlük arşivine taşınır, 7 günden eski arşivler
+  silinir (`MiniAppLimits.LOG_RETENTION_DAYS`).
+- **Test:** `MiniAppV2ContractTest` — göç idempotentliği + manifest kurtarma, audit kırpma
+  ve arşivleme.
+
+## 16. Faz 3: detay ekranı + şablonlar (v2)
+
+- **`MiniAppDetailScreen` (yeni):** `miniapp_detail/{appId}` rotası; sekmeler
+  **Genel · Ayarlar · Sürümler · Günlük**.
+  - Genel: ad/sürüm/kaynak/durum, kullanım (açılış/çökme/çağrı/red), dosya sayısı,
+    izin listesi (risk + onay işareti), ağ hostları, "Aç / İzinler / Günlük" düğmeleri.
+  - Ayarlar: manifest `settings` şemasından otomatik form (int / enum / bool / string);
+    kaydet `MiniAppSettings.set` üzerinden (şema doğrulamalı).
+  - Sürümler: `MiniAppVersions.list` snapshot listesi + "Geri dön" (`rollback`).
+  - Günlük: son 100 `MiniAppAudit` satırı (`MiniAppSecretMask` ile maskeli).
+  - Yönetici ekranına **Ayrıntı** düğmesi eklendi (`onOpenDetail`).
+- **Şablonlar 10'a çıktı:** `layout`, `web`, `note`, `todo`, `clock`, `calc`, `habit`,
+  `form`, `weather`, `record`. Web şablonları `index.html` + `main.js` üretir; kendi
+  izin kümelerini ve (hava için) `allowedHosts` listesini dayatır.
+  `MiniAppTemplates.defaultPermissions(name)`; `build()` verilmiş izin yoksa şablonun
+  kendi izinlerini kullanır. `create` aracı da bu yolu izler.
+- **`docs --format json`:** `miniapp_platform` `docs` eylemi artık makine okunur
+  `{ apiVersion, methods, permissions }` dönebilir.
+- **Test:** `MiniAppTemplatesV2Test` — 10 şablon kaydı, geçerli manifest + dosyalar,
+  şablona özgü izin/host, açık izin geçersiz kılma, `eval` yasağı, ortak HTML iskeleti.
+
+### 16.1 Çekmece ve mağaza bağlantıları
+
+- **Çekmeceden şablon:** `MiniAppDrawerScreen` → "Şablondan oluştur · 10 şablon" düğmesi
+  → `MiniAppTemplateDialog` (10 şablon ızgarası, ad alanı) → `MiniAppTemplates.scaffold`
+  → oluşan kayıt `onOpenPlatformApp(id)` ile **detay ekranında** açılır.
+  `Routes.MINI_APPS` rotası `onOpenPlatformApp` geri çağrısını `miniAppDetail(id)`'ye bağlar.
+- **Mağaza kartı:** kurulum öncesi her izin `key (risk)` olarak listelenir
+  (`MiniAppPermissions.catalog` risk seviyesi), kaynak + imza notu ("HMAC ile doğrulanır") gösterilir.

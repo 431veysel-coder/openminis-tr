@@ -72,6 +72,7 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
     composable(Routes.MINI_APPS) {
         com.openminis.app.ui.miniapp.MiniAppDrawerScreen(
             onBack = { navController.safePopBackStack() },
+            onOpenPlatformApp = { id -> navController.safeNavigate(Routes.miniAppDetail(id)) },
         )
     }
 
@@ -87,17 +88,22 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
         val appCtx = androidx.compose.ui.platform.LocalContext.current
         val legacy = com.openminis.app.miniapp.MiniAppStore.find(appCtx, decodedId)
         val platformRec = com.openminis.app.miniapp.platform.MiniAppPlatformStore.get(appCtx, decodedId)
+        // [T-miniapp-v2-priority] A legacy (v1) record with the same id used
+        // to win over the v2 platform record, so a released platform app with
+        // a colliding id silently opened the old viewer. The platform record
+        // is now authoritative; `legacy` is only the fallback when no v2
+        // record exists.
         when {
-            legacy != null -> com.openminis.app.ui.miniapp.MiniAppViewerScreen(
-                appId = decodedId,
-                onBack = { navController.safePopBackStack() },
-            )
             platformRec?.manifest?.ui == com.openminis.app.miniapp.platform.MiniAppManifest.UI_LAYOUT ->
                 com.openminis.app.ui.miniapp.MiniAppLayoutScreen(
                     appId = decodedId,
                     onBack = { navController.safePopBackStack() },
                 )
             platformRec != null -> com.openminis.app.ui.miniapp.MiniAppWebRuntimeScreen(
+                appId = decodedId,
+                onBack = { navController.safePopBackStack() },
+            )
+            legacy != null -> com.openminis.app.ui.miniapp.MiniAppViewerScreen(
                 appId = decodedId,
                 onBack = { navController.safePopBackStack() },
             )
@@ -122,12 +128,30 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
         )
     }
 
+    // [T-miniapp-v2-detail] Uygulama detayı: sekmeler (Genel/Ayarlar/Sürümler/Günlük).
+    composable(
+        Routes.MINIAPP_DETAIL,
+        arguments = listOf(
+            androidx.navigation.navArgument("appId") { type = androidx.navigation.NavType.StringType },
+        ),
+    ) { backStackEntry ->
+        val detailId = android.net.Uri.decode(backStackEntry.arguments?.getString("appId") ?: return@composable)
+        com.openminis.app.ui.miniapp.MiniAppDetailScreen(
+            appId = detailId,
+            onBack = { navController.safePopBackStack() },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+            onOpenLogs = { id -> navController.safeNavigate(Routes.miniAppLogs(id)) },
+            onOpenPerms = { id -> navController.safeNavigate(Routes.miniAppPerms(id)) },
+        )
+    }
+
     // [T-miniapp-platform] MiniApp yöneticisi, mağaza, izinler, layout çalıştırıcı.
     composable(Routes.MINIAPP_MANAGER) {
         com.openminis.app.ui.miniapp.MiniAppManagerScreen(
             onBack = { navController.safePopBackStack() },
             onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
             onOpenLogs = { id -> navController.safeNavigate(Routes.miniAppLogs(id)) },
+            onOpenDetail = { id -> navController.safeNavigate(Routes.miniAppDetail(id)) },
         )
     }
     composable(Routes.MINIAPP_STORE) {
