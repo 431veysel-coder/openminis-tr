@@ -649,6 +649,14 @@
     ]
   },
   {
+    "id": "miniappdetail",
+    "route": "miniapp_detail/{appId}",
+    "title": "MiniAppDetail",
+    "sourceFile": "ui/miniapp/MiniAppDetailScreen.kt",
+    "buttons": [],
+    "texts": []
+  },
+  {
     "id": "miniappdrawer",
     "route": "",
     "title": "Mini apps",
