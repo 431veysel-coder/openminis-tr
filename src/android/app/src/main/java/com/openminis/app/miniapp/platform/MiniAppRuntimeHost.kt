@@ -31,9 +31,12 @@ object MiniAppRuntimeHost {
 
     private fun codeStamp(context: Context, appId: String): String {
         val root = MiniAppStorage.appDir(context, appId)
-        val f = listOf(java.io.File(root, "code/main.js"), java.io.File(root, "main.js"))
-            .firstOrNull { it.isFile }
-        return if (f == null) "yok" else "${f.length()}:${f.lastModified()}"
+        // Hem v2 (`code/`) hem v1 (kök) kopyası damgaya girer: kullanıcı hangisini
+        // düzeltirse düzelt, kilit açılır.
+        return listOf(java.io.File(root, "code/main.js"), java.io.File(root, "main.js"))
+            .filter { it.isFile }
+            .joinToString("|") { "${it.length()}:${it.lastModified()}" }
+            .ifEmpty { "yok" }
     }
 
     @Synchronized

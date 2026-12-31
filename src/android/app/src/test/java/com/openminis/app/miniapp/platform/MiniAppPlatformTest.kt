@@ -293,7 +293,8 @@ function onBackground(){ var cur = parseInt(minis.storage.get('bg') || '0', 10);
             MiniAppAudit.recentCrashCount(context, "crash.app") >= MiniAppRuntimeHost.CRASH_LOOP_THRESHOLD)
 
         // düzeltilmiş kod: yeniden başlatma başarılı olur
-        MiniAppStorage.write(context, "crash.app", "main.js", "function onStart(){ minis.ui.setLayout({title:'OK', body:[]}); }")
+        // v2 yerleşimi: okuma `code/` önce bakar → düzeltilmiş kod oraya yazılır
+        MiniAppStorage.write(context, "crash.app", "code/main.js", "function onStart(){ minis.ui.setLayout({title:'OK', body:[]}); }")
         val host = MiniAppRuntimeHost.restart(context, "crash.app")
         assertNotNull(host)
         assertNotNull(MiniAppLayoutStore.get("crash.app"))
