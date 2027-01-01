@@ -191,6 +191,23 @@ jobs:
       - name: ThinkingLevel displayName UI ratchet
         run: python3 scripts/ci/check_thinking_displayname_ui.py
 
+      # [T-compat-matrix] docs/COMPATIBILITY.md must stay in sync with the
+      # SDK_INT branches in app sources and with minSdk/targetSdk/compileSdk.
+      # Empty rows, missing API levels and stale file:line refs are red.
+      - name: Compatibility matrix
+        run: python3 scripts/ci/check_compat_matrix.py
+
+      # [T-baseline-profile] :benchmark must stay included and its generator's
+      # packageName must equal :app applicationId; baseline-prof.txt and the
+      # profileinstaller dependency exist as a pair or not at all.
+      - name: Baseline profile wiring
+        run: python3 scripts/ci/check_baseline_profile.py
+
+      # [T-lang-inventory] docs/LANGUAGES.md tables are generated from the
+      # tracked tree — a stale table is red.
+      - name: Language inventory
+        run: python3 scripts/ci/lang_inventory.py --check docs/LANGUAGES.md
+
       # [T-arch-ratchet] UI review report P2-2: oversized files are on a
       # one-way diet. Baseline ceilings never rise; new files cap at 800
       # lines. Runs on every event (tree state, not diff state).

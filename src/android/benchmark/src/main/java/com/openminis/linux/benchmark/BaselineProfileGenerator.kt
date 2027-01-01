@@ -12,6 +12,12 @@ import org.junit.runner.RunWith
  * Run on a physical device / emulator:
  *   ./gradlew :benchmark:connectedReleaseAndroidTest
  * then copy the generated profile into :app src/main/baseline-prof.txt.
+ *
+ * packageName MUST equal :app's `applicationId` (com.minispro.app —
+ * defaultConfig, see app/build.gradle.kts); the value here used to be
+ * "com.openminis.linux", which matched no installed package, so the
+ * collector would have waited on a process that never starts.
+ * scripts/ci/check_baseline_profile.py keeps the two in sync.
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
@@ -22,7 +28,7 @@ class BaselineProfileGenerator {
     @Test
     fun startup() {
         rule.collect(
-            packageName = "com.openminis.linux",
+            packageName = "com.minispro.app",
             includeInStartupProfile = true,
         ) {
             pressHome()

@@ -89,6 +89,13 @@ rootProject.name = "MinisUltra"
 include(":app")
 include(":core:model")
 include(":provider:api")
+// [T-baseline-profile] :benchmark (com.android.test, targetProjectPath ":app") holds
+// BaselineProfileGenerator. It configures with the rest of the build but is never
+// assembled by the normal gates; the profile is collected on a device:
+//   ./gradlew :benchmark:connectedReleaseAndroidTest
+// and its output is committed to app/src/main/baseline-prof.txt. CI's
+// scripts/ci/check_baseline_profile.py verifies include + applicationId parity.
+include(":benchmark")
 
 /**
  * Prepend China-reachable Maven mirrors when MINIS_BUILD_MIRRORS=cn, or when

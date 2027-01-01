@@ -454,17 +454,18 @@ dependencies {
     // ProcessLifecycleOwner — used by XAIOAuthManager to detect Custom
     // Tab dismissal (T-xai-oauth-stop-resume port iOS d1dbdd5d).
     implementation("androidx.lifecycle:lifecycle-process:2.8.7")
-    // androidx.profileinstaller removed: no baseline profile exists to install —
-    // `git ls-files` has no baseline-prof.txt / baselineProfiles source anywhere,
-    // and :benchmark (settings.gradle.kts) is never assembled by CI or the docs,
-    // so its BaselineProfileGenerator cannot have produced one. The library
-    // therefore only added a startup ContentProvider/ProfileInstaller pass that
-    // found nothing. RE-ADD IT together with the missing wiring if the profile
-    // is ever produced: run :benchmark:assembleBenchmarkBaselineProfile (or apply
-    // the androidx.baselineprofile plugin), commit the output to
-    // app/src/main/baseline-prof.txt, and add a CI job — sideloaded installs (this
-    // project ships APKs from GitHub Releases) rely on profileinstaller at first
-    // launch on API 28 and below, so the two belong in the same change.
+    // androidx.profileinstaller removed (Faz 0.1): no baseline profile exists to
+    // install — `git ls-files` has no baseline-prof.txt / baselineProfiles source
+    // anywhere, and the library alone only added a startup
+    // ContentProvider/ProfileInstaller pass that found nothing. The wiring is now
+    // in place: :benchmark is included by settings.gradle.kts and its
+    // BaselineProfileGenerator targets applicationId com.minispro.app. Collect the
+    // profile on a device — `./gradlew :benchmark:connectedReleaseAndroidTest` —
+    // commit the output to app/src/main/baseline-prof.txt, and RE-ADD
+    // implementation("androidx.profileinstaller:profileinstaller:1.4.1") in the
+    // SAME change: sideloaded installs (this project ships APKs from GitHub
+    // Releases) rely on profileinstaller at first launch on API 28 and below.
+    // scripts/ci/check_baseline_profile.py enforces the pair (profile <-> dep).
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 
