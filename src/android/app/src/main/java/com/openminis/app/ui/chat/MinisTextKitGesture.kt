@@ -780,8 +780,8 @@ private fun SelectionHandleDot(
             // before, snapping to the selection endpoint anchor.
             val live = controller.dragIntent.value
             val draggingThis = live != null && live.handle == handleKind
-            val dragOffsetWindow = if (draggingThis) {
-                live!!.point - anchorWindow
+            val dragOffsetWindow = if (live != null && draggingThis) { // T-chat-bang-approved
+                live.point - anchorWindow
             } else Offset.Zero
             androidx.compose.foundation.Canvas(
                 modifier = Modifier

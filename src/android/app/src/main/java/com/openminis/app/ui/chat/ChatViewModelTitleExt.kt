@@ -58,15 +58,6 @@ internal fun ChatViewModel.generateSessionTitleIfNeeded() {
     // error / timeout / empty / unparseable response) advances to the next
     // candidate instead of retrying the same one until the attempt budget
     // burns out. First-message fallback stays the terminal state.
-    val candidates = titleCandidateChain()
-    if (candidates.isEmpty()) {
-        AppLogger.warning("TitleGen", "no title candidate available (sub-group + current both empty) — fallback-to-first-message path")
-        viewModelScope.launch(Dispatchers.IO) {
-            applyFallbackTitleFromFirstMessage("no provider available")
-        }
-        return
-    }
-
     titleGenerationInFlight = true
     titleGenerationAttempts++
 
@@ -97,6 +88,15 @@ internal fun ChatViewModel.generateSessionTitleIfNeeded() {
 
     viewModelScope.launch(Dispatchers.IO) {
         try {
+            // [T-chat-runblocking-free] The candidate chain builds providers, and
+            // building one may refresh an OAuth token — a suspend call. It used to
+            // run before this coroutine behind a runBlocking; now it runs here.
+            val candidates = titleCandidateChain()
+            if (candidates.isEmpty()) {
+                AppLogger.warning("TitleGen", "no title candidate available (sub-group + current both empty) — fallback-to-first-message path")
+                applyFallbackTitleFromFirstMessage("no provider available")
+                return@launch
+            }
             // Mirror iOS callSubModelForTitle prompt shape: short cacheable system
             // prompt + user-message payload. Using the exact iOS strings keeps the
             // Anthropic prompt cache warm across title-gen calls.
@@ -478,7 +478,7 @@ internal object TitleFailoverChain {
  * hands over to the next one instead of being retried until the attempt
  * budget burns out.
  */
-private fun ChatViewModel.titleCandidateChain(): List<TitleCandidate> {
+private suspend fun ChatViewModel.titleCandidateChain(): List<TitleCandidate> {
     val subs: List<Pair<String, TitleCandidate>> = providerRepository.resolveTitleSubGroupEntries()
         .mapNotNull { entry ->
             buildTitleProviderForEntry(entry)?.let { provider ->
@@ -500,7 +500,7 @@ private fun ChatViewModel.titleCandidateChain(): List<TitleCandidate> {
  * single-candidate path had. Returns null when the instance or its
  * credential is unusable — the chain then skips this member.
  */
-private fun ChatViewModel.buildTitleProviderForEntry(entry: ModelEntry): LLMProvider? {
+private suspend fun ChatViewModel.buildTitleProviderForEntry(entry: ModelEntry): LLMProvider? {
     val instance = providerRepository.instance(entry.providerInstanceId) ?: return null
     // [T-credential-pool-x] Title generation is a send — rotate through the
     // pool so a 429 on this attempt cools the right slot and the next title
@@ -515,12 +515,14 @@ private fun ChatViewModel.buildTitleProviderForEntry(entry: ModelEntry): LLMProv
     // cached token would 401 during auto-title-gen and silently drop to the
     // first-message fallback title. A refresh failure is non-fatal: log it
     // and proceed with the stale token so the request's own 401 flows into
-    // the existing error/fallback handling. runBlocking is safe here — this
-    // is only reached from the suspend agent loop on a background thread.
+    // the existing error/fallback handling.
+    // [T-chat-runblocking-free] Suspends on the token refresh instead of
+    // wrapping it in runBlocking — this function is only reached from the
+    // title coroutine (a background dispatcher).
     if (instance.credentialType == com.openminis.app.data.model.ProviderCredential.oauth) {
         try {
             val manager = com.openminis.app.auth.OAuthManager.forInstance(context, instance)
-            val freshToken = kotlinx.coroutines.runBlocking { manager?.validAccessToken() }
+            val freshToken = manager?.validAccessToken()
             if (freshToken != null && freshToken != apiKey) {
                 providerRepository.saveApiKey(instance.id, freshToken)
                 apiKey = freshToken
@@ -548,7 +550,12 @@ private fun ChatViewModel.parseTitleResponse(text: String): TitleGenResult {
         val folder = json.optString("folder", "").trim()
             .takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
         if (title.isNotEmpty()) return TitleGenResult(title, category, folder)
-    } catch (_: Exception) {}
+    } catch (e: Exception) {
+        // [T-chat-empty-catch] JSON parse failure is expected (regex fallback
+        // below), but it must not vanish: one warning line keeps the field
+        // report "title came back empty" traceable.
+        AppLogger.warning("ChatTitle", "title JSON parse failed, regex fallback: ${e.message}")
+    }
     // Regex fallback: extract "title" value
     val titleMatch = Regex("\"title\"\\s*:\\s*\"([^\"]+)\"").find(cleaned)
     val catMatch = Regex("\"category\"\\s*:\\s*\"([^\"]+)\"").find(cleaned)

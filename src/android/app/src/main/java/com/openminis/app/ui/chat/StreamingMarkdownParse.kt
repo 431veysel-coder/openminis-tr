@@ -5,6 +5,24 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
 
 internal suspend fun parseMarkdownBlocks(content: String, depth: Int = 0): List<MdBlock> {
+    val ctx = coroutineContext
+    return parseMarkdownBlocksCore(content, depth) { ctx.ensureActive() }
+}
+
+/**
+ * [T-chat-runblocking-free] Non-suspending twin of [parseMarkdownBlocks] for
+ * frozen blocks (the parse is sub-ms and the input is small). Before this the
+ * blocking path wrapped the suspend version in `runBlocking`, which built a
+ * whole coroutine just to reach one `ensureActive()` check every 64 lines.
+ */
+internal fun parseMarkdownBlocksNow(content: String, depth: Int = 0): List<MdBlock> =
+    parseMarkdownBlocksCore(content, depth, null)
+
+private fun parseMarkdownBlocksCore(
+    content: String,
+    depth: Int,
+    ensureActive: (() -> Unit)?,
+): List<MdBlock> {
     // Do not substring the whole document: LargeContentGuard expand and
     // file preview (up to 512 KB) must keep block structure. ICU stays
     // bounded by the per-line [BoundedText.MAX_ICU_INPUT_CHARS] skip below.
@@ -18,7 +36,7 @@ internal suspend fun parseMarkdownBlocks(content: String, depth: Int = 0): List<
 
     while (i < lines.size) {
         if (sinceLastCheck >= 64) {
-            coroutineContext.ensureActive()
+            ensureActive?.invoke()
             sinceLastCheck = 0
         }
         sinceLastCheck++
@@ -193,7 +211,7 @@ internal suspend fun parseMarkdownBlocks(content: String, depth: Int = 0): List<
                 val innerBlocks = if (depth >= MAX_BLOCKQUOTE_DEPTH) {
                     innerLines.filter { it.isNotBlank() }.map { MdBlock.Paragraph(it) }
                 } else {
-                    parseMarkdownBlocks(innerLines.joinToString("\n"), depth + 1)
+                    parseMarkdownBlocksCore(innerLines.joinToString("\n"), depth + 1, ensureActive)
                 }
                 blocks.add(MdBlock.BlockQuote(rawLines.joinToString("\n"), innerBlocks))
             }
@@ -226,7 +244,7 @@ internal suspend fun parseMarkdownBlocks(content: String, depth: Int = 0): List<
                 // `text` (legacy behavior), block-shaped continuations parse
                 // into `children` which the list renderer nests.
                 var cont = mutableListOf<String>()
-                suspend fun flushCont() {
+                fun flushCont() {
                     if (cont.isNotEmpty() && items.isNotEmpty()) {
                         items[items.lastIndex] = appendContinuation(items.last(), cont)
                     }
@@ -262,7 +280,7 @@ internal suspend fun parseMarkdownBlocks(content: String, depth: Int = 0): List<
                 // [T-list-item-block-children] Same continuation treatment
                 // as the bullet branch above.
                 var cont = mutableListOf<String>()
-                suspend fun flushCont() {
+                fun flushCont() {
                     if (cont.isNotEmpty() && items.isNotEmpty()) {
                         items[items.lastIndex] = appendContinuation(items.last(), cont)
                     }
@@ -362,7 +380,7 @@ internal suspend fun parseMarkdownBlocks(content: String, depth: Int = 0): List<
  * pipe in the line AND the next line being a separator row. Prose like
  * "a | b" without a separator stays merged text.
  */
-internal suspend fun appendContinuation(item: ListItem, contLines: List<String>): ListItem {
+internal fun appendContinuation(item: ListItem, contLines: List<String>): ListItem {
     if (contLines.isEmpty()) return item
     val hasBlock = contLines.any { it.trimStart().startsWith("```") } ||
         contLines.withIndex().any { (j, ln) ->
@@ -372,7 +390,7 @@ internal suspend fun appendContinuation(item: ListItem, contLines: List<String>)
     if (!hasBlock) {
         return item.copy(text = item.text + "\n" + contLines.joinToString("\n"))
     }
-    val parsed = parseMarkdownBlocks(contLines.joinToString("\n"))
+    val parsed = parseMarkdownBlocksNow(contLines.joinToString("\n"))
     val leading = mutableListOf<String>()
     var idx = 0
     while (idx < parsed.size && parsed[idx] is MdBlock.Paragraph) {

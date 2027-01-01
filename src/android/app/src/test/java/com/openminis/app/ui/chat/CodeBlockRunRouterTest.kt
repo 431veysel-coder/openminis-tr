@@ -249,15 +249,21 @@ class CodeBlockRunRouterTest {
         }
     }
 
-    // -- CodeBlockRunTexts 文案（ChatViewModelCodeRunExt.kt） --
+    // -- CodeBlockRunTexts (ChatViewModelCodeRunExt.kt) --
 
     @Test
-    fun `code block run texts carry the coordinator-pinned wording`() {
-        assertTrue(CodeBlockRunTexts.busyHint().contains("正在回复中"))
-        assertTrue(CodeBlockRunTexts.deniedHint("原因X").startsWith("无法运行该代码块："))
-        assertTrue(CodeBlockRunTexts.deniedHint("原因X").endsWith("原因X"))
-        assertTrue(CodeBlockRunTexts.needConfirmHint("R").contains("运行按钮不会弹窗"))
-        assertTrue(CodeBlockRunTexts.needConfirmHint("R").contains("R"))
-        assertTrue(CodeBlockRunTexts.unsupportedHint("lua").contains("lua"))
+    fun `code block run texts are four distinct string resources`() {
+        // [T-chat-cjk-strings] The copy moved out of Kotlin into
+        // res/values/strings.xml — the ids must exist, be non-zero and be
+        // pairwise distinct (a copy-paste of one id twice would silently
+        // show the wrong notice).
+        val ids = listOf(
+            CodeBlockRunTexts.BUSY,
+            CodeBlockRunTexts.DENIED,
+            CodeBlockRunTexts.NEED_CONFIRM,
+            CodeBlockRunTexts.UNSUPPORTED,
+        )
+        for (id in ids) assertTrue("resource id must be non-zero", id != 0)
+        assertEquals(ids.size, ids.toSet().size)
     }
 }

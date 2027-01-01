@@ -22,18 +22,13 @@ import org.json.JSONObject
  */
 internal object CodeBlockRunTexts {
 
-    /** isStreaming 时的拒绝提示。 */
-    fun busyHint(): String = "正在回复中，暂不能运行代码块，请等当前回复结束。"
-
-    /** 门禁拒绝（含会话模式不足）的提示。 */
-    fun deniedHint(reason: String): String = "无法运行该代码块：$reason"
-
-    /** 需要确认但按钮路径不弹窗的提示（协调者指定的文案）。 */
-    fun needConfirmHint(reason: String): String =
-        "该命令需确认（$reason）。运行按钮不会弹窗，请让代理执行或切换权限模式。"
-
-    /** 路由失败的兜底提示（理论不可达：按钮只在 plan 非 null 时显示）。 */
-    fun unsupportedHint(lang: String): String = "暂不支持运行该语言的代码块：$lang"
+    /** [T-chat-cjk-strings] String resource ids — resolved by the ViewModel with
+     *  `context.getString(id[, arg])`. The copy used to be hardcoded Chinese. */
+    val BUSY: Int = com.openminis.app.R.string.code_block_run_busy
+    val DENIED: Int = com.openminis.app.R.string.code_block_run_denied
+    val NEED_CONFIRM: Int = com.openminis.app.R.string.code_block_run_need_confirm
+    val UNSUPPORTED: Int = com.openminis.app.R.string.code_block_run_unsupported
+    val FAILED: Int = com.openminis.app.R.string.code_block_run_failed
 }
 
 /**
@@ -45,7 +40,7 @@ internal object CodeBlockRunTexts {
  */
 internal fun ChatViewModel.runCodeBlockInline(lang: String, code: String) {
     if (_isStreaming.value) {
-        appendLocalAssistantNotice(CodeBlockRunTexts.busyHint())
+        appendLocalAssistantNotice(context.getString(CodeBlockRunTexts.BUSY))
         return
     }
     // [T-code-run-state-additive] The run-state set used to be single-slot
@@ -57,7 +52,7 @@ internal fun ChatViewModel.runCodeBlockInline(lang: String, code: String) {
     if (code in _codeBlockRunState.value) return
     val plan = CodeBlockRunRouter.plan(lang, code, System.currentTimeMillis())
     if (plan == null) {
-        appendLocalAssistantNotice(CodeBlockRunTexts.unsupportedHint(lang))
+        appendLocalAssistantNotice(context.getString(CodeBlockRunTexts.UNSUPPORTED, lang))
         return
     }
 
@@ -74,11 +69,11 @@ internal fun ChatViewModel.runCodeBlockInline(lang: String, code: String) {
     SecurityGateHolder.gate.audit(gateCommand, decision, null)
     when (decision) {
         is Decision.Denied -> {
-            appendLocalAssistantNotice(CodeBlockRunTexts.deniedHint(decision.reason))
+            appendLocalAssistantNotice(context.getString(CodeBlockRunTexts.DENIED, decision.reason))
             return
         }
         is Decision.NeedConfirm -> {
-            appendLocalAssistantNotice(CodeBlockRunTexts.needConfirmHint(decision.reason))
+            appendLocalAssistantNotice(context.getString(CodeBlockRunTexts.NEED_CONFIRM, decision.reason))
             return
         }
         is Decision.Allow -> Unit
@@ -112,7 +107,7 @@ internal fun ChatViewModel.runCodeBlockInline(lang: String, code: String) {
                 displayLang = plan.displayLang,
                 durationMs = 0L,
                 exitCode = 1,
-                output = "运行失败：${e.message ?: e.javaClass.simpleName}",
+                output = context.getString(CodeBlockRunTexts.FAILED, e.message ?: e.javaClass.simpleName),
             )
             appendLocalAssistantNotice(text, persist = true)
         } finally {

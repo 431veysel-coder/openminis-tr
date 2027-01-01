@@ -258,9 +258,10 @@ internal fun SubAgentConversationContent(
     }
     LaunchedEffect(member.steps.size, tail?.body?.length, tail?.status, phaseLabel) {
         val total = listState.layoutInfo.totalItemsCount
-        if (total <= 0) return@LaunchedEffect
         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (lastVisible >= total - 2) listState.scrollToItem(total - 1)
+        // [T-chat-scroll-single-owner] the follow DECISION lives in
+        // ChatScrollPolicy.kt (shouldFollowTail); this effect only applies it.
+        if (shouldFollowTail(total, lastVisible)) listState.scrollToItem(total - 1)
     }
     Column(
         modifier = modifier,
