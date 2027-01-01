@@ -42,6 +42,7 @@ import com.openminis.app.R
 import com.openminis.app.miniapp.MiniApp
 import com.openminis.app.miniapp.MiniAppRunner
 import com.openminis.app.miniapp.MiniAppStore
+import com.openminis.app.miniapp.platform.MiniAppPlatformStore
 import com.openminis.app.navigation.Routes
 import com.openminis.app.ui.settings.SettingsScaffold
 import com.openminis.app.uipatch.UiPatchIcons
@@ -56,13 +57,15 @@ import com.openminis.app.uipatch.UiPatchIcons
  * listeye yazar — kullanıcı ve yapay zekâ aynı çekmeceyi paylaşır.
  */
 @Composable
-internal fun MiniAppDrawerScreen(onBack: () -> Unit) {
+internal fun MiniAppDrawerScreen(onBack: () -> Unit, onOpenPlatformApp: (String) -> Unit = {}) {
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<MiniApp?>(null) }
     var creating by remember { mutableStateOf(false) }
     // [T-miniapp-library] AI ile mini uygulama üretme diyaloğu
     var aiBuild by remember { mutableStateOf(false) }
+    // [T-miniapp-v2-templates] 10 hazır şablondan oluşturma diyaloğu
+    var templatePick by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { MiniAppStore.ensureLoaded(context) }
     val all by MiniAppStore.apps.collectAsStateWithLifecycle()
@@ -111,6 +114,16 @@ internal fun MiniAppDrawerScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
+            // [T-miniapp-v2-templates] Şablondan oluştur (10 hazır şablon)
+            androidx.compose.material3.OutlinedButton(
+                onClick = { templatePick = true },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = "Şablondan oluştur · 10 şablon",
+                    fontSize = 13.sp,
+                )
+            }
 
             if (shown.isEmpty()) {
                 Text(
@@ -119,6 +132,59 @@ internal fun MiniAppDrawerScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp),
                 )
+            }
+            // [T-miniapp-04-kalan] v2 platform uygulamaları da çekmecede görünür:
+            // yönetici ekranına gitmeden açılabilir (aktif + askıda olmayanlar).
+            LaunchedEffect(Unit) { MiniAppPlatformStore.ensureLoaded(context) }
+            val platformApps by MiniAppPlatformStore.apps.collectAsStateWithLifecycle()
+            val v2 = remember(platformApps) { platformApps.filter { it.enabled && !it.suspended } }
+            if (v2.isNotEmpty()) {
+                Text(
+                    text = "Platform uygulamaları · " + v2.size,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
+                )
+                v2.chunked(4).forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        row.forEach { rec ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { onOpenPlatformApp(rec.manifest.id) }
+                                    .padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = rec.manifest.name.take(2),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                }
+                                Text(
+                                    text = rec.manifest.name,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
             // [T-miniapp-categories] kategori başlıklarıyla 4 sütunlu simge ızgarası
             val grouped = shown.groupBy { it.category.ifBlank { "Genel" } }
@@ -223,6 +289,18 @@ internal fun MiniAppDrawerScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (templatePick) {
+        MiniAppTemplateDialog(
+            onDismiss = { templatePick = false },
+            onCreated = { id ->
+                templatePick = false
+                version++
+                // Şablonla kurulan uygulama platform deposunda; detay sayfası açılır.
+                onOpenPlatformApp(id)
+            },
+        )
     }
 
     if (aiBuild) {

@@ -324,15 +324,27 @@ internal suspend fun ChatViewModel.prepareUserAttachments(
 }
 
 /**
- * Compute a unique-on-disk filename inside [dir] for [original]. Strips
- * path separators, falls back to "image.jpg" if the input is empty, and
- * appends `_N` before the extension when the target already exists.
+ * [T-chat-attachment-path] Pure filename part of [uniqueUploadFileName]:
+ * drops every directory component (both separators), replaces anything
+ * outside `[A-Za-z0-9._-]` with `_`, falls back to "image.jpg" for a blank
+ * input, and refuses the two directory-only names "." and "..".
+ *
+ * Exposed as `internal` for `AttachmentPathTest` (sohbet-penceresi-atolye,
+ * Faz 0.4). The ViewModel extension below stays the only caller.
  */
-private fun ChatViewModel.uniqueUploadFileName(dir: java.io.File, original: String): String {
+internal fun sanitizeUploadFileName(original: String): String {
     val raw = original.substringAfterLast('/').substringAfterLast('\\').ifBlank { "image.jpg" }
-    // Sanitize control / path-hostile chars without going overboard;
-    // safe POSIX path chars are kept.
     val sanitized = raw.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    return if (sanitized == "." || sanitized == "..") "image.jpg" else sanitized
+}
+
+/**
+ * Compute a unique-on-disk filename inside [dir] for [original]. Strips
+ * path separators (see [sanitizeUploadFileName]) and appends `_N` before
+ * the extension when the target already exists.
+ */
+internal fun uniqueUploadFileNameIn(dir: java.io.File, original: String): String {
+    val sanitized = sanitizeUploadFileName(original)
     if (!java.io.File(dir, sanitized).exists()) return sanitized
     val dot = sanitized.lastIndexOf('.')
     val base = if (dot > 0) sanitized.substring(0, dot) else sanitized
@@ -344,6 +356,9 @@ private fun ChatViewModel.uniqueUploadFileName(dir: java.io.File, original: Stri
         n++
     }
 }
+
+private fun ChatViewModel.uniqueUploadFileName(dir: java.io.File, original: String): String =
+    uniqueUploadFileNameIn(dir, original)
 
 internal fun buildMediaRefPartJson(
     ref: com.openminis.app.data.model.MediaRef,

@@ -13,6 +13,8 @@ from pathlib import Path
 from . import core as C
 
 MAGIC = b"MINISVAULT1\n"
+MAGIC2 = b"MINISVAULT2\n"
+KDF_ITER = 200_000
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,63}$")
 
 
@@ -76,18 +78,51 @@ def _decrypt(key: bytes, blob: bytes) -> bytes:
     return bytes(a ^ b for a, b in zip(ct, _keystream(enc_key, nonce, len(ct))))
 
 
+def _derive_v2(key: bytes, salt: bytes) -> tuple[bytes, bytes]:
+    # [T-cli-00-guvenlik] PBKDF2-HMAC-SHA256 ile enc/mac anahtarları (stdlib).
+    enc = hashlib.pbkdf2_hmac("sha256", key, salt + b"enc", KDF_ITER, 32)
+    mac = hashlib.pbkdf2_hmac("sha256", key, salt + b"mac", KDF_ITER, 32)
+    return enc, mac
+
+
+def encrypt_v2(key: bytes, plaintext: bytes) -> bytes:
+    salt = os.urandom(16)
+    nonce = os.urandom(16)
+    enc_key, mac_key = _derive_v2(key, salt)
+    ct = bytes(a ^ b for a, b in zip(plaintext, _keystream(enc_key, nonce, len(plaintext))))
+    tag = hmac.new(mac_key, salt + nonce + ct, hashlib.sha256).digest()
+    return MAGIC2 + salt + nonce + tag + ct
+
+
+def decrypt_v2(key: bytes, blob: bytes) -> bytes:
+    body = blob[len(MAGIC2):]
+    salt, nonce, tag, ct = body[:16], body[16:32], body[32:64], body[64:]
+    enc_key, mac_key = _derive_v2(key, salt)
+    want = hmac.new(mac_key, salt + nonce + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(tag, want):
+        raise ValueError("vault authentication failed (wrong key or tampered file)")
+    return bytes(a ^ b for a, b in zip(ct, _keystream(enc_key, nonce, len(ct))))
+
+
+def _decode(key: bytes, blob: bytes) -> bytes:
+    """v2 ya da eski v1 biçimini okur."""
+    if blob.startswith(MAGIC2):
+        return decrypt_v2(key, blob)
+    return _decrypt(key, blob)
+
+
 def load_secrets() -> dict:
     p = vault_path()
     if not p.exists():
         return {}
-    data = _decrypt(_master_key(), p.read_bytes())
+    data = _decode(_master_key(), p.read_bytes())
     obj = C.parse_json_output(data.decode("utf-8"))
     return obj if isinstance(obj, dict) else {}
 
 
 def save_secrets(sec: dict) -> None:
     p = vault_path()
-    blob = _encrypt(_master_key(), json.dumps(sec, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+    blob = encrypt_v2(_master_key(), json.dumps(sec, ensure_ascii=False, sort_keys=True).encode("utf-8"))
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

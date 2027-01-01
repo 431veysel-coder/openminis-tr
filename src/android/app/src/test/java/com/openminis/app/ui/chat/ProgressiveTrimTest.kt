@@ -82,30 +82,38 @@ class ProgressiveTrimTest {
 
     // ── levelFor ────────────────────────────────────────────────────
 
+    // [T-oturum-baglam-02] eşikler ContextTier tablosundan: 128k pencere →
+    // trimL1At = 64.000, trimL2At = 89.600.
     @Test
     fun `below the first tier no trimming happens`() {
-        assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(49, 100))
+        assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(63_999, 128_000))
     }
 
     @Test
     fun `tier boundaries map to the right level`() {
-        assertEquals(ProgressiveTrim.Level.STRIP_OLD_THINKING, ProgressiveTrim.levelFor(50, 100))
-        assertEquals(ProgressiveTrim.Level.STRIP_OLD_THINKING, ProgressiveTrim.levelFor(69, 100))
-        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(70, 100))
-        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(84, 100))
+        assertEquals(ProgressiveTrim.Level.STRIP_OLD_THINKING, ProgressiveTrim.levelFor(64_000, 128_000))
+        assertEquals(ProgressiveTrim.Level.STRIP_OLD_THINKING, ProgressiveTrim.levelFor(89_599, 128_000))
+        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(89_600, 128_000))
         // [T-no-merge-old-steps] L3 (merge whole iterations) is never selected:
         // it is the only tier that DROPS messages, and dropping them took the
         // finished rounds' tool cards out of the transcript. The ladder tops out
         // at stubbing bulk, which keeps every message and every tool id.
-        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(85, 100))
-        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(120, 100))
+        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(108_800, 128_000))
+        assertEquals(ProgressiveTrim.Level.STUB_LARGE_TOOL_OUTPUTS, ProgressiveTrim.levelFor(150_000, 128_000))
+    }
+
+    @Test
+    fun `small window tier disables trimming per the table`() {
+        // ContextTier.forWindow(<32k) → tier "small", trimL1At = 0 → trim kapalı.
+        assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(9_000, 16_000))
+        assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(100, 100))
     }
 
     @Test
     fun `missing or degenerate window means no trim`() {
         assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(1000, null))
         assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(1000, 0))
-        assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(0, 100))
+        assertEquals(ProgressiveTrim.Level.NONE, ProgressiveTrim.levelFor(0, 128_000))
     }
 
     // ── no-op identity ──────────────────────────────────────────────

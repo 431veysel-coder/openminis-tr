@@ -15,8 +15,8 @@ object TierSelector {
      * 15 s timeout on the very next create; the state machine re-probes
      * them lazily after the backoff window.
      */
-    fun planOrder(sheet: Map<VscreenTier, ProbeResult>): List<VscreenTier> =
-        VscreenTier.PRIORITY.filter { sheet[it] is ProbeResult.Available }
+    fun planOrder(sheet: Map<VscreenTier, ProbeResult>, allowRoot: Boolean = true): List<VscreenTier> =
+        VscreenTier.PRIORITY.filter { sheet[it] is ProbeResult.Available && (it != VscreenTier.ROOT || allowRoot) }
 
     /** Highest tier that is currently attemptable, or null. */
     fun highestAvailable(sheet: Map<VscreenTier, ProbeResult>): VscreenTier? =

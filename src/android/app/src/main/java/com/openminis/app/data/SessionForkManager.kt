@@ -146,7 +146,6 @@ class SessionForkManager(
         // minted duplicate messages. appendMessage returns the new MessageEntity
         // (id + sortOrder), so no re-query is needed. Aligns iOS e8ac8b82.
         val oldToNewId = HashMap<String, String>()
-        val oldToNewSort = HashMap<String, Int>()
         var offset = 0
         var hitBoundary = false
         while (offset < messageTotal) {
@@ -171,7 +170,6 @@ class SessionForkManager(
                     reasoningContent = msg.reasoningContent,
                 )
                 oldToNewId[msg.id] = newMsg.id
-                oldToNewSort[msg.id] = newMsg.sortOrder
                 // [T-android-session-branch-tree] Fork boundary: the copy
                 // stops right after the boundary message — the branch is
                 // born truncated instead of copy-everything-then-delete
@@ -189,57 +187,21 @@ class SessionForkManager(
             }
         }
 
-        // [T-session-duplicate-compact-marker-android] Copy compact markers
-        // AFTER all messages are appended (so the new sort_orders exist). A
-        // session with zero markers makes this a clean no-op — the normal
-        // duplicate path is untouched. Each marker is remapped independently so
-        // multi-compact sessions copy all dividers, in created_at order
-        // (listCompactMarkers returns ASC by created_at).
-        val markers = chatRepository.dao.listCompactMarkers(sessionId)
-        if (markers.isNotEmpty()) {
-            // Remap a referenced message id through the copy map. null → null.
-            fun remapId(id: String?): String? = id?.let { oldToNewId[it] }
-            // Resolve a legacy sort_order fallback to the NEW message's
-            // sort_order via the referenced id; keep the original when the id
-            // is null or can't be resolved (legacy markers without ids).
-            fun remapSort(messageId: String?, original: Int): Int =
-                messageId?.let { oldToNewSort[it] } ?: original
-            var copied = 0
-            for (marker in markers) {
-                // Every copied message is in the map, so each non-null id
-                // field of a kept marker MUST resolve. A miss means the
-                // marker references history the copy does not carry — either
-                // a genuinely dangling source marker or (fork) the dropped
-                // tail after [upToMessageId] — skip it either way.
-                val firstKeptNew = remapId(marker.firstKeptMessageId)
-                val lastCompactedNew = remapId(marker.lastCompactedMessageId)
-                val boundaryNew = remapId(marker.boundaryMessageId)
-                if ((marker.firstKeptMessageId != null && firstKeptNew == null) ||
-                    (marker.lastCompactedMessageId != null && lastCompactedNew == null) ||
-                    (marker.boundaryMessageId != null && boundaryNew == null)
-                ) {
-                    AppLogger.warning(
-                        TAG,
-                        "duplicateSession: skipping compact marker ${marker.id} — a referenced message id is not in the copy map (dangling source marker)",
-                    )
-                    continue
-                }
-                val copy = marker.copy(
-                    id = java.util.UUID.randomUUID().toString(),
-                    sessionId = new.id,
-                    firstKeptSortOrder = remapSort(marker.firstKeptMessageId, marker.firstKeptSortOrder),
-                    uiBoundarySortOrder = marker.uiBoundarySortOrder?.let {
-                        remapSort(marker.boundaryMessageId, it)
-                    },
-                    boundaryMessageId = boundaryNew,
-                    firstKeptMessageId = firstKeptNew,
-                    lastCompactedMessageId = lastCompactedNew,
-                    // summary / compactedCount / createdAt / version verbatim.
-                )
-                chatRepository.dao.insertCompactMarker(copy)
-                copied++
-            }
-            AppLogger.info(TAG, "duplicateSession: copied $copied/${markers.size} compact marker(s) to ${new.id}")
+        // [T-session-duplicate-compact-marker-android] Eskiden marker'lar
+        // forka kopyalanırdı. [T-oturum-baglam-01] v2 kuralı bunu kaldırdı;
+        // aşağıdaki blok yalnız bilgi logu bırakır.
+        // [T-oturum-baglam-01] v2 kuralı: fork geçmişi HAM kopyadır, compact
+        // marker'lar forka TAŞINMAZ (atölye: 02-yasam-dongusu §6). Kaynak
+        // oturumun özeti forka miras kalırsa fork kendi ham geçmişiyle
+        // çelişirdi; forkun ilk sıkıştırması yeni baştan yapılır.
+        val skippedMarkers = runCatching {
+            chatRepository.dao.listCompactMarkers(sessionId).size
+        }.getOrDefault(0)
+        if (skippedMarkers > 0) {
+            AppLogger.info(
+                TAG,
+                "duplicateSession: fork keeps raw history — $skippedMarkers compact marker(s) not carried to ${new.id}",
+            )
         }
 
         runCatching {

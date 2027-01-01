@@ -25,13 +25,46 @@ PROTOCOL_VERSION = "1.0"
 
 # ───────────────────────────── araç kümeleri (RBAC zemini) ─────────────────────────────
 
-T_READONLY = {
-    "file_read", "grep_source", "grep", "glob", "list_dir",
-    "web_search", "web_fetch", "memory_get",
-    "search_sessions", "read_session", "browser_use", "code_graph",
+# [T-ekip-01-depo] Araç kümeleri artık TEK KAYNAK: team_policy.json
+# (Kotlin TeamPolicy + CollabToolSets ile aynı dosya; parity CI'da denetlenir).
+# Dosya yoksa/bozuksa aşağıdaki gömülü varsayılan devreye girer.
+_TP_FILE = Path(__file__).with_name("team_policy.json")
+
+_TP_DEFAULT = {
+    "base_tools": ["file_read", "file_write", "file_edit", "list_dir", "grep", "glob",
+                   "memory_get", "memory_write", "web_search", "web_fetch"],
+    "privileged_tools": ["su", "android-su", "minis-su-cli", "android-shizuku-cli", "android-shizuku"],
+    "toolsets": {
+        "T_READONLY": ["file_read", "grep_source", "grep", "glob", "list_dir", "web_search",
+                       "web_fetch", "memory_get", "search_sessions", "read_session",
+                       "browser_use", "code_graph"],
+        "T_WRITER": ["file_read", "grep_source", "grep", "glob", "list_dir", "web_search",
+                     "web_fetch", "memory_get", "search_sessions", "read_session",
+                     "browser_use", "code_graph", "file_write", "file_edit", "multi_edit",
+                     "memory_write", "file_checkpoint"],
+        "T_BUILDER": ["file_read", "grep_source", "grep", "glob", "list_dir", "web_search",
+                      "web_fetch", "memory_get", "search_sessions", "read_session",
+                      "browser_use", "code_graph", "file_write", "file_edit", "multi_edit",
+                      "memory_write", "file_checkpoint", "shell_execute", "shell_exec", "env_exec"],
+    },
 }
-T_WRITER = T_READONLY | {"file_write", "file_edit", "multi_edit", "memory_write", "file_checkpoint"}
-T_BUILDER = T_WRITER | {"shell_execute", "shell_exec", "env_exec"}
+
+
+def _load_team_policy() -> dict:
+    try:
+        data = C.read_json(_TP_FILE, None)
+        if isinstance(data, dict) and isinstance(data.get("toolsets"), dict):
+            return data
+    except Exception:
+        pass
+    return _TP_DEFAULT
+
+
+TEAM_POLICY = _load_team_policy()
+BASE_TOOLS = set(TEAM_POLICY.get("base_tools") or _TP_DEFAULT["base_tools"])
+T_READONLY = set(TEAM_POLICY["toolsets"].get("T_READONLY") or _TP_DEFAULT["toolsets"]["T_READONLY"])
+T_WRITER = set(TEAM_POLICY["toolsets"].get("T_WRITER") or _TP_DEFAULT["toolsets"]["T_WRITER"])
+T_BUILDER = set(TEAM_POLICY["toolsets"].get("T_BUILDER") or _TP_DEFAULT["toolsets"]["T_BUILDER"])
 T_ORCHESTRATOR = T_WRITER | {"spawn_agent", "check_agent", "agent_plan", "update_goal"}
 
 TOOLSETS: dict[str, set[str]] = {
@@ -40,7 +73,7 @@ TOOLSETS: dict[str, set[str]] = {
     "T_BUILDER": set(T_BUILDER),
 }
 ORCHESTRATOR_ROLES = {"Ajan Orkestratörü", "Görev Planlayıcı", "Konsey Başkanı", "Tartışma Başkanı"}
-PRIVILEGED_TOOLS = {"su", "android-su", "android-shizuku-cli", "minis-su-cli"}
+PRIVILEGED_TOOLS = set(TEAM_POLICY.get("privileged_tools") or _TP_DEFAULT["privileged_tools"])
 
 # Karar veren/uzlaştıran roller: standart zorlukta bile güçlü modele çıkar.
 DECIDER_ROLES = {

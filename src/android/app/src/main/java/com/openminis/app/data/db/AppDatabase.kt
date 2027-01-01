@@ -26,7 +26,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AuditEntryEntity::class,
         MemoryEmbeddingEntity::class,
     ],
-    version = 35, // 35 = compact_markers.assets_json; keep DatabaseVersionGuard.CODE_DB_VERSION in lockstep
+    version = 36, // 36 = compact_markers v2 (active/token_before/token_after/actor/invalidated_at); keep DatabaseVersionGuard.CODE_DB_VERSION in lockstep
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate migrations against the committed schema json. The chain now
     // runs 12-34 complete. 13.json and 17.json were never exported by a

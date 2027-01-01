@@ -21,6 +21,9 @@ internal suspend fun ChatViewModel.runAgentLoop(
     if (!rebuildAgentHistoryFromDatabase(sid, epoch) || !ownsTranscript(sid, epoch, activeRun)) return
 
     val journal = ChatRunJournal(context.filesDir, sid)
+    // [T-oturum-baglam-02] context aracının yazma eylemleri bu VM'e bağlanır
+    // (compact / undo_compact / clear_tool_results / clear_reasoning).
+    installContextHooks()
     val anchor = agentHistory.lastOrNull { it.dbMessageId != null }?.dbMessageId.orEmpty()
     val generationRunId = GenerationRunLifecycle.start(context, sid, provider.model.displayName, anchor)
     try {
@@ -46,6 +49,7 @@ internal suspend fun ChatViewModel.runAgentLoop(
             GenerationRunLifecycle.closeOpen(context, generationRunId)
         } finally {
             journal.close()
+            uninstallContextHooks()
         }
     }
 }

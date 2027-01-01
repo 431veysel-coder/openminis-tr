@@ -6,11 +6,11 @@ package com.openminis.app.data.repository
  * notifications). Not a port of Operit / OmniBot.
  */
 internal const val ANDROID_DEVICE_OPS_SKILL_ID = "android-device-ops"
-internal const val ANDROID_DEVICE_OPS_SKILL_VERSION = "1.0.0"
+internal const val ANDROID_DEVICE_OPS_SKILL_VERSION = "1.1.0"
 internal val ANDROID_DEVICE_OPS_SKILL_CONTENT = """
 ---
 name: android-device-ops
-version: 1.0.0
+version: 1.1.0
 description: Drive this Android phone through Minis X Ultra tools — PRoot shell, minis-su-cli, Shizuku, accessibility, notifications — without LSPosed or bundled privileged APKs.
 ---
 
@@ -39,6 +39,14 @@ rather than only inside the Ubuntu PRoot workspace.
 If a step is unavailable, **explain which grant is missing** and how the
 user can turn it on. Do not pretend LSPosed / Xposed / system injection
 exists — Minis X Ultra will not implement those.
+
+## Canlı ekran (live screen)
+
+When the user wants you to **see their screen** and act by voice / natural language,
+switch to the `canli-ekran` skill and the live tools: `live_screen` (see/read/start/stop),
+`live_intervention` (start/status/say/pause/resume/models), `virtual_screen` (background
+screen, hand_to_user). Gate rules: Settings -> Background -> "Canlı ekran" + consent,
+TTL 15-900 s, 30 actions/minute, banned actions (payment, settings, install, password).
 
 ## Safety
 

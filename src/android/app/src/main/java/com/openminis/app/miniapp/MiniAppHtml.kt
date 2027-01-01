@@ -92,8 +92,8 @@ object MiniAppHtml {
         // [T-miniapp-storage] Uygulamanın kendi kalıcı klasörü öncelikli:
         // files/miniapps/web/<id>/index.html (+ assets/ data/ yanında).
         if (preferStorage) {
-            val own = File(MiniAppStorage.appDir(context, app.id), "index.html")
-            if (own.isFile) return Resolved(file = own)
+            // [T-miniapp-04-kalan] v2 `code/index.html` da kabul (v1 kök fallback).
+            MiniAppStorage.resolve(context, app.id, "index.html")?.let { return Resolved(file = it) }
         }
         val direct = candidate(path = v, context = context, appId = app.id)
         if (direct != null) return Resolved(file = direct)

@@ -70,4 +70,40 @@ class WorkToolGatePolicyTest {
         assertTrue(WorkToolGatePolicy.isReadOnly("ui_patch", "{}"))
         assertFalse(WorkToolGatePolicy.isReadOnly("git_task", """{"action":"submit"}"""))
     }
+
+    // [T-miniapp-platform-gate] The platform tool used to fall into the
+    // UNKNOWN/IRREVERSIBLE fallback, so even `list` asked for confirmation.
+    @Test
+    fun miniappPlatformReadActionsAutoAllow() {
+        for (action in listOf(
+            "docs", "list", "get", "test", "samples", "stats", "logs",
+            "permissions", "bus_poll",
+        )) {
+            val cmd = gate.classify("miniapp_platform", """{"action":"$action"}""")
+            assertEquals("$action capability", Capability.FS, cmd.capability)
+            assertEquals("$action reversibility", Reversibility.REVERSIBLE, cmd.reversibility)
+            val d = gate.decide(cmd, PermissionMode.ASK)
+            assertTrue("miniapp_platform/$action should auto allow, got $d", d is Decision.Allow)
+        }
+    }
+
+    @Test
+    fun miniappPlatformWriteActionsNeedConfirmation() {
+        for (action in listOf(
+            "create", "update", "install", "install_url", "uninstall",
+            "clear_data", "enable", "disable", "suspend", "configure",
+            "export", "import_data", "export_data", "rollback", "run_background",
+        )) {
+            val cmd = gate.classify("miniapp_platform", """{"action":"$action"}""")
+            assertFalse("$action must not be read-only", WorkToolGatePolicy.isReadOnly("miniapp_platform", """{"action":"$action"}"""))
+            val d = gate.decide(cmd, PermissionMode.ASK)
+            assertTrue("miniapp_platform/$action should need confirm, got $d", d is Decision.NeedConfirm)
+        }
+    }
+
+    @Test
+    fun miniappPlatformDefaultActionIsReadOnly() {
+        assertTrue(WorkToolGatePolicy.isReadOnly("miniapp_platform", "{}"))
+        assertFalse(WorkToolGatePolicy.isReadOnly("miniapp_platform", """{"action":"install_url"}"""))
+    }
 }

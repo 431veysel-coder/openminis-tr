@@ -33,6 +33,10 @@ class MiniAppBridgeTest {
         File(context.filesDir, "miniapps").deleteRecursively()
         MiniAppBridge.setEnabled(context, appId, false)
         MiniAppStore.add(context, MiniApp(id = appId, name = "Köprü Uygulaması", kind = "web", value = "<b>x</b>"))
+        // [T-miniapp-v1-bridge-delegate] The v1 bridge now delegates to
+        // BridgeV2, which requires the grant + the enabled flag. Enabling is
+        // the user consent for the v1 data scope (storage + files).
+        MiniAppBridge.setEnabled(context, appId, true)
     }
 
     @After
@@ -47,7 +51,9 @@ class MiniAppBridgeTest {
 
     @Test
     fun `bridge is off by default and toggles per app`() {
+        MiniAppBridge.setEnabled(context, appId, false)
         assertFalse(MiniAppBridge.enabled(context, appId))
+        assertFalse(call("info").getBoolean("ok"))
         MiniAppBridge.setEnabled(context, appId, true)
         assertTrue(MiniAppBridge.enabled(context, appId))
         assertFalse(MiniAppBridge.enabled(context, "baska-uygulama"))
@@ -74,8 +80,8 @@ class MiniAppBridgeTest {
         assertTrue(call("storage.set", """{"key":"tema","value":"koyu"}""").getBoolean("ok"))
         val r = call("storage.get", """{"key":"tema"}""")
         assertEquals("koyu", r.getJSONObject("data").getString("value"))
-        // kalıcı dosya: data/kv.json
-        val kv = File(MiniAppStorage.appDir(context, appId), "data/kv.json")
+        // kalıcı dosya: v2 deposu data/.minis-kv.json
+        val kv = File(MiniAppStorage.appDir(context, appId), "data/.minis-kv.json")
         assertTrue(kv.isFile)
         assertTrue(kv.readText().contains("koyu"))
     }
@@ -113,10 +119,10 @@ class MiniAppBridgeTest {
         val w = call("files.write", JSONObject().put("path", "data/big.txt").put("body", big).toString())
         assertFalse(w.getBoolean("ok"))
         assertTrue(w.getString("error").contains("çok büyük"))
-        // doğrudan dosyaya yazıp okumayı dene: 256 KB üstü okuma reddedilir
+        // doğrudan dosyaya yazıp okumayı dene: v2 okuma sınırı 512 KB
         val big2 = File(MiniAppStorage.appDir(context, appId), "data/big2.txt")
         big2.parentFile?.mkdirs()
-        big2.writeText("y".repeat(300 * 1024))
+        big2.writeText("y".repeat(600 * 1024))
         val r = call("files.read", """{"path":"data/big2.txt"}""")
         assertFalse(r.getBoolean("ok"))
         assertTrue(r.getString("error").contains("çok büyük"))

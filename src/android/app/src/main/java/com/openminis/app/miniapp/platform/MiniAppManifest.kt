@@ -45,6 +45,8 @@ data class MiniAppManifest(
     val assets: List<String> = emptyList(),
     /** Dil kodu → anahtar/değer sözlüğü (i18n). */
     val i18n: JSONObject = JSONObject(),
+    /** [T-miniapp-v2-settings] Ayar şeması: anahtar/tip/varsayılan/aralık. */
+    val settings: List<MiniAppSettingDef> = emptyList(),
     val createdAtMs: Long = 0L,
     /** Ekosistem sözleşmesi: dışa açılan fonksiyonlar (`exports`). */
     val ecoExports: List<MiniAppExport> = emptyList(),
@@ -98,6 +100,7 @@ data class MiniAppManifest(
                 .put("description", c.description).put("deeplink", c.deeplink).put("action", c.action).put("icon", c.icon)) }
             o.put("contributes", a)
         }
+        if (settings.isNotEmpty()) o.put("settings", MiniAppSettings.toJsonArray(settings))
         return o
     }
 
@@ -129,6 +132,15 @@ data class MiniAppManifest(
         errs += ecoExports.filter { it.permission.isNotEmpty() && it.permission !in permissions }
             .map { "exports: '${it.id}' izni manifestte yok: ${it.permission}" }
         errs += ecoRequires.filter { it.id == id }.map { "requires: uygulama kendisine bağımlı olamaz" }
+        // [T-miniapp-v2-settings] Ayar şeması doğrulaması.
+        errs += MiniAppSettings.validateDefs(settings)
+        // [T-miniapp-v2-vhosts] Host listesi sınırlı ve biçimli olmalı.
+        if (allowedHosts.size > MiniAppLimits.ALLOWED_HOSTS) {
+            errs += "allowedHosts en fazla ${MiniAppLimits.ALLOWED_HOSTS} olabilir"
+        }
+        allowedHosts.firstOrNull { !HOST_RE.matches(it) }?.let {
+            errs += "allowedHosts geçersiz host: $it"
+        }
         return errs
     }
 
@@ -161,6 +173,8 @@ data class MiniAppManifest(
         )
         internal val ID_RE = Regex("^[a-z0-9][a-z0-9._-]{1,47}$")
         internal val VERSION_RE = Regex("^\\d+\\.\\d+\\.\\d+$")
+        /** `example.com`, `api.example.com` ya da `*.example.com`. */
+        private val HOST_RE = Regex("^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
         private val SHARED_VOCAB = listOf("mini", "app")
 
         fun parse(raw: String): MiniAppManifest? = runCatching { parse(JSONObject(raw)) }.getOrNull()
@@ -208,6 +222,7 @@ data class MiniAppManifest(
                 quota = MiniAppQuota.parse(o.optJSONObject("quota")).first,
                 quotaUnknown = MiniAppQuota.parse(o.optJSONObject("quota")).second.filter { it.startsWith("quota: bilinmeyen") }
                     .map { it.removePrefix("quota: bilinmeyen alan: ") },
+                settings = MiniAppSettings.parseArray(o.optJSONArray("settings")),
                 createdAtMs = o.optLong("createdAtMs", 0L),
                 ecoExports = MiniAppEcosystem.parseExports(JSONObject().put("exports", o.optJSONArray("exports") ?: JSONArray())).first,
                 ecoRequires = MiniAppEcosystem.parseRequires(JSONObject().put("requires", o.optJSONArray("requires") ?: JSONArray())).first,

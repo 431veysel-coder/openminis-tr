@@ -94,3 +94,21 @@ internal class ChatScrollPolicy {
      */
     fun allowsContentScroll(): Boolean = isPinned
 }
+
+/**
+ * [T-chat-scroll-single-owner] Near-bottom follow rule for a compact inner
+ * scroller (the sub-agent bar's step list). Extracted from the inline
+ * `if (lastVisible >= total - 2) scrollToItem(total - 1)` that lived inside
+ * `ChatSubAgentBar`'s LaunchedEffect — a follow decision made in the UI,
+ * which is exactly what this file is supposed to own.
+ *
+ * Contract:
+ * - an empty list never follows (nothing to scroll to);
+ * - the viewport counts as "at the tail" when the last visible index is
+ *   within [tailSlack] of the last item — the slack absorbs rows that are
+ *   only partially on screen;
+ * - the caller only *applies* the result ([ChatScrollController] /
+ *   `LazyListState.scrollToItem`); the decision stays here.
+ */
+internal fun shouldFollowTail(totalItems: Int, lastVisibleIndex: Int, tailSlack: Int = 2): Boolean =
+    totalItems > 0 && lastVisibleIndex >= totalItems - tailSlack

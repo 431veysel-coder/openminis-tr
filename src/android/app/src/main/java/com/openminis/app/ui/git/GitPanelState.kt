@@ -62,7 +62,7 @@ data class GitDiffView(
     val content: String,
 )
 
-enum class GitPanelTab { Changes, History, Build }
+enum class GitPanelTab { Changes, History, Refs, Build }
 
 data class GitCommitSheet(
     val hash: String,
@@ -108,16 +108,7 @@ fun changesTotals(
  * `git@github.com:tall-1997/OpenMinis-Linux.git` both become
  * `github.com/tall-1997/OpenMinis-Linux`. Null for empty input.
  */
-fun displayRemote(url: String?): String? {
-    val raw = url?.trim().orEmpty()
-    if (raw.isBlank()) return null
-    val noScheme = raw.substringAfter("://")
-    val noUser = noScheme.substringAfterLast('@')
-    val host = noUser.substringBefore(':')
-    val rest = noUser.substringAfter(':', "")
-    val body = if (rest.isNotEmpty()) "$host/$rest" else host
-    return body.removeSuffix("/").removeSuffix(".git").ifBlank { null }
-}
+fun displayRemote(url: String?): String? = com.openminis.app.git.GitMask.displayRemote(url)
 
 /** One row of the rendered commit graph. */
 data class CommitLaneRow(

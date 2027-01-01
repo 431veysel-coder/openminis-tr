@@ -11,6 +11,9 @@ import com.openminis.app.miniapp.platform.MiniAppEcosystem
 import com.openminis.app.miniapp.platform.MiniAppCallGuard
 import com.openminis.app.miniapp.platform.CallDecision
 import com.openminis.app.miniapp.platform.MiniAppEventBus
+import com.openminis.app.miniapp.platform.MiniAppLimits
+import com.openminis.app.miniapp.platform.MiniAppSettings
+import com.openminis.app.miniapp.platform.MiniAppVersions
 import com.openminis.app.miniapp.platform.MiniAppManifest
 import com.openminis.app.miniapp.platform.MiniAppPackage
 import com.openminis.app.miniapp.platform.MiniAppPermissionStore
@@ -39,7 +42,7 @@ object MiniAppPlatformTool {
     const val NAME = "miniapp_platform"
 
     /** [T-tool-actions-announced] Tek kaynak: description bu listeden üretilir. */
-    val ACTIONS: List<String> = listOf("docs", "create", "list", "get", "test", "export", "install", "install_url", "uninstall", "enable", "disable", "suspend", "permissions", "logs", "stats", "bus_poll", "samples", "ecosystem", "favorite", "production", "call", "export_data", "import_data", "run_background", "desktop", "open", "close", "minimize", "focus", "move")
+    val ACTIONS: List<String> = listOf("docs", "capabilities", "create", "list", "get", "test", "export", "install", "install_url", "uninstall", "enable", "disable", "suspend", "permissions", "configure", "logs", "stats", "bus_poll", "samples", "versions", "rollback", "ecosystem", "favorite", "production", "call", "export_data", "import_data", "run_background", "desktop", "open", "close", "minimize", "focus", "move")
 
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
@@ -50,7 +53,7 @@ object MiniAppPlatformTool {
             + "Manifest permissions are explicit; without user approval permission-guarded calls fail with a clear error.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "Kısa durum başlığı."),
-            "action" to AgentToolParam("string", "docs, create, list, get, test, export, install, uninstall, enable, disable, suspend, permissions, logs, stats, bus_poll, samples."),
+            "action" to AgentToolParam("string", "docs, capabilities, create, list, get, test, export, install, uninstall, enable, disable, suspend, permissions, configure, versions, rollback, logs, stats, bus_poll, samples."),
             "id" to AgentToolParam("string", "MiniApp id'si."),
             "op" to AgentToolParam("string", "desktop: open|close|minimize|focus|list|move."),
             "kind" to AgentToolParam("string", "desktop open: miniapp|linux|terminal|chat|apps|production."),
@@ -74,9 +77,13 @@ object MiniAppPlatformTool {
             "allow_unsigned" to AgentToolParam("boolean", "install: imzasız pakete izin ver (kullanıcı onayı)."),
             "bundle" to AgentToolParam("string", "import_data: dışa aktarılmış veri JSON'u (veya path kullanın)."),
             "minutes" to AgentToolParam("integer", "create: arka plan aralığı (dakika)."),
+            "format" to AgentToolParam("string", "docs: markdown (varsayılan) | json."),
+            "key" to AgentToolParam("string", "configure: ayar anahtarı (boşsa etkin şema döner)."),
+            "value" to AgentToolParam("string", "configure: ayar değeri."),
+            "versionCode" to AgentToolParam("integer", "rollback: dönülecek sürüm kodu (boşsa son snapshot)."),
         ),
         required = listOf("tool_title"),
-        propertyOrdering = listOf("tool_title", "action", "id", "name", "desc", "template", "permissions", "source", "html", "path", "perm", "approve", "allow_unsigned"),
+        propertyOrdering = listOf("tool_title", "action", "id", "name", "desc", "template", "permissions", "source", "html", "path", "format", "key", "value", "versionCode", "perm", "approve", "allow_unsigned"),
     )
 
     fun execute(argsJson: String, context: Context?): ToolExecutionResult {
@@ -87,7 +94,18 @@ object MiniAppPlatformTool {
         val title = obj.optString("tool_title", "MiniApp")
         return try {
             when (val action = obj.optString("action", "docs").lowercase()) {
-                "docs" -> ToolExecutionResult(MiniAppApiCatalog.markdown(), true, toolTitle = title)
+                "docs" -> {
+                    val fmt = obj.optString("format", "markdown").lowercase()
+                    if (fmt == "json") {
+                        ToolExecutionResult(JSONObject()
+                            .put("apiVersion", MiniAppLimits.API_VERSION)
+                            .put("methods", MiniAppApiCatalog.json())
+                            .put("permissions", MiniAppApiCatalog.permissionsJson())
+                            .toString(2), true, toolTitle = title)
+                    } else {
+                        ToolExecutionResult(MiniAppApiCatalog.markdown(), true, toolTitle = title)
+                    }
+                }
                 "create" -> create(ctx, obj, title)
                 "list" -> ToolExecutionResult(listJson(ctx).toString(2), true, toolTitle = title)
                 "get" -> {
@@ -127,6 +145,11 @@ object MiniAppPlatformTool {
                 "install_url" -> {
                     val url = obj.optString("url")
                     if (url.isBlank()) return ToolExecutionResult("url gerekli", false, toolTitle = title)
+                    // [T-miniapp-00-guvenlik] indirme/izin için açık kullanıcı onayı şart
+                    if (!obj.optBoolean("approve", false)) {
+                        return ToolExecutionResult("install_url için approve=true gerekli (kullanıcı onayı).", false,
+                            errorCode = ToolErrorCode.PERMISSION_DENIED, toolTitle = title)
+                    }
                     val r = MiniAppPackage.installFromUrl(ctx, url, "url",
                         allowUnsigned = obj.optBoolean("allow_unsigned", false),
                         approvePermissions = obj.optBoolean("approve", false))
@@ -215,6 +238,48 @@ object MiniAppPlatformTool {
                     if (obj.has("minutes")) MiniAppBackgroundScheduler.start(ctx, id, obj.optInt("minutes", 15))
                     ToolExecutionResult("onBackground koştu: $id (aralık: ${MiniAppBackgroundScheduler.intervalMinutes(ctx, id)} dk)", true, toolTitle = title)
                 }
+                // ---- v2 (atolye/05-ajan/02-arac-katalogu.md) ----
+                "configure" -> {
+                    val id = obj.optString("id")
+                    val key = obj.optString("key")
+                    val m = MiniAppPlatformStore.manifest(ctx, id)
+                        ?: return ToolExecutionResult("Uygulama yok: $id", false, toolTitle = title)
+                    if (key.isBlank()) {
+                        val sch = MiniAppSettings.effective(ctx, id, m)
+                        return ToolExecutionResult(sch.toString(2), true, toolTitle = title)
+                    }
+                    val err = MiniAppSettings.set(ctx, id, m, key, obj.opt("value"))
+                    if (err != null) ToolExecutionResult(err, false, errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = title)
+                    else ToolExecutionResult("Ayar yazıldı: $id.$key = ${obj.opt("value")}", true, toolTitle = title)
+                }
+                "versions" -> {
+                    val id = obj.optString("id")
+                    val list = MiniAppVersions.list(ctx, id)
+                    val arr = JSONArray()
+                    list.forEach { s -> arr.put(JSONObject().put("versionCode", s.versionCode).put("version", s.version).put("atMs", s.atMs)) }
+                    ToolExecutionResult(arr.toString(2), true, toolTitle = title)
+                }
+                "rollback" -> {
+                    val id = obj.optString("id")
+                    val code = if (obj.has("versionCode")) obj.optInt("versionCode") else null
+                    val rec = MiniAppPlatformStore.rollback(ctx, id, code)
+                    if (rec == null) ToolExecutionResult("Geri dönülecek snapshot yok: $id", false, toolTitle = title)
+                    else ToolExecutionResult("Geri dönüldü: $id → v${rec.manifest.versionCode} (${rec.manifest.version})", true, toolTitle = title)
+                }
+                "capabilities" -> {
+                    val caps = JSONObject()
+                        .put("apiVersion", MiniAppLimits.API_VERSION)
+                        .put("actions", JSONArray(ACTIONS))
+                        .put("templates", JSONArray(MiniAppTemplates.names()))
+                        .put("limits", JSONObject()
+                            .put("kvKeys", MiniAppLimits.KV_KEYS)
+                            .put("readBytes", MiniAppLimits.READ_BYTES)
+                            .put("writeBytes", MiniAppLimits.WRITE_BYTES)
+                            .put("backgroundMinMinutes", MiniAppLimits.BACKGROUND_MIN_MINUTES)
+                            .put("backgroundMaxMinutes", MiniAppLimits.BACKGROUND_MAX_MINUTES)
+                            .put("snapshots", MiniAppLimits.SNAPSHOTS))
+                    ToolExecutionResult(caps.toString(2), true, toolTitle = title)
+                }
                 else -> ToolExecutionResult("Bilinmeyen eylem: $action", false, errorCode = ToolErrorCode.INVALID_ARGUMENTS, toolTitle = title)
             }
         } catch (e: Exception) {
@@ -226,9 +291,8 @@ object MiniAppPlatformTool {
         val id = obj.optString("id").lowercase()
         val name = obj.optString("name", id)
         val template = obj.optString("template", "layout").lowercase()
-        val perms = obj.optString("permissions").split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty {
-            if (template == "web") listOf("storage", "ui.layout") else listOf("storage", "ui.layout")
-        }
+        val perms = obj.optString("permissions").split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+        // Şablonun kendi izin kümesi (boşsa build() varsayılanı uygular).
         val t = MiniAppTemplates.build(id, name, obj.optString("desc"), template, perms)
         if (t.manifest.validate().isNotEmpty()) {
             return ToolExecutionResult("Manifest geçersiz: ${t.manifest.validate().joinToString("; ")}", false, toolTitle = title)

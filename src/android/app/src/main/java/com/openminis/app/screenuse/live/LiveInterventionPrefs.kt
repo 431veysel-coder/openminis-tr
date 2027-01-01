@@ -12,6 +12,8 @@ object LiveInterventionPrefs {
     private const val KEY_VOICE = "voice_name"
     private const val KEY_SCALE = "frame_scale"
     private const val KEY_MODEL_OVERRIDE = "model_override"
+    private const val KEY_INTERVAL = "frame_interval_ms"
+    private const val KEY_JPEG_QUALITY = "jpeg_quality"
 
     const val DEFAULT_VOICE = "Puck"
     const val DEFAULT_SCALE = 0.45f
@@ -38,6 +40,33 @@ object LiveInterventionPrefs {
     fun preferPipeline(context: Context): Boolean = prefs(context).getBoolean(KEY_PIPELINE, true)
     fun setPreferPipeline(context: Context, on: Boolean) =
         prefs(context).edit().putBoolean(KEY_PIPELINE, on).apply()
+
+    /** [T-canli-ekran-01-akis] Kare aralığı (ms): 100–1000, varsayılan 250. */
+    fun frameIntervalMs(context: Context): Long =
+        prefs(context).getLong(KEY_INTERVAL, LiveFrameContract.DEFAULT_INTERVAL_MS)
+            .coerceIn(LiveFrameContract.MIN_INTERVAL_MS, LiveFrameContract.MAX_INTERVAL_MS)
+
+    fun setFrameIntervalMs(context: Context, ms: Long) =
+        prefs(context).edit().putLong(
+            KEY_INTERVAL,
+            ms.coerceIn(LiveFrameContract.MIN_INTERVAL_MS, LiveFrameContract.MAX_INTERVAL_MS),
+        ).apply()
+
+    /** [T-canli-ekran-01-akis] JPEG kalite: 40–90, varsayılan 70. */
+    fun jpegQuality(context: Context): Int =
+        prefs(context).getInt(KEY_JPEG_QUALITY, LiveFrameContract.DEFAULT_JPEG_QUALITY)
+            .coerceIn(LiveFrameContract.MIN_JPEG_QUALITY, LiveFrameContract.MAX_JPEG_QUALITY)
+
+    fun setJpegQuality(context: Context, q: Int) =
+        prefs(context).edit().putInt(
+            KEY_JPEG_QUALITY,
+            q.coerceIn(LiveFrameContract.MIN_JPEG_QUALITY, LiveFrameContract.MAX_JPEG_QUALITY),
+        ).apply()
+
+    /** Tercihlerden kare sözleşmesi. */
+    fun frameContract(context: Context): LiveFrameContract = LiveFrameContract.fromPrefs(
+        frameIntervalMs(context), frameScale(context), jpegQuality(context),
+    )
 
     fun modelOverride(context: Context): String =
         prefs(context).getString(KEY_MODEL_OVERRIDE, "") ?: ""

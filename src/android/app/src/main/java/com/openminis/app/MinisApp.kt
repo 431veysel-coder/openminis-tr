@@ -390,7 +390,7 @@ class MinisApp : Application(), ImageLoaderFactory {
         // Possibly null (runCatching-guarded); readers tolerate null.
         AppGraph.installEvolutionEngine(evolutionEngineInstance)
         appContainer.webAppShortcutRepository = WebAppShortcutRepository(database.webAppShortcutDao())
-        MinisAppAsyncInit.startWarmup(appContainer); runCatching { com.openminis.app.miniapp.platform.MiniAppPlatformBoot.ensure(this) } // [T-miniapp-platform]
+        MinisAppAsyncInit.startWarmup(appContainer); runCatching { com.openminis.app.miniapp.platform.MiniAppPlatformBoot.ensure(this) } ; runCatching { com.openminis.app.data.CompactMarkerArchive.install(this) } // [T-oturum-baglam-00] // [T-miniapp-platform]
 
         // T-android-safemode-lateinit-crash: UI deps are ready, so set the flag early — a late non-UI failure must not lock the user out.
         subsystemsInitialized = true

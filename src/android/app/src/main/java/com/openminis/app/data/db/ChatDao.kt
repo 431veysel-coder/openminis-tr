@@ -393,7 +393,7 @@ interface ChatDao : MessageHeadDao, ChatTruncationDao, SessionBindingDao, UsageS
 
     @Query("""SELECT CASE WHEN version < 2 AND TRIM(summary) <> '' THEN
         COALESCE(NULLIF(TRIM(first_kept_message_id), ''), NULLIF(TRIM(boundary_message_id), '')) END
-        FROM compact_markers WHERE session_id = :sessionId ORDER BY created_at DESC LIMIT 1""")
+        FROM compact_markers WHERE session_id = :sessionId AND active = 1 ORDER BY created_at DESC LIMIT 1""")
     suspend fun requestLegacyKeepId(sessionId: String): String?
 
     // [Wave3-fix-5] `observeMessages(sessionId): Flow<...>` (a LIMIT 200
@@ -680,10 +680,10 @@ interface ChatDao : MessageHeadDao, ChatTruncationDao, SessionBindingDao, UsageS
     @androidx.room.Update
     suspend fun updateCompactMarker(marker: CompactMarkerEntity)
 
-    @Query("SELECT * FROM compact_markers WHERE session_id = :sessionId ORDER BY created_at DESC LIMIT 1")
+    @Query("SELECT * FROM compact_markers WHERE session_id = :sessionId AND active = 1 ORDER BY created_at DESC LIMIT 1")
     suspend fun latestCompactMarker(sessionId: String): CompactMarkerEntity?
 
-    @Query("SELECT * FROM compact_markers WHERE session_id = :sessionId ORDER BY created_at ASC")
+    @Query("SELECT * FROM compact_markers WHERE session_id = :sessionId AND active = 1 ORDER BY created_at ASC")
     suspend fun listCompactMarkers(sessionId: String): List<CompactMarkerEntity>
 
     @Query("DELETE FROM compact_markers WHERE session_id = :sessionId")
@@ -693,6 +693,11 @@ interface ChatDao : MessageHeadDao, ChatTruncationDao, SessionBindingDao, UsageS
     @Query("DELETE FROM compact_markers WHERE id = :id")
     suspend fun deleteCompactMarker(id: String): Int
 
+    // [T-oturum-baglam-01] v2: silme yerine pasifleştir; undo ile geri açılır.
+    @Query("UPDATE compact_markers SET active = 0, invalidated_at = :at WHERE id = :id")
+    suspend fun deactivateCompactMarker(id: String, at: Long): Int
+    @Query("UPDATE compact_markers SET active = 1, invalidated_at = NULL WHERE id = :id")
+    suspend fun reactivateCompactMarker(id: String): Int
     // ─── T188: minis-sessions-cli backing queries ─────────────────────────────
 
     /**

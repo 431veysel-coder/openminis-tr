@@ -16,6 +16,17 @@ import java.util.concurrent.TimeUnit
  * Olaylar [onEvent] ile ana iş parçacığı dışında çağrılır; çağıran kendi
  * coroutine/flow'una aktarır.
  */
+interface LiveNativeTransport {
+    val setupDone: Boolean
+    fun connect()
+    fun sendAudio(pcm16: ByteArray): Boolean
+    fun sendAudioStreamEnd(): Boolean
+    fun sendFrame(jpeg: ByteArray): Boolean
+    fun sendText(text: String): Boolean
+    fun sendToolResponse(id: String, name: String, responseJson: String): Boolean
+    fun close()
+}
+
 class GeminiLiveTransport(
     private val apiKey: String,
     private val model: String,
@@ -24,7 +35,7 @@ class GeminiLiveTransport(
     private val tools: List<org.json.JSONObject> = emptyList(),
     private val onEvent: (LiveServerEvent) -> Unit,
     private val onClosed: (reason: String?) -> Unit,
-) {
+) : LiveNativeTransport {
     private val client: OkHttpClient = OkHttpClient.Builder()
         .pingInterval(20, TimeUnit.SECONDS)
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -34,10 +45,10 @@ class GeminiLiveTransport(
     @Volatile private var socket: WebSocket? = null
     @Volatile private var opened = false
     @Volatile private var closed = false
-    @Volatile var setupDone: Boolean = false
+    @Volatile override var setupDone: Boolean = false
         private set
 
-    fun connect() {
+    override fun connect() {
         val request = Request.Builder().url(GeminiLiveProtocol.endpoint(apiKey)).build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -99,15 +110,15 @@ class GeminiLiveTransport(
         return runCatching { ws.send(payload) }.getOrDefault(false)
     }
 
-    fun sendAudio(pcm16: ByteArray): Boolean = send(GeminiLiveProtocol.realtimeAudio(pcm16))
-    fun sendAudioStreamEnd(): Boolean = send(GeminiLiveProtocol.audioStreamEnd())
-    fun sendFrame(jpeg: ByteArray): Boolean = send(GeminiLiveProtocol.realtimeVideoFrame(jpeg))
-    fun sendText(text: String): Boolean = send(GeminiLiveProtocol.clientTextTurn(text))
+    override fun sendAudio(pcm16: ByteArray): Boolean = send(GeminiLiveProtocol.realtimeAudio(pcm16))
+    override fun sendAudioStreamEnd(): Boolean = send(GeminiLiveProtocol.audioStreamEnd())
+    override fun sendFrame(jpeg: ByteArray): Boolean = send(GeminiLiveProtocol.realtimeVideoFrame(jpeg))
+    override fun sendText(text: String): Boolean = send(GeminiLiveProtocol.clientTextTurn(text))
     fun sendRealtimeText(text: String): Boolean = send(GeminiLiveProtocol.realtimeText(text))
-    fun sendToolResponse(id: String, name: String, responseJson: String): Boolean =
+    override fun sendToolResponse(id: String, name: String, responseJson: String): Boolean =
         send(GeminiLiveProtocol.toolResponse(id, name, org.json.JSONObject(responseJson)))
 
-    fun close() {
+    override fun close() {
         val ws = socket
         if (ws != null) runCatching { ws.close(1000, "bye") }
         finish("kullanıcı kapattı")

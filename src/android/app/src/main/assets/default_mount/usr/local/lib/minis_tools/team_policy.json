@@ -1,0 +1,80 @@
+{
+  "_comment": "TEK VERİ KAYNAĞI — ekip araç kümeleri ([T-ekip-01-depo]). Kotlin TeamPolicy/CollabToolSets ve sandbox teamwork.py bu dosyayı okur; scripts/ci/check_team_policy_parity.py + TeamPolicyParityTest eşitliği denetler. Yeni araç buraya eklenir; iki tarafta ayrı liste yazılmaz.",
+  "version": 1,
+  "base_tools": [
+    "file_read",
+    "file_write",
+    "file_edit",
+    "list_dir",
+    "grep",
+    "glob",
+    "memory_get",
+    "memory_write",
+    "web_search",
+    "web_fetch"
+  ],
+  "privileged_tools": [
+    "su",
+    "android-su",
+    "minis-su-cli",
+    "android-shizuku-cli",
+    "android-shizuku"
+  ],
+  "toolsets": {
+    "T_READONLY": [
+      "file_read",
+      "grep_source",
+      "grep",
+      "glob",
+      "list_dir",
+      "web_search",
+      "web_fetch",
+      "memory_get",
+      "search_sessions",
+      "read_session",
+      "browser_use",
+      "code_graph"
+    ],
+    "T_WRITER": [
+      "file_read",
+      "grep_source",
+      "grep",
+      "glob",
+      "list_dir",
+      "web_search",
+      "web_fetch",
+      "memory_get",
+      "search_sessions",
+      "read_session",
+      "browser_use",
+      "code_graph",
+      "file_write",
+      "file_edit",
+      "multi_edit",
+      "memory_write",
+      "file_checkpoint"
+    ],
+    "T_BUILDER": [
+      "file_read",
+      "grep_source",
+      "grep",
+      "glob",
+      "list_dir",
+      "web_search",
+      "web_fetch",
+      "memory_get",
+      "search_sessions",
+      "read_session",
+      "browser_use",
+      "code_graph",
+      "file_write",
+      "file_edit",
+      "multi_edit",
+      "memory_write",
+      "file_checkpoint",
+      "shell_execute",
+      "shell_exec",
+      "env_exec"
+    ]
+  }
+}

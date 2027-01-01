@@ -236,6 +236,9 @@ internal fun ReadinessSection() {
             }
         }
 
+        // [T-canli-ekran-05-arayuz] model seçici (tüm sağlayıcılar) + ses + akış + sanal ekran arka plan
+        LiveScreenAdvancedSection(context) { tick++ }
+
         // [T-live-screen-audit-view] Son oturum olayları — "ne zaman kim açtı/kapattı".
         val recent = remember(tick) { LiveScreenMetrics.recentAudit(context, 5) }
         Column(

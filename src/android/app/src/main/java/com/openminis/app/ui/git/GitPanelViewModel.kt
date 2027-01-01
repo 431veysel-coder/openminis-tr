@@ -45,7 +45,7 @@ class GitPanelViewModel(
     internal val _state = MutableStateFlow(GitPanelState())
     val state: StateFlow<GitPanelState> = _state.asStateFlow()
 
-    private val app = application
+    internal val app = application
 
     private val messageGenerator = GitCommitMessageGenerator(app, providerRepository)
 
@@ -626,85 +626,6 @@ class GitPanelViewModel(
                 if (_state.value.logLoadingMore) {
                     _state.update { it.copy(logLoadingMore = false) }
                 }
-            }
-        }
-    }
-
-    fun selectTab(tab: GitPanelTab) {
-        _state.update { it.copy(tab = tab) }
-    }
-
-    fun setSearchQuery(query: String) {
-        _state.update { it.copy(searchQuery = query) }
-        searchJob?.cancel()
-        val q = query.trim()
-        if (q.isEmpty()) {
-            _state.update {
-                it.copy(searchResults = emptyList(), searching = false, searchHasMore = false, searchLoadingMore = false)
-            }
-            return
-        }
-        searchJob = viewModelScope.launch { runHistorySearch(q) }
-    }
-
-    /** Branch switcher filter (ZCode's "搜索分支" box). */
-    fun setBranchSearch(query: String) {
-        _state.update { it.copy(branchSearch = query) }
-    }
-
-    /** Open the commit-detail sheet and fill it from the native/sandbox path. */
-    fun openCommitSheet(hash: String) {
-        if (_state.value.busy) return
-        val dir = hostDir
-        viewModelScope.launch {
-            _state.update { it.copy(commitSheet = GitCommitSheet(hash)) }
-            val detail = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (dir != null) GitHostRepoDiff.commitDetail(dir, hash)
-                    else GitCli.commitDetail(sessionId, hash, guestRoot)
-                }.getOrNull()
-            }
-            val files = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (dir != null) GitHostRepoDiff.commitNumstat(dir, hash)
-                    else GitCli.commitNumstat(sessionId, hash, guestRoot)
-                }.getOrDefault(emptyList())
-            }
-            _state.update {
-                it.copy(
-                    commitSheet = GitCommitSheet(
-                        hash = hash,
-                        detail = detail,
-                        files = files,
-                        error = if (detail == null) "commit detail unavailable" else null,
-                    ),
-                )
-            }
-        }
-    }
-
-    fun closeCommitSheet() {
-        _state.update { it.copy(commitSheet = null) }
-    }
-
-    /** Diff of one file inside a commit — replaces the sheet (overlay z-order). */
-    fun openCommitFileDiff(hash: String, path: String) {
-        val dir = hostDir
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    commitSheet = null,
-                    diff = GitDiffView(path, loading = true, content = ""),
-                )
-            }
-            val content = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (dir != null) GitHostRepoDiff.commitFileDiff(dir, hash, path)
-                    else GitCli.commitFileDiff(sessionId, hash, path, guestRoot)
-                }.getOrDefault("(diff unavailable)")
-            }
-            _state.update {
-                it.copy(diff = GitDiffView(path, loading = false, content = content))
             }
         }
     }

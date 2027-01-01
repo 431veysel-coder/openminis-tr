@@ -162,3 +162,82 @@ internal fun MiniAppLibrarySection(onAdded: (MiniApp) -> Unit) {
         }
     }
 }
+
+/**
+ * [T-miniapp-v2-templates] "Şablondan oluştur" diyaloğu — 10 hazır şablon
+ * ızgarası. Seçilen şablon `MiniAppTemplates.scaffold` ile platform deposuna
+ * kurulur (kendi izinleriyle) ve uygulamanın detay/çalıştırma ekranı açılır.
+ */
+@Composable
+internal fun MiniAppTemplateDialog(
+    onDismiss: () -> Unit,
+    onCreated: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val labels = mapOf(
+        "layout" to "Layout (Compose) iskeleti",
+        "web" to "Web (HTML) iskeleti",
+        "note" to "Notlar",
+        "todo" to "Yapılacaklar",
+        "clock" to "Kronometre",
+        "calc" to "Hesap makinesi",
+        "habit" to "Alışkanlık takibi",
+        "form" to "Form",
+        "weather" to "Hava durumu",
+        "record" to "Ses kaydı",
+    )
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Şablondan oluştur") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Uygulama adı (boşsa şablon adı)") },
+                    enabled = !busy,
+                )
+                com.openminis.app.miniapp.platform.MiniAppTemplates.names().forEach { tpl ->
+                    androidx.compose.material3.OutlinedButton(
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        val title = name.trim().ifBlank { labels[tpl] ?: tpl }
+                                        val id = "tpl-" + tpl + "-" + (System.currentTimeMillis() % 100000)
+                                        com.openminis.app.miniapp.platform.MiniAppTemplates
+                                            .scaffold(context, id, title, template = tpl)
+                                        id
+                                    }
+                                }.onSuccess { id ->
+                                    busy = false
+                                    onCreated(id)
+                                }.onFailure { e ->
+                                    busy = false
+                                    error = e.message ?: "Şablon kurulamadı"
+                                }
+                            }
+                        },
+                    ) { Text(labels[tpl] ?: tpl) }
+                }
+                error?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = { if (!busy) onDismiss() }) { Text(stringResource(R.string.miniapp_cancel)) }
+        },
+    )
+}

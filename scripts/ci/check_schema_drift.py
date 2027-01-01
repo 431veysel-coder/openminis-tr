@@ -59,6 +59,8 @@ APP_DB_SOURCES = (
     "MemoryEmbeddingMigrations.kt",
     "ThinkingDormancyMigrations.kt",
     "CompactAssetMigrations.kt",
+    # [T-oturum-baglam-01] compact_markers v2 (35 -> 36)
+    "ContextPersistenceMigrations.kt",
 )
 
 

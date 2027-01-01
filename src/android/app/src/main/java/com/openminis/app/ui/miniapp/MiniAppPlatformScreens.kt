@@ -61,7 +61,12 @@ import kotlinx.coroutines.withContext
 /** [T-miniapp-platform] Kullanıcı için MiniApp yöneticisi. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MiniAppManagerScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenLogs: (String) -> Unit = {}) {
+fun MiniAppManagerScreen(
+    onBack: () -> Unit,
+    onOpenApp: (String) -> Unit,
+    onOpenLogs: (String) -> Unit = {},
+    onOpenDetail: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
@@ -135,6 +140,7 @@ fun MiniAppManagerScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpen
                         if (rec.suspended) Text("ASKIDA — açılamaz", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedButton(onClick = { onOpenApp(id) }) { Text("Aç") }
+                            OutlinedButton(onClick = { onOpenDetail(id) }) { Text("Ayrıntı") }
                             TextButton(onClick = {
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) { MiniAppTestRunner.run(context, id) }
@@ -203,6 +209,28 @@ fun MiniAppStoreScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
                                 AssistChip(onClick = {}, label = { Text("${item.permissions.size} izin") })
                             }
                         }
+                        // [T-miniapp-v2-store] Kurulum oncesi izin ozeti: risk seviyesi
+                        // (normal/dikkat/yuksek) + kaynak/imza durumu kullaniciya gorunur.
+                        if (item.permissions.isNotEmpty()) {
+                            val risky = item.permissions.mapNotNull {
+                                com.openminis.app.miniapp.platform.MiniAppPermissions.catalog[it]
+                            }.sortedBy { it.risk }
+                            Text(
+                                "İzinler: " + risky.joinToString(", ") { d ->
+                                    "${d.key} (${d.risk})"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                        // [T-miniapp-04-kalan] imza durumu artık bilgi satırı değil:
+                        // kurulu örnekte diskteki kod ile kayıttaki HMAC karşılaştırılır.
+                        val sigState = remember(item.id, tick, isInstalled) {
+                            MiniAppSamples.signatureState(context, item.id)
+                        }
+                        Text(
+                            "Kaynak: yerleşik örnek · imza: $sigState",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (!isInstalled) {
                                 Button(onClick = {

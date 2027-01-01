@@ -139,6 +139,11 @@ object FileEditTool {
                     FileIdentity.of(file)?.let {
                         SessionFileReadCaches.forSession(sessionId).recordWrite(it)
                     }
+                    // [T-baglam-kanca] Otomatik defter satırı — best-effort.
+                    ContextLedgerHook.record(
+                        context, sessionId, path, file,
+                        summary = toolTitle.ifBlank { "file_edit $path" }, status = "M",
+                    )
                     ToolExecutionResult(
                         "Edited $path (${outcome.replacements} replacement(s), ${outcome.newContent.length} bytes)",
                         true, toolTitle = toolTitle,

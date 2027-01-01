@@ -35,7 +35,9 @@ class VscreenTierOrchestrator(
 
     fun create(request: ProviderCreateRequest, context: Context?): Step {
         val fallback = mutableListOf<String>()
-        for (tier in TierSelector.planOrder(state.sheet(context))) {
+        // [T-canli-ekran-00-guvenlik] ROOT kademesi kullanıcı onayı olmadan denenmez.
+        val allowRoot = context == null || VscreenRootConsent.allowed(context)
+        for (tier in TierSelector.planOrder(state.sheet(context), allowRoot)) {
             val outcome = runCatching { providers.getValue(tier).create(request, context) }
                 .getOrElse { ProviderOutcome.Failed("tier crashed: ${it.message}") }
             when (outcome) {

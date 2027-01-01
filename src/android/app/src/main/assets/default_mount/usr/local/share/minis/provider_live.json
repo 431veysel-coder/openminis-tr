@@ -1,0 +1,32 @@
+{
+  "_comment": "TEK VERİ KAYNAĞI — canlı ekran sağlayıcı politikası ([T-canli-ekran-03-model]). LiveCapabilityPolicy/LiveModelCatalog bu dosyayı okur; dosya yoksa gömülü varsayılan kullanılır. Sağlayıcı adı koda gömülmez: hat kararı yeteneğe (hasImageInput/hasAudio) ve bu dosyaya bakar. \"*\" bilinmeyen/gelecekteki sağlayıcıdır (NVIDIA vb.).",
+  "version": 1,
+  "defaults": {
+    "lane": "auto",
+    "frame": { "intervalMs": 400, "scale": 0.45, "jpegQuality": 70 },
+    "thinkingLevel": "MEDIUM"
+  },
+  "providers": {
+    "gemini": {
+      "native": { "models": ["gemini-2.5-flash-native-audio"], "voice": "Puck", "audioIn": true, "audioOut": true },
+      "pipelineModel": "auto:image",
+      "frame": { "intervalMs": 250, "scale": 0.45, "jpegQuality": 70 }
+    },
+    "openAI": {
+      "native": { "models": ["gpt-4o-realtime-preview"], "voice": "alloy", "audioIn": true, "audioOut": true,
+                  "protocol": "openai_realtime", "baseUrl": "wss://api.openai.com/v1/realtime" },
+      "pipelineModel": "auto:image",
+      "frame": { "intervalMs": 400 }
+    },
+    "openAIResponses": { "native": null, "pipelineModel": "auto:image" },
+    "anthropic": { "native": null, "pipelineModel": "auto:image" },
+    "openRouter": { "native": null, "pipelineModel": "auto:image" },
+    "xAI": {
+      "native": { "models": ["grok-2-audio-preview"], "voice": "alloy", "audioIn": true, "audioOut": true,
+                  "protocol": "openai_realtime", "baseUrl": "wss://api.x.ai/v1/realtime" },
+      "pipelineModel": "auto:image"
+    },
+    "kimiCode": { "native": null, "pipelineModel": "auto:image" },
+    "*": { "native": null, "pipelineModel": "auto:image" }
+  }
+}

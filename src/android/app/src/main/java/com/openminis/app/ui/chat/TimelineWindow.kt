@@ -111,7 +111,9 @@ internal class HistoryWindowController {
      * ChatViewModel.notePersistedUiRow).
      */
     fun extendNewest(sort: Int) {
-        if (newestSortOrder != null && sort <= newestSortOrder!!) return
+        // [T-chat-bang-approved] was a forced non-null after a null check.
+        val newest = newestSortOrder
+        if (newest != null && sort <= newest) return
         loadedNewest(sort)
         changed()
     }
