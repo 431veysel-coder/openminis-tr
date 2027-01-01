@@ -42,11 +42,22 @@ object MiniAppProduction {
         val category: String,
     )
 
-    fun buildsDir(context: Context): File =
-        File(context.applicationContext.filesDir, "shared/builds")
+    /**
+     * [FIX-production-shared-root] Guest'te `/var/minis/shared` → `<filesDir>/minis-global/shared`
+     * bağıdır (proot bind; bkz. BackupImporter/UiPatchStore aynı yol). Eski kod
+     * `<filesDir>/shared/...` okuyordu; ajans oraya hiçbir şey yazmıyor, bu yüzden
+     * "Üretim" ekranı ve masaüstünün "Linux uygulamaları" listesi HER ZAMAN boştu ve
+     * linux-app uygulamaları yalnızca `minis://linuxapp/<id>` deeplink'iyle açılabiliyordu.
+     * Kanonik kök minis-global/shared; eski kök geriye uyum için ikinci sırada taranır.
+     */
+    private fun sharedRoots(context: Context): List<File> = listOf(
+        File(context.applicationContext.filesDir, "minis-global/shared"),
+        File(context.applicationContext.filesDir, "shared"),
+    )
 
-    fun linuxAppsDir(context: Context): File =
-        File(context.applicationContext.filesDir, "shared/linux-apps")
+    fun buildsDir(context: Context): File = File(sharedRoots(context).first(), "builds")
+
+    fun linuxAppsDir(context: Context): File = File(sharedRoots(context).first(), "linux-apps")
 
     fun formatBytes(bytes: Long): String = when {
         bytes >= 1024L * 1024L * 1024L -> String.format(Locale.US, "%.1f GB", bytes / (1024.0 * 1024 * 1024))
@@ -74,36 +85,44 @@ object MiniAppProduction {
 
     /** Derleme çıktılarını en yeni önce listeler. */
     fun listBuilds(context: Context, limit: Int = 100): List<BuildArtifact> {
-        val root = buildsDir(context)
-        if (!root.isDirectory) return emptyList()
         val out = ArrayList<BuildArtifact>()
-        root.walkTopDown().maxDepth(MAX_SCAN_DEPTH)
-            .onEnter { it == root || !it.name.startsWith(".") }
-            .filter { it.isFile && !it.name.startsWith(".") }
-            .take(MAX_SCAN_FILES)
-            .forEach { f ->
-                val rel = f.relativeTo(root).path.replace('\\', '/')
-                out += BuildArtifact(f.name, rel, f.length(), f.lastModified(), kindOf(f.name))
-            }
+        val seen = HashSet<String>()
+        for (root in sharedRoots(context).map { File(it, "builds") }) {
+            if (!root.isDirectory) continue
+            root.walkTopDown().maxDepth(MAX_SCAN_DEPTH)
+                .onEnter { it == root || !it.name.startsWith(".") }
+                .filter { it.isFile && !it.name.startsWith(".") }
+                .take(MAX_SCAN_FILES)
+                .forEach { f ->
+                    val rel = f.relativeTo(root).path.replace('\\', '/')
+                    if (!seen.add(rel)) return@forEach     // kanonik kök kazanır
+                    out += BuildArtifact(f.name, rel, f.length(), f.lastModified(), kindOf(f.name))
+                }
+        }
         return out.sortedByDescending { it.modifiedAt }.take(limit)
     }
 
     fun buildFile(context: Context, relPath: String): File? {
         if (relPath.isBlank() || relPath.contains("..") || relPath.startsWith("/")) return null
-        val root = buildsDir(context).canonicalFile
-        val f = File(root, relPath).canonicalFile
-        return if (f.canonicalPath.startsWith(root.path + File.separator) && f.isFile) f else null
+        for (rootDir in sharedRoots(context)) {
+            val root = runCatching { File(rootDir, "builds").canonicalFile }.getOrNull() ?: continue
+            val f = File(root, relPath).canonicalFile
+            if (f.canonicalPath.startsWith(root.path + File.separator) && f.isFile) return f
+        }
+        return null
     }
 
     /** Linux uygulamalarını okur (app.json + run.sh). */
     fun listLinuxApps(context: Context): List<LinuxApp> {
-        val root = linuxAppsDir(context)
-        if (!root.isDirectory) return emptyList()
-        return root.listFiles()
-            ?.filter { it.isDirectory && !it.name.startsWith(".") }
-            ?.mapNotNull { parseLinuxApp(it) }
-            ?.sortedBy { it.name.lowercase() }
-            ?: emptyList()
+        val byId = LinkedHashMap<String, LinuxApp>()
+        for (root in sharedRoots(context).map { File(it, "linux-apps") }) {
+            if (!root.isDirectory) continue
+            root.listFiles()
+                ?.filter { it.isDirectory && !it.name.startsWith(".") }
+                ?.mapNotNull { parseLinuxApp(it) }
+                ?.forEach { byId.putIfAbsent(it.id, it) }   // kanonik kök kazanır
+        }
+        return byId.values.sortedBy { it.name.lowercase() }
     }
 
     fun linuxApp(context: Context, id: String): LinuxApp? =
