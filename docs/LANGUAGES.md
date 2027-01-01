@@ -61,7 +61,7 @@
 | `.so` | Paylaşımlı nesne (ikili) | 2 | 0 |
 | `.xml` | XML | 110 | 63706 |
 | `.json` | JSON | 46 | 32450 |
-| `.md` | Markdown | 90 | 10542 |
+| `.md` | Markdown | 91 | 10639 |
 | diğer (18 uzantı) | varlık/ikon/arşiv | 580 | — |
-| **toplam** | | **3955** | |
+| **toplam** | | **3956** | |
 <!-- LANG-INVENTORY:END -->
