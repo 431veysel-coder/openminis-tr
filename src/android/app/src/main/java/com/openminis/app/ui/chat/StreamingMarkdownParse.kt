@@ -244,7 +244,7 @@ private fun parseMarkdownBlocksCore(
                 // `text` (legacy behavior), block-shaped continuations parse
                 // into `children` which the list renderer nests.
                 var cont = mutableListOf<String>()
-                suspend fun flushCont() {
+                fun flushCont() {
                     if (cont.isNotEmpty() && items.isNotEmpty()) {
                         items[items.lastIndex] = appendContinuation(items.last(), cont)
                     }
@@ -280,7 +280,7 @@ private fun parseMarkdownBlocksCore(
                 // [T-list-item-block-children] Same continuation treatment
                 // as the bullet branch above.
                 var cont = mutableListOf<String>()
-                suspend fun flushCont() {
+                fun flushCont() {
                     if (cont.isNotEmpty() && items.isNotEmpty()) {
                         items[items.lastIndex] = appendContinuation(items.last(), cont)
                     }

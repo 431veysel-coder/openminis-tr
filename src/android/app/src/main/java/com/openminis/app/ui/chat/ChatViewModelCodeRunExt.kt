@@ -24,11 +24,11 @@ internal object CodeBlockRunTexts {
 
     /** [T-chat-cjk-strings] String resource ids — resolved by the ViewModel with
      *  `context.getString(id[, arg])`. The copy used to be hardcoded Chinese. */
-    const val BUSY: Int = com.openminis.app.R.string.code_block_run_busy
-    const val DENIED: Int = com.openminis.app.R.string.code_block_run_denied
-    const val NEED_CONFIRM: Int = com.openminis.app.R.string.code_block_run_need_confirm
-    const val UNSUPPORTED: Int = com.openminis.app.R.string.code_block_run_unsupported
-    const val FAILED: Int = com.openminis.app.R.string.code_block_run_failed
+    val BUSY: Int = com.openminis.app.R.string.code_block_run_busy
+    val DENIED: Int = com.openminis.app.R.string.code_block_run_denied
+    val NEED_CONFIRM: Int = com.openminis.app.R.string.code_block_run_need_confirm
+    val UNSUPPORTED: Int = com.openminis.app.R.string.code_block_run_unsupported
+    val FAILED: Int = com.openminis.app.R.string.code_block_run_failed
 }
 
 /**
