@@ -68,7 +68,12 @@ object ContextLedger {
     fun list(ctx: Context, sessionId: String): List<Entry> = runCatching {
         val f = file(ctx, sessionId)
         if (!f.isFile) return emptyList()
-        val arr = JSONArray(f.readText())
+        // Kayıt biçimi: { schema, sessionId, updatedAt, files: [...] } — eski
+        // düz dizi biçimi de okunur (geriye uyum).
+        val txt = f.readText()
+        val arr = runCatching { JSONArray(txt) }.getOrElse {
+            JSONObject(txt).optJSONArray("files") ?: JSONArray()
+        }
         (0 until arr.length()).mapNotNull { i ->
             arr.optJSONObject(i)?.let { Entry.fromJson(it) }
         }
