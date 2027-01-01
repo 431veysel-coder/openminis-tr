@@ -27,13 +27,10 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 // [T-android-action-guard] Screen-side tools the loop guard owns: repeats,
-// outward pacing, refusal ladders. The structured device tools join them —
-// same economics: repeated taps, outward sends, failure streaks.
+// outward pacing, refusal ladders — same economics as structured device tools.
 private val GUARD_ELIGIBLE_TOOLS = setOf(
-    com.openminis.app.tools.UiActionTool.NAME,
-    com.openminis.app.tools.UiReadTool.NAME,
-    com.openminis.app.tools.VirtualScreenTool.NAME,
-    com.openminis.app.tools.LiveScreenTool.NAME,
+    com.openminis.app.tools.UiActionTool.NAME, com.openminis.app.tools.UiReadTool.NAME,
+    com.openminis.app.tools.VirtualScreenTool.NAME, com.openminis.app.tools.LiveScreenTool.NAME,
 )
 
 private fun guardEligible(canonical: String): Boolean =
@@ -428,6 +425,9 @@ private suspend fun ChatViewModel.executeToolDispatched(
         com.openminis.app.tools.AppMapTool.NAME -> com.openminis.app.tools.AppMapTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.GitTaskTool.NAME -> com.openminis.app.tools.GitTaskTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.GitPrepTool.NAME -> com.openminis.app.tools.GitPrepTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.GitPanelTool.NAME -> com.openminis.app.tools.GitPanelTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.TeamTool.NAME -> com.openminis.app.tools.TeamTool.execute(argsJson, activeSessionId, context)
+        com.openminis.app.tools.ContextTool.NAME -> com.openminis.app.tools.ContextTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.MiniAppTool.NAME -> com.openminis.app.tools.MiniAppTool.execute(argsJson, activeSessionId, context)
         com.openminis.app.tools.MiniAppPlatformTool.NAME -> com.openminis.app.tools.MiniAppPlatformTool.execute(argsJson, context)
         com.openminis.app.tools.TmuxTool.NAME -> com.openminis.app.tools.TmuxTool.execute(argsJson, activeSessionId, context)

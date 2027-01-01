@@ -303,7 +303,7 @@ object CollabRoles {
                 name = o.optString("name"),
                 description = o.optString("description"),
                 prompt = o.optString("prompt"),
-                tools = tools.toSet(),
+                tools = tools.toSet() - TeamPolicy.PRIVILEGED_TOOLS,
                 builtin = false,
             )
         }.filter { it.name.isNotBlank() }
@@ -314,12 +314,16 @@ object CollabRoles {
     fun saveCustom(context: Context, roles: List<Role>) {
         val arr = org.json.JSONArray()
         roles.forEach { r ->
+            // [T-ekip-00-guvenlik] Özel rol araçları bilinen adlarla sınırlı;
+            // ayrıcalıklı araçlar (su/shizuku) özel rolde hiç yazılamaz.
+            val (accepted, _) = TeamPolicy.whitelistCustom(r.tools)
+            val safeTools = accepted - TeamPolicy.PRIVILEGED_TOOLS
             arr.put(
                 org.json.JSONObject()
                     .put("name", r.name)
                     .put("description", r.description)
                     .put("prompt", r.prompt)
-                    .put("tools", org.json.JSONArray(r.tools.toList())),
+                    .put("tools", org.json.JSONArray(safeTools.toList())),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

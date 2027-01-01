@@ -225,6 +225,12 @@ object AgentTools {
         add(GitTaskTool.definition())
         // [T-git-prep-status] Git paneli dosya hazirlik durumu + derleme kapisi.
         add(GitPrepTool.definition())
+        // [T-git-panel-tool] Git paneli okuma + onaylı yazma (ajan).
+        add(GitPanelTool.definition())
+        // [T-ekip-00-guvenlik] Ekip çalışma alanı (oturum kapsamlı).
+        add(TeamTool.definition())
+        // [T-oturum-baglam-00] Bağlam penceresi aracı.
+        add(ContextTool.definition())
         if (memoryEnabled) {
             add(memoryWriteDefinition())
             add(memoryGetDefinition())
@@ -288,6 +294,10 @@ object AgentTools {
                     // [T-canvas-deepening] The live canvas prompt names
                     // canvas_edit, so it must never be long-tail hidden.
                     CanvasEditTool.NAME,
+                    // [T-oturum-baglam-02] Bağlam parçacığı `context` adını
+                    // anıyor; kancalar bağlıyken asıl araç bu — long-tail'e
+                    // düşerse ajan ona ulaşamaz (check_announced_tools kapısı).
+                    ContextTool.NAME,
                 ),
             )
             if (memoryEnabled) {
