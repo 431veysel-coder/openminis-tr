@@ -1,6 +1,7 @@
 package com.openminis.app.ui.chat
 
 import android.media.MediaPlayer
+import com.openminis.app.logging.AppLogger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,7 +52,7 @@ internal fun RenderMdAudio(block: MdBlock.Audio) {
         }
     }
     DisposableEffect(player) {
-        onDispose { try { player?.release() } catch (_: Throwable) {} }
+        onDispose { try { player?.release() } catch (t: Throwable) { AppLogger.warning("MdStreamAudio", "release failed: ${t.message}") } }
     }
     var isPlaying by remember { mutableStateOf(false) }
     var positionMs by remember { mutableStateOf(0) }
@@ -68,9 +69,9 @@ internal fun RenderMdAudio(block: MdBlock.Audio) {
         player?.setOnCompletionListener {
             isPlaying = false
             positionMs = 0
-            try { player.seekTo(0) } catch (_: Throwable) {}
+            try { player.seekTo(0) } catch (t: Throwable) { AppLogger.warning("MdStreamAudio", "seekTo(0) failed: ${t.message}") }
         }
-        onDispose { try { player?.setOnCompletionListener(null) } catch (_: Throwable) {} }
+        onDispose { try { player?.setOnCompletionListener(null) } catch (t: Throwable) { AppLogger.warning("MdStreamAudio", "clear completion listener failed: ${t.message}") } }
     }
 
     val tint = colors.link
@@ -85,8 +86,8 @@ internal fun RenderMdAudio(block: MdBlock.Audio) {
                 if (player == null) {
                     file?.let { openMdMediaExternally(context, it, "audio/*") }
                 } else {
-                    if (isPlaying) { try { player.pause() } catch (_: Throwable) {} ; isPlaying = false }
-                    else { try { player.start(); isPlaying = true } catch (_: Throwable) {} }
+                    if (isPlaying) { try { player.pause() } catch (t: Throwable) { AppLogger.warning("MdStreamAudio", "pause failed: ${t.message}") } ; isPlaying = false }
+                    else { try { player.start(); isPlaying = true } catch (t: Throwable) { AppLogger.warning("MdStreamAudio", "start failed: ${t.message}") } }
                 }
             }
             .padding(horizontal = 10.dp, vertical = 10.dp),

@@ -543,14 +543,9 @@ internal fun rememberMarkdownPrewarmer(): (List<String>) -> Unit {
     }
 }
 
-/**
- * Synchronous variant of [parseMarkdownBlocks] used for frozen blocks
- * where we don't need cooperative cancellation. Implemented by reusing
- * the suspend version under a runBlocking on the calling thread — frozen
- * blocks parse once and the input is small, so this is fine.
- */
-internal fun parseMarkdownBlocksBlocking(content: String): List<MdBlock> =
-    kotlinx.coroutines.runBlocking { parseMarkdownBlocks(content) }
+/** Frozen-block parse; [T-chat-runblocking-free] calls the non-suspending core
+ *  directly ([parseMarkdownBlocksNow]) — no runBlocking wrapper. */
+internal fun parseMarkdownBlocksBlocking(content: String): List<MdBlock> = parseMarkdownBlocksNow(content)
 
 // ─── Block model ────────────────────────────────────────────────────────────
 
