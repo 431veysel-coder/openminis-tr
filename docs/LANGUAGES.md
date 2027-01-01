@@ -49,7 +49,7 @@
 <!-- LANG-INVENTORY:BEGIN -->
 | Uzantı | Dil | Dosya | Satır |
 |---|---|---:|---:|
-| `.kt` | Kotlin | 2875 | 565407 |
+| `.kt` | Kotlin | 2875 | 565451 |
 | `.kts` | Kotlin DSL (Gradle) | 8 | 987 |
 | `.java` | Java | 5 | 657 |
 | `.py` | Python | 127 | 37425 |
@@ -61,7 +61,7 @@
 | `.so` | Paylaşımlı nesne (ikili) | 2 | 0 |
 | `.xml` | XML | 110 | 63706 |
 | `.json` | JSON | 46 | 32450 |
-| `.md` | Markdown | 89 | 10500 |
+| `.md` | Markdown | 90 | 10542 |
 | diğer (18 uzantı) | varlık/ikon/arşiv | 580 | — |
-| **toplam** | | **3954** | |
+| **toplam** | | **3955** | |
 <!-- LANG-INVENTORY:END -->
