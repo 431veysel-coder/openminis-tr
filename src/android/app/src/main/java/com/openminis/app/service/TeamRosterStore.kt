@@ -2,6 +2,7 @@ package com.openminis.app.service
 
 import android.content.Context
 import com.openminis.app.sandbox.SessionWorkspace
+import com.openminis.app.util.SecretMasking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,8 @@ object TeamRosterStore {
     private const val MAX_PER_SESSION = 60
     private const val MAX_STEPS = 60
     private const val MAX_TRANSCRIPT = 8_000
+    /** [T-ekip-00-guvenlik] Diske yazılan özet uzunluğu — tam transcript diske inmez. */
+    private const val PREVIEW_CHARS = 500
     private const val DISK_INTERVAL_MS = 500L
 
     @Serializable
@@ -67,10 +70,16 @@ object TeamRosterStore {
         val lastStep: String = "",
         val error: String? = null,
         val transcript: String = "",
+        /** [T-ekip-00-guvenlik] Diske yazılan kısa özet — 500 karakter, maskeli. */
+        val transcriptPreview: String = "",
         val currentTool: String = "",
         val steps: List<StepLite> = emptyList(),
     ) {
         val finished: Boolean get() = status != "running"
+
+        /** [T-ekip-00-guvenlik] Süre (bitmemişse şimdiye kadar). */
+        val durationMs: Long
+            get() = if (endedAt > 0L && startedAt > 0L) (endedAt - startedAt).coerceAtLeast(0L) else 0L
 
         fun toMember(): SubAgentActivityTracker.Member = SubAgentActivityTracker.Member(
             id = id,
@@ -165,6 +174,7 @@ object TeamRosterStore {
                 lastStep = member.lastStep,
                 error = member.error,
                 transcript = member.transcript.takeLast(MAX_TRANSCRIPT),
+                transcriptPreview = SecretMasking.mask(member.transcript).take(PREVIEW_CHARS),
                 currentTool = member.currentTool,
                 steps = member.steps.takeLast(MAX_STEPS).map {
                     StepLite(it.id, it.kind, it.title, it.body.take(1500), it.toolName, it.status, it.startedAt, it.durationMs)
@@ -206,13 +216,25 @@ object TeamRosterStore {
         lastDiskAt = now
         val snapshot = _bySession.value[sessionId] ?: return
         val f = fileFor(sessionId) ?: return
+        // [T-ekip-00-guvenlik] Diske YAZILAN kopya maskeli + kırpılmıştır:
+        // tam transcript yalnız bellekte kalır, diskte 500 karakterlik
+        // transcriptPreview ve maskeli adım gövdeleri bulunur.
+        val safe = snapshot.map { e ->
+            e.copy(
+                transcript = "",
+                transcriptPreview = e.transcriptPreview.ifBlank {
+                    SecretMasking.mask(e.transcript).take(PREVIEW_CHARS)
+                },
+                steps = e.steps.map { st -> st.copy(body = SecretMasking.mask(st.body).take(200)) },
+            )
+        }
         io.execute {
             runCatching {
                 f.parentFile?.mkdirs()
                 val tmp = File(f.parentFile, "$FILE_NAME.tmp")
-                tmp.writeText(json.encodeToString(snapshot), Charsets.UTF_8)
+                tmp.writeText(json.encodeToString(safe), Charsets.UTF_8)
                 if (!tmp.renameTo(f)) {
-                    f.writeText(json.encodeToString(snapshot), Charsets.UTF_8)
+                    f.writeText(json.encodeToString(safe), Charsets.UTF_8)
                     tmp.delete()
                 }
             }

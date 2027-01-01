@@ -101,7 +101,11 @@ object DispatchAgentsTool {
         } else {
             type.toolNames.toSet()
         }
-        var filtered = tools.filter { it.name in allow }
+        // [T-ekip-00-guvenlik] Ayrıcalıklı araçlar (su/shizuku) rol/önay ne
+        // olursa olsun alt ajan beyaz listesine giremez — kullanıcı onayı
+        // ayrı bir yoldan gelir (TeamPolicy.canUsePrivileged).
+        val safeAllow = allow - TeamPolicy.PRIVILEGED_TOOLS
+        var filtered = tools.filter { it.name in safeAllow }
         if (scopeReadOnly) {
             // 白名单写漏一个写工具也不能真的放行：scope 是硬约束。
             filtered = filtered.filter { it.name !in WRITE_TOOLS }
