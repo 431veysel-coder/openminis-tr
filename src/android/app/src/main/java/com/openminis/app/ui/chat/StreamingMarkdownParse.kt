@@ -380,7 +380,7 @@ private fun parseMarkdownBlocksCore(
  * pipe in the line AND the next line being a separator row. Prose like
  * "a | b" without a separator stays merged text.
  */
-internal suspend fun appendContinuation(item: ListItem, contLines: List<String>): ListItem {
+internal fun appendContinuation(item: ListItem, contLines: List<String>): ListItem {
     if (contLines.isEmpty()) return item
     val hasBlock = contLines.any { it.trimStart().startsWith("```") } ||
         contLines.withIndex().any { (j, ln) ->
@@ -390,7 +390,7 @@ internal suspend fun appendContinuation(item: ListItem, contLines: List<String>)
     if (!hasBlock) {
         return item.copy(text = item.text + "\n" + contLines.joinToString("\n"))
     }
-    val parsed = parseMarkdownBlocks(contLines.joinToString("\n"))
+    val parsed = parseMarkdownBlocksNow(contLines.joinToString("\n"))
     val leading = mutableListOf<String>()
     var idx = 0
     while (idx < parsed.size && parsed[idx] is MdBlock.Paragraph) {
