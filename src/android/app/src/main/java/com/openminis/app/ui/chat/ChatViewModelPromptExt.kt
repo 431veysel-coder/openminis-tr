@@ -434,11 +434,21 @@ Environment variables:
         memoryAllocation?.included?.mapTo(HashSet()) { it.key }.orEmpty(),
     )
     var dailyOffsetInTail = 0
+    // [T-baglam-kanca] Defter satırı sistem istemine girer. Defter oturum
+    // kapsamlıdır; lane oturumu kendi kimliği altında yazmış olabilir, bu
+    // yüzden önce sahip (owner) kimliği, sonra ham kimlik denenir.
+    val ledgerHint = com.openminis.app.data.ContextLedger.hint(context, ownerSessionId)
+        .ifEmpty {
+            com.openminis.app.data.ContextLedger.hint(
+                context,
+                realSessionId.ifEmpty { sessionId },
+            )
+        }
     val dynamicTail = assembleDynamicTailWithDailySlot(
         worldBookFragment = worldBookFragment,
         learnedPrefsFragment = learnedPrefsFragment,
         recalledMemoryFragment = null,
-        runtimeContext = renderRuntimeContext(dateStr, tzId, lang, modelUseCount),
+        runtimeContext = renderRuntimeContext(dateStr, tzId, lang, modelUseCount, ledgerHint),
         personalityReminder = StandingContract.block(
             com.openminis.app.agent.SoulStore.cachedMetadata.value.name,
             // [T-standing-contract-rules-line] Assert binding-ness ONLY for the
@@ -678,11 +688,15 @@ internal fun renderRuntimeContext(
     tzId: String,
     lang: String,
     modelUseCount: Int,
+    // [T-baglam-kanca] Defter satırı — `ContextLedger.hint` çıktısı. Boşsa
+    // satır eklenmez; defter boşken prompt baytları değişmez.
+    ledgerHint: String = "",
 ): String =
     "\n\nRuntime context:\n" +
         "- Current date: $dateStr ($tzId)\n" +
         "- Device language: $lang\n" +
-        "- minis-model-use models available: $modelUseCount"
+        "- minis-model-use models available: $modelUseCount" +
+        (if (ledgerHint.isBlank()) "" else "\n$ledgerHint")
 
 /**
  * [T-parallel-tool-calls] The parallel-call capability declaration, built from

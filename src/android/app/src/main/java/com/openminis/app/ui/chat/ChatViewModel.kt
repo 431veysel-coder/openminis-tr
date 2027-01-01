@@ -2508,9 +2508,9 @@ class ChatViewModel(
 
         viewModelScope.launch(Dispatchers.IO) {
             AppLogger.info(TAG, "[Compact] ━━━ REVERT ━━━ session=${sid.take(8)} markerId=${current.id.take(8)} v=${current.version}")
-            val removed = runCatching { chatRepository.dao.deleteCompactMarker(current.id) }.getOrNull() ?: 0
+            val removed = deactivateCompactMarkerForUndo(current.id, sid, current.summary)
             if (removed <= 0) {
-                Log.w(TAG, "[Compact] revert: deleteCompactMarker returned 0 rows for id=${current.id.take(8)}")
+                Log.w(TAG, "[Compact] revert: deactivateCompactMarker returned 0 rows for id=${current.id.take(8)}")
                 withContext(Dispatchers.Main) {
                     appendSystemInfo("Revert failed: marker not found in DB.", "compact")
                 }

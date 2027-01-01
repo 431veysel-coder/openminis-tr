@@ -833,7 +833,7 @@ internal suspend fun ChatViewModel.runAgentLoopBody(
                     dispatched = projection
                     val request = projection.request
                     usageAttempt = projection.usageAttempt
-                    journal.recordRequestJournal(turn, projection)
+                    journal.recordRequestJournal(turn, projection); runCatching { recordContextTurn(journal.sessionId, projection) } // [T-oturum-baglam-02]
                     if (!ownsLoop()) return false
                     publishRequestProjection(projection)
                     val firstEventTimeoutMs = GroupRoutingState.resolveFirstEventTimeoutMs(

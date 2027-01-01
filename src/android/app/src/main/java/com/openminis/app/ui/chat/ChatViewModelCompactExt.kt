@@ -196,9 +196,9 @@ private fun ChatViewModel.launchCompaction(
 }
 
 /** A stopped caller must not leave its own paid compaction running in the ViewModel scope. */
-internal suspend fun ChatViewModel.awaitCompaction(): Boolean = suspendCancellableCoroutine { cont ->
+internal suspend fun ChatViewModel.awaitCompaction(throughId: String? = null): Boolean = suspendCancellableCoroutine { cont ->
     if (!cont.isActive) return@suspendCancellableCoroutine
-    val job = launchCompaction(allowDuringProcessing = true) { ok ->
+    val job = launchCompaction(allowDuringProcessing = true, throughId = throughId) { ok ->
         if (cont.isActive) cont.resume(ok) { _, _, _ -> }
     }
     if (job != null) cont.invokeOnCancellation { job.cancel() }

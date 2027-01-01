@@ -48,12 +48,20 @@ internal suspend fun pruneStaleCompactMarkers(dao: ChatDao, sessionId: String): 
             (try { dao.compactOrderForId(sessionId, anchor) != null } catch (_: Exception) { true })
         val verdict = CompactMarkerValidity.verdict(marker) { id -> id == anchor && alive }
         if (verdict != CompactMarkerValidity.Verdict.Stale) return removed
-        val deleted = try { dao.deleteCompactMarker(marker.id) } catch (_: Exception) { 0 }
-        if (deleted <= 0) return removed
+        // [T-oturum-baglam-01] v2: satır SİLİNMEZ — active=0 + invalidated_at.
+        // Böylece undo (reactivateCompactMarker) mümkün; okuma tarafı
+        // latestCompactMarker'ın `active = 1` süzgeciyle pasif satırı atlar.
+        runCatching {
+            CompactMarkerArchive.pending?.invoke(marker.id, sessionId, marker.summary ?: "")
+        }
+        val deactivated = try {
+            dao.deactivateCompactMarker(marker.id, System.currentTimeMillis())
+        } catch (_: Exception) { 0 }
+        if (deactivated <= 0) return removed
         removed++
         AppLogger.info(
             "CompactMarkerPrune",
-            "[T-m6-compact-marker-staleness] dropped stale marker " +
+                "[T-m6-compact-marker-staleness] deactivated stale marker " +
                 "${marker.id.take(8)} session=${sessionId.take(8)}",
         )
     }

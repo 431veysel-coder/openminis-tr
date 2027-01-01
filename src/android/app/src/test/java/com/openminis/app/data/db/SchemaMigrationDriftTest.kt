@@ -49,6 +49,7 @@ class SchemaMigrationDriftTest {
         "MemoryEmbeddingMigrations.kt",
         "ThinkingDormancyMigrations.kt",
         "CompactAssetMigrations.kt",
+        "ContextPersistenceMigrations.kt", // [T-oturum-baglam-01] 35 -> 36
     )
     private val dbDir = resolveRepoFile(
         "src/main/java/com/openminis/app/data/db",

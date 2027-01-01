@@ -71,7 +71,10 @@ object FileWriteTool {
             // read or authored in this session; creates are exempt. Sits before
             // the checkpoint capture so a refusal does not burn snapshot slots
             // on no-op writes.
-            if (file.exists() && !file.isDirectory) {
+            // [T-baglam-kanca] Deftere düşecek durum: dosya bu yazmadan önce
+            // var mıydı (M) yoksa bu çağrı mı yarattı (A)?
+            val existedBefore = file.exists() && !file.isDirectory
+            if (existedBefore) {
                 PriorReadEnforcement.checkOverwrite(
                     SessionFileReadCaches.forSession(sessionId), file, displayPath = path,
                 ).takeIf { !it.ok }?.let { d ->
@@ -152,6 +155,12 @@ object FileWriteTool {
             com.openminis.app.logging.AppLogger.info(
                 "FileWrite",
                 "wrote path=$path host=${file.absolutePath} bytes=$bytes append=$append",
+            )
+            // [T-baglam-kanca] Otomatik defter satırı — best-effort, sonucu değiştirmez.
+            ContextLedgerHook.record(
+                context, sessionId, path, file,
+                summary = toolTitle.ifBlank { "file_write $path" },
+                status = if (existedBefore) "M" else "A",
             )
             ToolExecutionResult("Wrote to $path ($bytes bytes)", true, toolTitle = toolTitle)
         } catch (e: Exception) {
