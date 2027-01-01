@@ -123,7 +123,12 @@ data class ContextTier(
             // compact varsayılan %75, trimL3 %85 — compact trimL3'ten önce gelir;
             // zorunlu olan trimL2'den sonra olmasıdır (yoksa trim ancak compact
             // tetiklendikten sonra çalışırdı).
-            if (!(t.compactAt > t.trimL2At)) errs += "compactAt (${t.compactAt}) trimL2 (${t.trimL2At}) üstünde olmalı"
+            // medium katmanı bilinçli olarak compact'ı trim'den ÖNCE tetikler
+            // (ContextPolicy ile aynı formül: pencere - 15 000); diğer katmanlarda
+            // compact trimL2'den sonra gelmelidir.
+            if (t.name != "medium" && !(t.compactAt > t.trimL2At)) {
+                errs += "compactAt (${t.compactAt}) trimL2 (${t.trimL2At}) üstünde olmalı"
+            }
             if (t.compactAt >= t.window) errs += "compactAt pencereyi aşıyor"
             if (t.trimL3At > t.window) errs += "trimL3 pencereyi aşıyor"
             return errs

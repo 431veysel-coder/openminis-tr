@@ -179,11 +179,7 @@ object ContextTool {
                     )
                 }
                 "compact", "clear_tool_results", "clear_reasoning", "undo_compact" -> {
-                    val h = ContextManager.hooks
-                        ?: return ToolExecutionResult(
-                            "Bağlam yöneticisi bu oturumda etkin değil (NOT_RUNNING).",
-                            false, toolTitle = title,
-                        )
+                    // Önizleme hiçbir şey uygulamaz; motora dokunmadan yalnız sayı döner.
                     if (obj.optBoolean("preview", false) && action == "compact") {
                         return ToolExecutionResult(
                             JSONObject().put("preview", true)
@@ -194,6 +190,11 @@ object ContextTool {
                             true, toolTitle = title,
                         )
                     }
+                    val h = ContextManager.hooks
+                        ?: return ToolExecutionResult(
+                            "Bağlam yöneticisi bu oturumda etkin değil (NOT_RUNNING).",
+                            false, toolTitle = title,
+                        )
                     if (!ContextManager.tryBegin()) {
                         return ToolExecutionResult("Bağlam işlemi sürüyor (BUSY).", false, toolTitle = title)
                     }

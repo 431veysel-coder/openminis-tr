@@ -105,7 +105,10 @@ object ContextLedger {
         if (p.isEmpty()) return null
         val text = content ?: runCatching { File(p).let { if (it.isFile) it.readText() else null } }.getOrNull()
         val bytes = (text ?: "").toByteArray(Charsets.UTF_8).size.toLong()
-        val lines = if (text == null) 0 else text.count { it == '\n' } + 1
+        val lines = if (text == null) 0 else run {
+            val parts = text.split('\n')
+            (if (parts.isNotEmpty() && parts.last().isEmpty()) parts.size - 1 else parts.size)
+        }
         val e = Entry(
             path = p,
             summary = com.openminis.app.util.SecretMasking.mask(summary.trim()).take(SUMMARY_MAX),

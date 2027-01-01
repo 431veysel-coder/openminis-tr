@@ -73,6 +73,6 @@ class ContextAuditTest {
         assertTrue("günlük arşiv oluşmalı", archives.isNotEmpty())
         val archived = archives.first().readLines().count { it.isNotBlank() }
         assertTrue("taşan satırlar arşive yazılmalı: $archived", archived >= 20)
-        assertEquals("son", ContextAudit.recent(context, 1).single().kind)
+        assertEquals("son", ContextAudit.recent(context, 1).single().detail)
     }
 }
