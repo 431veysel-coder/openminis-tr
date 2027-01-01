@@ -32,6 +32,9 @@ object LiveScreenMetrics {
     @Volatile private var lastAction: String = ""
     @Volatile private var lastError: String? = null
     @Volatile private var goal: String = ""
+    // [T-canli-ekran-01-akis] Akış sayaçları: gönderilen kare baytı + zorlanan (heartbeat) kare.
+    @Volatile private var bytesSent: Long = 0L
+    @Volatile private var framesForced: Int = 0
 
     @Synchronized
     fun recordFrame(lat: Long, bytes: Int, codecName: String = "jpeg-ir") {
@@ -41,6 +44,7 @@ object LiveScreenMetrics {
         latencyMs = lat
         codec = codecName
         frames += 1
+        if (bytes > 0) bytesSent += bytes
         fallbackActive = false
     }
 
@@ -49,6 +53,17 @@ object LiveScreenMetrics {
         frameDrops += 1
         lastError = reason.take(160)
         fallbackActive = true
+    }
+
+    /** [T-canli-ekran-01-akis] Değişim yokken kalp atışıyla gönderilen kare. */
+    fun recordForced() {
+        framesForced += 1
+    }
+
+    /** [T-canli-ekran-00-guvenlik] Kare bilinçli atlandı (hassas uygulama vb.). */
+    fun recordSkipped(reason: String) {
+        frameDrops += 1
+        lastError = ("atlandı: " + reason).take(160)
     }
 
     fun recordFallback(reason: String) {
@@ -67,6 +82,8 @@ object LiveScreenMetrics {
             latencyMs = 0
             frameDrops = 0
             frames = 0
+            bytesSent = 0L
+            framesForced = 0
             lastError = null
             fallbackActive = false
         }
@@ -86,6 +103,8 @@ object LiveScreenMetrics {
         put("fallback_active", fallbackActive)
         put("frame_drops", frameDrops)
         put("frames", frames)
+        put("bytes_sent", bytesSent)
+        put("frames_forced", framesForced)
         put("last_action", lastAction)
         lastError?.let { put("last_error", it) }
     }
@@ -114,6 +133,14 @@ object LiveScreenMetrics {
         }.getOrDefault(emptyList())
     }
 
+    /** `key=...`, `api_key=...`, `token=...`, `Bearer ...` desenlerini maskeler. */
+    internal fun maskSecrets(text: String): String {
+        if (text.isEmpty()) return text
+        var out = text.replace(Regex("(?i)(key|api_key|apikey|token|secret)=([^&\\s\"']+)"), "$1=***")
+        out = out.replace(Regex("(?i)Bearer\\s+[A-Za-z0-9._\\-]{8,}"), "Bearer ***")
+        return out
+    }
+
     /** Oturum olayını `files/audit/live-screen-YYYY-MM-DD.log` dosyasına ekler (asla fırlatmaz). */
     fun audit(context: Context?, action: String, detail: String = "", extra: JSONObject? = null) {
         val ctx = context ?: return
@@ -124,8 +151,9 @@ object LiveScreenMetrics {
             val rec = JSONObject().apply {
                 put("ts", System.currentTimeMillis())
                 put("action", action)
-                put("detail", detail.take(300))
-                extra?.let { k -> k.keys().forEach { key -> put(key, k.opt(key)) } }
+                // [T-canli-ekran-00-guvenlik] Denetim satirinda API anahtari/sir gorunmez.
+                put("detail", maskSecrets(detail.take(300)))
+                extra?.let { k -> k.keys().forEach { key -> put(key, maskSecrets(k.opt(key)?.toString() ?: "")) } }
             }
             file.appendText(rec.toString() + "\n")
             // [T-live-screen-audit-cap] Günlük sınırsız büyümesin: sınırı aşınca

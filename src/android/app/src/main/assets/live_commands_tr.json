@@ -1,0 +1,50 @@
+{
+  "_comment": "TEK VERİ KAYNAĞI — canlı ekran Türkçe komut kalıpları ([T-canli-ekran-02-arac]). LiveCommandParser bu dosyayı okur; dosya yoksa gömülü varsayılan kullanılır. Kalıplar 'hızlandırıcı'dır: eşleşmezse model serbest yorumlar.",
+  "version": 1,
+  "locale": "tr",
+  "intents": {
+    "swipe_down": ["aşağı kaydır", "aşağı kay", "aşağı in", "altını göster", "sayfayı aşağı"],
+    "swipe_up": ["yukarı kaydır", "yukarı kay", "yukarı çık", "üstünü göster", "sayfayı yukarı"],
+    "swipe_left": ["sola kaydır", "sola kay", "sonraki sayfa"],
+    "swipe_right": ["sağa kaydır", "sağa kay", "önceki sayfa"],
+    "tap": ["dokun", "tıkla", "bas", "seç", "dokun şuna"],
+    "home": ["ana ekran", "ana ekrana dön", "ana menü", "home", "başlatıcıya dön", "ana sayfa"],
+    "back": ["geri", "geri gel", "geri dön", "vazgeç"],
+    "recents": ["son uygulamalar", "arka plan", "son kullanılanlar", "uygulamaları göster"],
+    "launch": ["aç", "gir", "başlat", "aç uygulamasını"],
+    "text": ["yaz", "ara", "yaz: ", "ara: ", "not et"],
+    "notifications": ["bildirimler", "bildirimleri göster"],
+    "stop": ["durdur", "kapat", "bitir", "kes", "sus"],
+    "pause": ["duraklat", "dur", "bekle"],
+    "resume": ["devam", "devam et", "devam et lütfen"],
+    "read": ["ekranda ne var", "ne görüyorsun", "bu ne", "oku", "neredeyim"]
+  },
+  "multi_step_markers": ["sonra", "ardından", "daha sonra", "ve sonra", ", ve ", " ve ", " ardından "],
+  "launch_aliases": {
+    "whatsapp": "com.whatsapp",
+    "instagram": "com.instagram.android",
+    "youtube": "com.google.android.youtube",
+    "youtube music": "com.google.android.apps.youtube.music",
+    "spotify": "com.spotify.music",
+    "telegram": "org.telegram.messenger",
+    "twitter": "com.twitter.android",
+    "x": "com.twitter.android",
+    "chrome": "com.android.chrome",
+    "ayarlar": "com.android.settings",
+    "settings": "com.android.settings",
+    "kamera": "com.android.camera2",
+    "galeri": "com.google.android.apps.photos",
+    "takvim": "com.google.android.calendar",
+    "saat": "com.google.android.deskclock",
+    "notlar": "com.google.android.keep"
+  },
+  "key_aliases": {
+    "ana ekran": "home",
+    "home": "home",
+    "geri": "back",
+    "back": "back",
+    "son uygulamalar": "recents",
+    "recents": "recents",
+    "enter": "enter"
+  }
+}

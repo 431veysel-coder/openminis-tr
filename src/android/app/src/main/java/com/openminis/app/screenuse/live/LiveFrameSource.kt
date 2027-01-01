@@ -17,7 +17,12 @@ import java.io.ByteArrayOutputStream
 interface FrameSource {
     val name: String
     /** Anlık kare. Başarısızsa null + [lastError]. */
-    fun capture(scale: Float, includeJpeg: Boolean, includeTree: Boolean): ScreenSnapshot?
+    fun capture(
+        scale: Float,
+        includeJpeg: Boolean,
+        includeTree: Boolean,
+        jpegQuality: Int = 72,
+    ): ScreenSnapshot?
     val lastError: String?
 }
 
@@ -27,7 +32,12 @@ class AccessibilityFrameSource : FrameSource {
     override var lastError: String? = null
         private set
 
-    override fun capture(scale: Float, includeJpeg: Boolean, includeTree: Boolean): ScreenSnapshot? {
+    override fun capture(
+        scale: Float,
+        includeJpeg: Boolean,
+        includeTree: Boolean,
+        jpegQuality: Int,
+    ): ScreenSnapshot? {
         lastError = null
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             lastError = "ACCESSIBILITY_SCREENSHOT_NEEDS_API30"
@@ -53,7 +63,7 @@ class AccessibilityFrameSource : FrameSource {
             var jpeg: ByteArray? = null
             if (includeJpeg) {
                 val out = ByteArrayOutputStream()
-                scaled.compress(Bitmap.CompressFormat.JPEG, 72, out)
+                scaled.compress(Bitmap.CompressFormat.JPEG, jpegQuality.coerceIn(40, 90), out)
                 jpeg = out.toByteArray()
             }
             val tree = if (includeTree) runCatching { readTree(service) }.getOrNull() else null
