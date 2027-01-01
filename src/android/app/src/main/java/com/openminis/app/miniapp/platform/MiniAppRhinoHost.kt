@@ -79,6 +79,12 @@ class MiniAppRhinoHost(
      */
     private inner class RhinoFactory : ContextFactory() {
         override fun makeContext(): JsContext = super.makeContext().also {
+            // [FIX-rhino-interpreted] ART, Rhino'nun ürettiği JVM .class bayt kodunu
+            // yükleyemiyor: "can't load this type of class file" → `miniapp test`
+            // eylemi ve Rhino tabanlı layout çalışma zamanı her çağrıda düşüyordu.
+            // -1 = saf yorumlayıcı kip; hiç sınıf üretilmez. Ölçüm: ContextFactory()'nin
+            // varsayılanı 0 (dersel kipte sınıf üretimi yine denenir), -1 değil.
+            it.optimizationLevel = -1
             it.setInstructionObserverThreshold(200_000)
         }
 
