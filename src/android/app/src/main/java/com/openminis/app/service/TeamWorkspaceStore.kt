@@ -55,7 +55,8 @@ object TeamWorkspaceStore {
             sessionId = sessionId,
             live = live.size,
             members = roster.size,
-            running = roster.count { it.status == "running" } + live.count { it.status == "running" },
+            // SubAgentActivityTracker.Member canlı listedir (status alanı yok) → hepsi koşuyor sayılır.
+            running = roster.count { it.status == "running" } + live.size,
             tasks = plans.size,
             tasksDone = plans.count { it.status == "done" },
             handoffs = hs.size,
