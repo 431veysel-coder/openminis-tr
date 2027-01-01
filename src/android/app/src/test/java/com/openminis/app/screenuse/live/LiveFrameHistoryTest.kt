@@ -29,7 +29,7 @@ class LiveFrameHistoryTest {
         assertEquals(LiveFrameHistory.CAPACITY, LiveFrameHistory.size())
         val last = LiveFrameHistory.last()
         assertNotNull(last)
-        assertEquals(1025, last!!.bytes)
+        assertEquals(1000 + LiveFrameHistory.CAPACITY + 25, last!!.bytes)
         assertEquals("com.example.app", last.pkg)
         // en eski 25 kayıt düşmüş: ilk kaydın baytı 1026 olmalı
         assertEquals(1026, LiveFrameHistory.recent(LiveFrameHistory.CAPACITY).first().bytes)

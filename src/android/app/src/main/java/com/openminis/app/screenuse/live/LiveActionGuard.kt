@@ -104,7 +104,8 @@ object LiveActionGuard {
         if (ledger.countInWindow(nowMs) >= MAX_PER_MINUTE) {
             return Decision(false, reason = "hız sınırı: dakikada en çok $MAX_PER_MINUTE eylem")
         }
-        if (kind == Kind.NAV) ledger.confirmNav(nowMs)
+        // Pencere ilk onayla açılır; sonraki navigasyonlar onu UZATMAZ (60 sn sabit).
+        if (kind == Kind.NAV && !navAutoOk) ledger.confirmNav(nowMs)
         ledger.record(nowMs)
         return Decision(true)
     }
