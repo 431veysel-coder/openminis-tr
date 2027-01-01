@@ -175,8 +175,10 @@ internal class StreamSessionController(
             // unconditional snapshot below restores the original path.
             val blocksUnchanged = STREAM_INCREMENTAL_PUBLISH &&
                 prev != null && toolBlocks == prev.toolBlocks
-            val toolBlocksImmutable = if (blocksUnchanged) {
-                prev!!.toolBlocks
+            // [T-chat-bang-approved] was `prev` with a forced non-null — reuse
+            // the already-tested local instead.
+            val toolBlocksImmutable = if (blocksUnchanged && prev != null) {
+                prev.toolBlocks
             } else {
                 snapshotAssistantBlocks(toolBlocks)
             }

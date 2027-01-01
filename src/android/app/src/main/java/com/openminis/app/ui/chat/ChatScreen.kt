@@ -382,57 +382,8 @@ fun ChatScreen(
     // `AIChatView` which binds the composer against `vm.inputText`.
     val inputText by viewModel.inputText.collectAsStateWithLifecycle()
 
-    // ─── T51: Share Injection + Move-to capsule ───────────────────────
-    // Drain any pending share buffered by ShareCoordinator (cold start =
-    // bufferVersion already non-zero on first composition; warm start =
-    // version increments while the user is mid-session). Runs on every
-    // bufferVersion bump.
-    val shareBufferVersion by com.openminis.app.share.ShareCoordinator.bufferVersion.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(shareBufferVersion) {
-        if (shareBufferVersion == 0) return@LaunchedEffect
-        // [XSessionDiag] sessionId is passed for LOGGING ONLY — consumeBuffer
-        // ignores it for every decision (see its KDoc). It records which chat
-        // actually drained the global share buffer.
-        val pending = com.openminis.app.share.ShareCoordinator.consumeBuffer(context, diagSessionId = sessionId)
-            ?: return@LaunchedEffect
-        com.openminis.app.logging.AppLogger.info(
-            "ChatScreen", "[Share] injecting ${pending.items.size} item(s) into chat session=$sessionId")
-        val sharedDir = com.openminis.app.share.SharedShareStore.sharedFileDirectory(context)
-        // [T-android-share-buffer-merge] Accumulate locally rather than
-        // reading `inputText` inside the loop. `inputText` is captured from
-        // composition and does NOT observe the setInputText calls made here,
-        // so every text item was appended to the same stale base and only the
-        // last one survived — a two-text share landed as just the second one
-        // even after the store-level merge delivered both.
-        var draft = viewModel.inputText.value
-        for (item in pending.items) {
-            when (item.kind) {
-                com.openminis.app.share.PendingShare.Item.Kind.INLINE_TEXT -> {
-                    val sep = if (draft.isNotEmpty()) "\n" else ""
-                    val needsTrailingSpace = item.value.startsWith("http://") ||
-                        item.value.startsWith("https://")
-                    draft = draft + sep + item.value +
-                        if (needsTrailingSpace) " " else ""
-                    viewModel.setInputText(draft)
-                }
-                com.openminis.app.share.PendingShare.Item.Kind.ATTACHMENT -> {
-                    viewModel.addAttachmentFromStagedShare(java.io.File(sharedDir, item.value))
-                }
-            }
-        }
-        // [XSessionDiag] Hypothesis 2: the composer state AFTER injection. If the
-        // reported corrupted input was assembled here, this line holds it verbatim
-        // (head-truncated) together with the session that received it — which is
-        // the direct check against a user's "I only typed 你好" report.
-        com.openminis.app.logging.AppLogger.info(
-            "XSessionDiag",
-            "[XSessionDiag] share/injected: session=${sessionId.take(8)} " +
-                "items=${pending.items.size} draftLen=${draft.length} " +
-                "draftHead=\"${draft.take(200).replace("\n", "\\n")}\"",
-        )
-        viewModel.markShareInjected()
-        com.openminis.app.share.SharedShareStore.cleanSharedFiles(context)
-    }
+    // [T-chat-screensplit-share] T51 share-injection block moved to ChatShareInjection.kt.
+    ShareInjectionEffect(sessionId, viewModel)
 
     // T311: publish "this is the active chat" while ChatScreen is composed,
     // so `minis-config session.*` reads/writes target it. Mirrors iOS
@@ -488,26 +439,8 @@ fun ChatScreen(
         com.openminis.app.diagnostics.RouteFuse.markHealthy(context, sessionId)
     }
 
-    // Drain any pending Move-to transfer when entering this session — the
-    // source ChatScreen stashed (inputText + attachments) into the global
-    // ChatViewModelStore.pendingTransfer slot before navigating here.
-    androidx.compose.runtime.LaunchedEffect(sessionId) {
-        // [T-android-moveto-stash-binding] Pass this screen's session so the
-        // store only hands over a stash addressed to it (and drops stale ones).
-        val transfer = ChatViewModelStore.consumePendingTransfer(sessionId) ?: return@LaunchedEffect
-        com.openminis.app.logging.AppLogger.info(
-            "ChatScreen",
-            "[MoveTo] draining transfer into session=$sessionId text=${transfer.inputText.length}ch attachments=${transfer.attachments.size}")
-        // Clear any stale unsent attachments on the target session before
-        // injecting (mirrors iOS injectPendingTransferIfNeeded).
-        viewModel.clearAttachments()
-        if (transfer.inputText.isNotEmpty()) {
-            val sep = if (viewModel.inputText.value.isNotEmpty()) "\n" else ""
-            viewModel.setInputText(inputText + sep + transfer.inputText)
-        }
-        for (a in transfer.attachments) viewModel.addAttachment(a)
-        viewModel.markShareInjected()
-    }
+    // [T-chat-screensplit-moveto] Move-to drain moved to ChatShareInjection.kt.
+    MoveToTransferEffect(sessionId, viewModel, inputText)
 
     // Mirrors `inputText` for the BasicTextField but tracks selection so we
     // can position the cursor (e.g. AFTER the leading "/" when the slash
@@ -811,22 +744,8 @@ fun ChatScreen(
     // Consumed exactly once so re-entering the chat later does NOT re-trigger.
     // Voice variant lives next to the MicButton because it needs sttAvailable
     // — camera is always available so it can fire from the top-level scope.
-    LaunchedEffect(sessionId) {
-        val pending = com.openminis.app.deeplink.DeepLinkCoordinator
-            .pendingChatAction.value
-        if (pending == com.openminis.app.deeplink.DeepLinkCoordinator
-                .ChatAction.OPEN_CAMERA
-        ) {
-            com.openminis.app.deeplink.DeepLinkCoordinator
-                .consumePendingChatAction()
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.CAMERA,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (granted) launchCamera()
-            else cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
-        }
-    }
+    // [T-chat-screensplit-effects] OPEN_CAMERA deep link moved to ChatEffectSplits.kt.
+    OpenCameraDeepLinkEffect(sessionId, context, launchCamera) { cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA) }
 
     // File picker launcher — T129: multi-select via OpenMultipleDocuments
     // (GetContent has no multi-select equivalent). The launch arg is now a
@@ -873,21 +792,8 @@ fun ChatScreen(
         OffloadPermissionManager.respondToAndroidPermission(grantedNow)
     }
     val pendingAndroidPermission by OffloadPermissionManager.pendingAndroidPermission.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingAndroidPermission) {
-        val req = pendingAndroidPermission ?: return@LaunchedEffect
-        val perms = req.permissions.toTypedArray()
-        // Short-circuit when everything's already granted — some OEM builds
-        // launch a no-op dialog that still flashes on screen otherwise.
-        val alreadyGranted = perms.isNotEmpty() && perms.any { p ->
-            ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
-        }
-        if (alreadyGranted) {
-            OffloadPermissionManager.respondToAndroidPermission(true)
-            return@LaunchedEffect
-        }
-        currentPermissionsRef.value = perms
-        androidPermissionLauncher.launch(perms)
-    }
+    // [T-chat-screensplit-effects] runtime-permission effect moved to ChatEffectSplits.kt.
+    AndroidPermissionRequestEffect(pendingAndroidPermission, context, currentPermissionsRef) { androidPermissionLauncher.launch(it) }
 
     val tagScroll = "ChatScrollFollow"
     // Scroll wrappers used by every code path that mutates the LazyColumn
@@ -1651,20 +1557,8 @@ fun ChatScreen(
     // matching session; opens the HTML in BrowserSheet. Pending state is
     // left untouched when a different chat is on
     // screen so the right ChatScreen instance still consumes it later.
-    LaunchedEffect(sessionId) {
-        val pending = com.openminis.app.deeplink.DeepLinkCoordinator
-            .pendingHtmlPreview.value ?: return@LaunchedEffect
-        if (pending.sessionId != sessionId) return@LaunchedEffect
-        com.openminis.app.deeplink.DeepLinkCoordinator.consumePendingHtmlPreview()
-        val absPath = "/var/minis" + pending.resourcePath
-        val file = java.io.File(absPath)
-        if (!file.exists()) {
-            com.openminis.app.logging.AppLogger.warning(
-                "ChatScreen", "pinned HTML preview path missing: $absPath")
-            return@LaunchedEffect
-        }
-        viewModel.openBrowserSheetForUrl("file://${file.absolutePath}")
-    }
+    // [T-chat-screensplit-effects] pinned-HTML deep link moved to ChatEffectSplits.kt.
+    PinnedHtmlPreviewEffect(sessionId, viewModel)
     // T-imgswipe-4f446d83: replace previous single-image preview state with a
     // gallery (list + start index) so callers can pass sibling images (input
     // chip row, message attachments, file-browser dir contents). Single-image
@@ -1723,15 +1617,15 @@ fun ChatScreen(
                     // [T-android-user-initiated-scheme-dispatch] The user
                     // tapped this link in a chat message — dispatch whatever
                     // scheme it carries.
-                    com.openminis.app.ui.browser.BrowserExternalSchemeHandler
-                        .handle(
-                            context,
-                            action.url,
-                            com.openminis.app.ui.browser.BrowserExternalSchemeHandler
-                                .Origin.USER_INITIATED,
-                        )
-                // http(s)/about: open in browser_use (BrowserSheet).
+                    com.openminis.app.ui.browser.BrowserExternalSchemeHandler.handle(
+                        context,
+                        action.url,
+                        com.openminis.app.ui.browser.BrowserExternalSchemeHandler.Origin.USER_INITIATED,
+                    )
+                // http(s) → in-app preview; mailto → system app.
                 is ChatLinkAction.Web -> viewModel.openBrowserSheetForUrl(action.url)
+                // [T-chatlink-scheme-whitelist] refused link: visible notice + clipboard.
+                is ChatLinkAction.Rejected -> showRejectedChatLink(context, action)
             }
         }
     }
@@ -3426,7 +3320,7 @@ fun ChatScreen(
                         },
                         onAddToInput = { snippet ->
                             viewModel.appendToInputText(snippet)
-                            try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
+                            try { inputFocusRequester.requestFocus() } catch (e: IllegalStateException) { AppLogger.warning("ChatScreen", "input focus request failed: ${e.message}") }
                             keyboardController?.show()
                         },
                         // [T-android-selection-readaloud] Speak the selection

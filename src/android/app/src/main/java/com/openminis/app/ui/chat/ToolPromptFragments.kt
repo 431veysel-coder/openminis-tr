@@ -62,9 +62,12 @@ internal object ToolPromptFragments {
         definitions: List<AgentToolDefinition>,
         excluded: Set<String> = emptySet(),
     ): String {
+        // [T-chat-bang-approved] was `.filter { … }.joinToString { it.promptSnippet }`
+        // with a forced non-null; mapNotNull carries the same guarantee.
         val fromDefinitions = definitions
-            .filter { it.name !in excluded && !it.promptSnippet.isNullOrBlank() }
-            .joinToString("\n") { it.promptSnippet!! }
+            .filter { it.name !in excluded }
+            .mapNotNull { it.promptSnippet?.takeIf { snippet -> snippet.isNotBlank() } }
+            .joinToString("\n")
         val namesWithSnippet = definitions
             .filter { !it.promptSnippet.isNullOrBlank() }
             .map { it.name }

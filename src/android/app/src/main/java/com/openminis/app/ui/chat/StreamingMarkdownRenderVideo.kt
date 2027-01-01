@@ -73,7 +73,9 @@ internal fun RenderMdVideo(block: MdBlock.Video) {
                 android.util.Log.w("MdStream", "video thumbnail failed: ${t.message}")
                 null
             } finally {
-                try { retriever.release() } catch (_: Throwable) {}
+                try { retriever.release() } catch (t: Throwable) {
+                    android.util.Log.w("MdStream", "video retriever release failed: ${t.message}")
+                }
             }
         }
     }

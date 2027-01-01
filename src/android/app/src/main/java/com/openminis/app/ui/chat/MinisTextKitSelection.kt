@@ -29,11 +29,11 @@ import androidx.compose.ui.text.TextLayoutResult
  * scrolls back into view it re-registers and the selection highlight is
  * redrawn automatically.
  *
- * This file defines only the state holder and the registration ABI.
- * Hit-test, drag gestures, and highlight drawing are implemented in
- * [MinisMarkdownView] and consumed by [StreamingMarkdownText] via
- * [LocalMinisSelectionController].
- */
+ * This file defines only the state holder, the registration ABI and the
+ * highlight draw. Gestures live in MinisTextKitGesture.kt; shard publishing
+ * lives in StreamingMarkdownMdText.kt / StreamingMarkdownTable.kt.
+ * [T-chat-textkit-boundary] Full ownership table: sohbet-penceresi-atolye
+ * `02-sozlesme/03-metin-kiti-siniri.md`. */
 
 /**
  * A handle, stable across recompositions, that identifies a single text-bearing

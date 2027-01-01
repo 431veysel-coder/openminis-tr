@@ -15,21 +15,43 @@ import java.io.File
  * Routing order:
  *  1. Recognized minis:// deep-link action  → DeepLink (delegated to MainActivity via Intent.ACTION_VIEW)
  *  2. minis://<sandbox path>, file://, or absolute /var/minis|/root path → SandboxFile
- *  3. Non-http(s) external schemes (intent://, mailto:, tel:, geo:, …)   → ExternalApp
- *  4. Anything else (http(s), about, file)                                → Web
+ *  3. Whitelisted schemes only               → Web (http/https) or ExternalApp (mailto)
+ *  4. Everything else                        → Rejected (visible notice, raw URL copied)
+ *
+ * [T-chatlink-scheme-whitelist] Before this the fall-through was always
+ * `Web`: a `javascript:`, `intent:`, `tel:` or unresolved `minis://` link was
+ * handed to the preview WebView, which answered `ERR_UNKNOWN_URL_SCHEME` — a
+ * tap that did nothing at all. The user now gets a toast and the raw URL on
+ * the clipboard instead of a dead tap.
  */
 sealed class ChatLinkAction {
     data class DeepLink(val action: DeepLinkAction) : ChatLinkAction()
     data class SandboxFile(val item: FileItem) : ChatLinkAction()
     data class ExternalApp(val url: String) : ChatLinkAction()
     data class Web(val url: String) : ChatLinkAction()
+    data class Rejected(
+        val url: String,
+        val reason: ChatLinkRejectReason,
+        val scheme: String? = null,
+    ) : ChatLinkAction()
+}
+
+/** Why a chat link was refused. Mirrors the `ChatLinkSchemeTest` contract. */
+enum class ChatLinkRejectReason(val detail: String) {
+    EMPTY("empty"),
+    UNSUPPORTED_SCHEME("unsupported-scheme"),
+    NO_SCHEME("no-scheme"),
+    FILE_NOT_FOUND("file-not-found"),
+    MINIS_UNRESOLVED("minis-unresolved"),
 }
 
 object ChatLinkResolver {
 
     fun resolve(rawUrl: String, sessionId: String? = null, context: Context? = null): ChatLinkAction {
         val trimmed = rawUrl.trim()
-        if (trimmed.isEmpty()) return ChatLinkAction.Web(rawUrl)
+        if (trimmed.isEmpty()) {
+            return ChatLinkAction.Rejected(rawUrl, ChatLinkRejectReason.EMPTY)
+        }
 
         val uri = runCatching { trimmed.toUri() }.getOrNull()
         val scheme = uri?.scheme?.lowercase()
@@ -55,16 +77,32 @@ object ChatLinkResolver {
             FileItem.from(hostFile)?.let { return ChatLinkAction.SandboxFile(it) }
         }
 
-        // T136: intent://, mailto:, tel:, geo:, market: etc. need a system
-        // dispatch — the in-app preview WebView's `loadUrl(...)` doesn't
-        // trip `shouldOverrideUrlLoading` for the initial URL, so without
-        // this hop those schemes hit the WebView and surface as
-        // ERR_UNKNOWN_URL_SCHEME.
-        if (com.openminis.app.ui.browser.BrowserExternalSchemeHandler.shouldHandleExternally(trimmed)) {
-            return ChatLinkAction.ExternalApp(trimmed)
+        // [T-chatlink-scheme-whitelist] 3. Whitelist only.
+        //  - http/https → in-app Web preview (BrowserSheet)
+        //  - mailto     → system mail app
+        //  - everything else (javascript:, intent:, tel:, geo:, market:, data:,
+        //    file:, about:, an unresolved minis://) is REJECTED with a visible
+        //    notice instead of being handed to the WebView, where it rendered
+        //    ERR_UNKNOWN_URL_SCHEME and looked like a dead tap.
+        return when (scheme) {
+            "http", "https" -> ChatLinkAction.Web(trimmed)
+            "mailto" -> ChatLinkAction.ExternalApp(trimmed)
+            "minis" -> ChatLinkAction.Rejected(
+                trimmed, ChatLinkRejectReason.MINIS_UNRESOLVED, scheme,
+            )
+            "file" -> ChatLinkAction.Rejected(
+                trimmed, ChatLinkRejectReason.FILE_NOT_FOUND, scheme,
+            )
+            null -> ChatLinkAction.Rejected(
+                trimmed,
+                if (trimmed.startsWith("/")) ChatLinkRejectReason.FILE_NOT_FOUND
+                else ChatLinkRejectReason.NO_SCHEME,
+                null,
+            )
+            else -> ChatLinkAction.Rejected(
+                trimmed, ChatLinkRejectReason.UNSUPPORTED_SCHEME, scheme,
+            )
         }
-
-        return ChatLinkAction.Web(trimmed)
     }
 
     /**

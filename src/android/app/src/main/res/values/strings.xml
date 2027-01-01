@@ -3660,4 +3660,9 @@
     <string name="team_agents_tick">Turu çalıştır</string>
     <string name="team_agents_empty">Henüz ajan yok. Ekip ekranından ekleyebilir veya fleet aracını çağırabilirsiniz.</string>
     <string name="team_agents_queue">%1$d kuyruk · %2$d çalışan</string>
+    <string name="code_block_run_failed">Run failed: %1$s</string>
+    <string name="code_block_run_busy">Still replying — wait for the reply to finish before running a code block.</string>
+    <string name="code_block_run_denied">Can\'t run this code block: %1$s</string>
+    <string name="code_block_run_need_confirm">This command needs confirmation (%1$s). The Run button cannot prompt — ask the agent to run it or switch the permission mode.</string>
+    <string name="code_block_run_unsupported">Running %1$s code blocks is not supported yet.</string>
 </resources>

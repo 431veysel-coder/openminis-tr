@@ -141,7 +141,9 @@ internal fun neutralizeUntrustedTags(text: String): String {
     // hard as line-leading ones). Runs LAST: marker escapes produce no `<`, so
     // residual tags still clear.
     for (tag in listOf("system-reminder", "context-summary", "goal_context")) {
-        out = TAG_NEUTRALIZERS[tag]!!.replace(out) { m -> "&lt;" + m.groupValues[1] }
+        // [T-chat-bang-approved] was `TAG_NEUTRALIZERS[tag]` with a forced
+        // non-null — getValue fails loudly on a missing key instead.
+        out = TAG_NEUTRALIZERS.getValue(tag).replace(out) { m -> "&lt;" + m.groupValues[1] }
     }
     return out
 }

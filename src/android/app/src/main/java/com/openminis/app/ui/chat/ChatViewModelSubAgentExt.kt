@@ -610,6 +610,18 @@ internal fun pickRetryEntry(
         return if (rotated.isNotEmpty()) rotated[Math.floorMod(seed, rotated.size)] else null
     }
 
+/**
+ * [T-chat-runblocking-free][APPROVED-EXCEPTION] The ONLY remaining
+ * `runBlocking` in `ui/chat` (sohbet-penceresi-atolye, Faz 0.5).
+ *
+ * It is kept on purpose: this function is also called from non-suspending
+ * entry points (`endGroupChat()` via `idleGroupProvider()`, `groupMembers()`,
+ * the `gateKeyOf` lambda in `pickRetryEntry`) whose callers sit in Compose
+ * click handlers. Turning it `suspend` would make `endGroupChat()` suspend
+ * and change the click-handler contract — a separate part, not this one.
+ * Every hot path already calls it from a background dispatcher
+ * (`withContext(Dispatchers.IO)` in the supervisor, the sub-agent run loop).
+ */
 internal fun ChatViewModel.providerForModelEntry(entry: ModelEntry): LLMProvider? {
         val instance = providerRepository.instance(entry.providerInstanceId) ?: return null
         var apiKey = providerRepository.requestCredential(instance)?.first ?: return null // rotation pick; every lane advances the pool

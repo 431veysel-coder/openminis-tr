@@ -79,8 +79,12 @@ internal fun TranslatableTextBlock(
     var busy by remember(text) { mutableStateOf(false) }
     var showTranslated by remember(text) { mutableStateOf(false) }
     Row(modifier = modifier, verticalAlignment = Alignment.Top) {
+        // [T-chat-bang-approved] was a forced non-null after a null check on a
+        // delegated Compose state — snapshot the value into a local so the
+        // check and the read agree.
+        val shownTranslation = translated
         Text(
-            text = if (showTranslated && translated != null) translated!! else text,
+            text = if (showTranslated && shownTranslation != null) shownTranslation else text,
             fontSize = fontSize,
             lineHeight = lineHeight,
             color = color,
