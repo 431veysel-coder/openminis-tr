@@ -1,5 +1,9 @@
 package com.openminis.app.ui.theme
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -138,6 +143,42 @@ private fun observeProcessBackgrounded(): Boolean {
 }
 
 /**
+ * [FIX-animations-disabled-gate] Erişilebilirlik "Hareketi kaldır" ya da animatör
+ * ölçeği 0 iken dekor saati hiç dönmesin.
+ *
+ * Bugün bu ayarı okuyan tek yer ChatScreen'deki fade süresi (animationsDisabled());
+ * DecorClock, composer bağlam parlaması ve shimmer okumuyordu — kullanıcı animasyonları
+ * kapatsa da CPU yanmaya devam ediyordu. Ayar değişince ContentObserver ile anında
+ * yansır; ekranı yeniden açmak gerekmez.
+ */
+@Composable
+private fun observeSystemAnimationsDisabled(): Boolean {
+    val context = LocalContext.current
+    fun read(): Boolean = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }.getOrDefault(false)
+    var disabled by remember { mutableStateOf(read()) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { disabled = read() }
+        }
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                observer,
+            )
+        }
+        onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
+    }
+    return disabled
+}
+
+/**
  * 在 App 根部包一层：起共享时钟并把相位下发给子树。
  *
  * [T-decor-consumer-gate] 帧循环由 [DecorClockConsumers.hasConsumers] 门控：
@@ -158,8 +199,9 @@ private fun observeProcessBackgrounded(): Boolean {
 fun DecorClockProvider(content: @Composable () -> Unit) {
     val hasConsumers = DecorClockConsumers.hasConsumers
     val backgrounded = observeProcessBackgrounded()
+    val animationsOff = observeSystemAnimationsDisabled()
     var phase by remember { mutableStateOf(0f) }
-    if (hasConsumers && !backgrounded) {
+    if (hasConsumers && !backgrounded && !animationsOff) {
         LaunchedEffect(Unit) {
             val periodNanos = (DecorClock.PERIOD_SECONDS * 1_000_000_000f).toLong()
             // Delta accumulation (not absolute-now anchoring): the loop can be

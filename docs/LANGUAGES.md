@@ -49,19 +49,19 @@
 <!-- LANG-INVENTORY:BEGIN -->
 | Uzantı | Dil | Dosya | Satır |
 |---|---|---:|---:|
-| `.kt` | Kotlin | 2875 | 565407 |
+| `.kt` | Kotlin | 2876 | 565739 |
 | `.kts` | Kotlin DSL (Gradle) | 8 | 987 |
 | `.java` | Java | 5 | 657 |
-| `.py` | Python | 127 | 37425 |
-| `.sh` | Bash | 14 | 2003 |
+| `.py` | Python | 128 | 38155 |
+| `.sh` | Bash | 14 | 2014 |
 | `.js` | JavaScript | 2 | 2 |
 | `.html` | HTML | 2 | 355 |
 | `.cpp` | C++ | 2 | 599 |
 | `.hpp` | C++ başlık | 18 | 2640 |
 | `.so` | Paylaşımlı nesne (ikili) | 2 | 0 |
-| `.xml` | XML | 110 | 63706 |
+| `.xml` | XML | 110 | 63765 |
 | `.json` | JSON | 46 | 32450 |
-| `.md` | Markdown | 89 | 10500 |
+| `.md` | Markdown | 92 | 10795 |
 | diğer (18 uzantı) | varlık/ikon/arşiv | 580 | — |
-| **toplam** | | **3954** | |
+| **toplam** | | **3960** | |
 <!-- LANG-INVENTORY:END -->

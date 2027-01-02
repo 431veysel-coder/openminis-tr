@@ -597,6 +597,10 @@ object MiniAppBridgeV2 {
             "apps.call" -> {
                 val exportId = args.optString("export").trim()
                 if (exportId.isEmpty()) throw IllegalArgumentException("export alanı zorunlu")
+                // [FIX-export-toggle] Global ekosistem anahtarı: kapalıysa hiçbir uygulamalar arası çağrı yapılmaz.
+                if (!MiniAppPlatformStore.isEcosystemCallEnabled(context)) {
+                    throw IllegalStateException("E_ECOSYSTEM_OFF: uygulamalar arası çağrı kapalı (Ayarlar > Uygulamalar)")
+                }
                 MiniAppPlatformStore.ensureLoaded(context)
                 val apps = MiniAppPlatformStore.apps.value
                 val stack = args.optJSONArray("stack")?.let { a -> (0 until a.length()).map { a.optString(it) } }
@@ -620,6 +624,8 @@ object MiniAppBridgeV2 {
                     CallDecision.CYCLE -> throw IllegalStateException("E_CYCLE: döngüsel çağrı")
                     CallDecision.DEPTH -> throw IllegalStateException("E_DEPTH: çağrı derinliği aşıldı")
                     CallDecision.NOT_FOUND -> throw IllegalStateException("E_NOT_FOUND: dışa açım yok: $exportId")
+                    // [FIX-export-toggle] export manifestte kapalı ya da kullanıcı override'ı false
+                    CallDecision.DISABLED -> throw IllegalStateException("E_DISABLED: dışa açım kapalı: $exportId")
                 }
             }
             "alarm" -> {

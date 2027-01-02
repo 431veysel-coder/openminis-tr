@@ -79,6 +79,12 @@ class MiniAppRhinoHost(
      */
     private inner class RhinoFactory : ContextFactory() {
         override fun makeContext(): JsContext = super.makeContext().also {
+            // [FIX-rhino-interpreted] ART, Rhino'nun ürettiği JVM .class bayt kodunu
+            // yükleyemiyor: "can't load this type of class file" → `miniapp test`
+            // eylemi ve Rhino tabanlı layout çalışma zamanı her çağrıda düşüyordu.
+            // -1 = saf yorumlayıcı kip; hiç sınıf üretilmez. Ölçüm: ContextFactory()'nin
+            // varsayılanı 0 (dersel kipte sınıf üretimi yine denenir), -1 değil.
+            it.optimizationLevel = -1
             it.setInstructionObserverThreshold(200_000)
         }
 
@@ -162,7 +168,7 @@ object MiniAppJsShim {
     },
     ui: { setLayout: wrap('ui.setLayout'), getLayout: wrap('ui.getLayout'), patch: wrap('ui.patch'), unpatch: wrap('ui.unpatch'), toast: wrap('ui.toast'), theme: wrap('ui.theme') },
     events: {
-      on: function(topic, fn){ listeners[topic] = listeners[topic] || []; listeners[topic].push(fn); return wrap('events.on')({topic:topic}); },
+      on: function(topic, fn){ listeners[topic] = listeners[topic] || []; listeners[topic].push(fn); ensurePolling(); return wrap('events.on')({topic:topic}); },
       off: function(topic, fn){ if(listeners[topic]){ listeners[topic] = listeners[topic].filter(function(f){return f!==fn}); } return wrap('events.off')({topic:topic}); },
       once: function(topic, fn){ var self=this; var w=function(e){ self.off(topic,w); fn(e); }; return self.on(topic,w); },
       poll: wrap('events.poll')
@@ -183,19 +189,38 @@ object MiniAppJsShim {
   window.minis = api;
   window.addEventListener('error', function(ev){ try { api.crash({message:(ev.message||'error')+' @'+(ev.filename||'')+':'+(ev.lineno||0)}); } catch(e){} });
   window.addEventListener('unhandledrejection', function(ev){ try { api.crash({message:'promise: '+String(ev.reason && ev.reason.message || ev.reason)}); } catch(e){} });
-  var polling = false;
-  setInterval(function(){
-    if (polling || !bridge) return; polling = true;
+  var polling = false, pollTimer = null, pollGap = 800;
+  var POLL_MIN = 800, POLL_MAX = 30000;
+  function hasListeners(){
+    for (var k in listeners) { if (listeners[k] && listeners[k].length) return true; }
+    return false;
+  }
+  function pollOnce(){
+    pollTimer = null;
+    if (polling || !bridge || !hasListeners()) { pollGap = POLL_MIN; return; }
+    polling = true;
+    var got = false;
     try {
       var r = raw('events.poll', {});
       if (r && r.ok && r.data && r.data.events) {
+        got = r.data.events.length > 0;
         r.data.events.forEach(function(ev){
           var fns = listeners[ev.topic] || [];
           fns.forEach(function(f){ try { f(ev); } catch(e){ api.crash({message:'event handler: '+String(e.message||e)}); } });
         });
       }
     } catch(e){} finally { polling = false; }
-  }, 800);
+    // [FIX-events-poll-backoff] Eskiden kosulsuz setInterval(800): dinleyici yokken de
+    // saniyede ~1.25 kopru cagrisi (cihazda olculdu: 2286 cagri birikti). Artik: dinleyici
+    // yoksa dongu kurulmaz; olay geldikce 800ms, bos donusde ikiye katlanip 30s'de durur.
+    pollGap = got ? POLL_MIN : Math.min(POLL_MAX, pollGap * 2);
+    pollTimer = setTimeout(pollOnce, pollGap);
+  }
+  function ensurePolling(){
+    if (pollTimer !== null || polling) return;
+    pollGap = POLL_MIN;
+    pollTimer = setTimeout(pollOnce, 0);
+  }
   // yaşam döngüsü kancalarını köprü çağırabilsin diye global erişim
   window.__minisHook = function(name){
     try { if (typeof window[name] === 'function') { window[name](); } } catch(e){ api.crash({message:'hook '+name+': '+String(e.message||e)}); }

@@ -133,6 +133,17 @@ t "live-screen status"   "live_screen|host status" live-screen status
 t "live-screen set"      "queued"                 live-screen set --fps 30
 t "live-screen check"    "thresholds|fps|battery" live-screen check
 
+# ── Bölüm 10 — Termux köprüsü (ayrı uygulama/uid; sshd 8022) ──
+t "termux help"            "durum|yol-haritasi"      termux --help
+t "termux durum"           "sshd|DURUM|Termux"       termux durum
+t "termux durum json"      '"sshd_port"'            termux durum --json
+t "termux roadmap"         "ADIM 1|yol-haritasi|yol haritası" termux yol-haritasi
+t "termux yetki"           "Termux:API|termux-api"   termux yetki
+t "termux bagla"           "sshd|bagla|bağlan"       termux bagla
+t "termux izin"            "pil_muafiyeti|izin"      termux izin
+t "termux baglanti"        "port|ssh"                termux baglanti
+t "termux otomatik kapali"  "sshd|kurulum"            termux otomatik
+
 echo
 echo "passed: $PASS  failed: $FAIL"
 rm -rf "$MINIS_TOOLS_ROOT" "$MINIS_HOME"

@@ -559,7 +559,8 @@ function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storag
         val desktop = parse("minis://desktop") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
         assertEquals(com.openminis.app.navigation.Routes.DESKTOP, desktop.route)
         val prod = parse("minis://production") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
-        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_PRODUCTION, prod.route)
+        // [FIX-miniapp-single-entry] "Üret" ayrı ekran değil: tek giriş Hub (sekmelerinden biri)
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, prod.route)
         val app = parse("minis://miniapp/sample-notes") as com.openminis.app.deeplink.DeepLinkAction.OpenSettingsScreen
         assertEquals(com.openminis.app.navigation.Routes.miniAppViewer("sample-notes"), app.route)
         val linux = parse("minis://linuxapp/hello") as com.openminis.app.deeplink.DeepLinkAction.OpenTerminal
@@ -618,7 +619,7 @@ function onBackground(t){ minis.storage.set('hit', String((parseInt(minis.storag
         assertTrue(r.resolve("linux", "", "x") == null)
         assertTrue(r.resolve("chat", "", "")!!.route != null)
         assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, r.resolve("apps", "", "")!!.route)
-        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_PRODUCTION, r.resolve("production", "", "")!!.route)
+        assertEquals(com.openminis.app.navigation.Routes.MINIAPP_HUB, r.resolve("production", "", "")!!.route)
         assertEquals(null, r.resolve("bogus", "", ""))
     }
 

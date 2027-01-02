@@ -225,7 +225,8 @@ object DesktopWindowRouter {
         "terminal" -> Target(kind, label.ifBlank { "Terminal" }, com.openminis.app.navigation.Routes.terminal(), null)
         "chat" -> Target(kind, label.ifBlank { "Sohbet" }, com.openminis.app.navigation.Routes.chat("__new__" + java.util.UUID.randomUUID()), null)
         "apps" -> Target(kind, label.ifBlank { "Uygulamalarım" }, com.openminis.app.navigation.Routes.MINIAPP_HUB, null)
-        "production" -> Target(kind, label.ifBlank { "Üretim" }, com.openminis.app.navigation.Routes.MINIAPP_PRODUCTION, null)
+        // [FIX-miniapp-single-entry] tek giriş: Hub (Üret bölümü içinde)
+        "production" -> Target(kind, label.ifBlank { "Üretim" }, com.openminis.app.navigation.Routes.MINIAPP_HUB, null)
         else -> null
     }
 }

@@ -1,10 +1,5 @@
 package com.openminis.app.ui.chat
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +19,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.openminis.app.data.model.ContextUsage
+import com.openminis.app.ui.theme.DecorClock
+import com.openminis.app.ui.theme.decorPhaseFor
 
 /**
  * [T-android-composer-context-glow] Marquee chase light on the composer's
@@ -236,13 +233,16 @@ internal fun Modifier.composerContextGlow(
     val strokePx = with(LocalDensity.current) { 2.5.dp.toPx() }
     val radiusPx = with(LocalDensity.current) { 20.dp.toPx() }
     val headRadiusPx = with(LocalDensity.current) { COMPOSER_GLOW_HEAD_RADIUS_DP.dp.toPx() }
-    val phase by rememberInfiniteTransition(label = "composerContextGlow").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = composerGlowPeriodMs(intensity), easing = LinearEasing),
-        ),
-        label = "composerContextGlowPhase",
+    // [FIX-cpu-idle-glow] Burada kendi `rememberInfiniteTransition`'ı vardı: EKRAN
+    // HIZINDA (cihazda 90-144 Hz) sonsuz bir animasyon sürücüsü. Bağlam oranı eşiği
+    // (0.85) aşıldığında süreç BOŞTAYKEN bile çekirdeğin ~%68'ini yakıyordu
+    // (ölçüm: /proc utime+stime 684 jiffies/10 sn; gfxinfo boşta ~130 fps;
+    // RenderThread birikimli 120 s > main 90 s). Artık paylaşılan 30 fps dekor
+    // saatinden okur: o saat tüketici sayacıyla kapılıdır, uygulama arka planda
+    // veya erişilebilirlikte "hareketi kaldır" açıkken hiç dönmez.
+    // Görsel sonuç aynı süpürme, 30 fps (dekoratif hareket için yeterli).
+    val phase = decorPhaseFor(
+        DecorClock.PERIOD_SECONDS * 1000f / composerGlowPeriodMs(intensity).toFloat(),
     )
     val glowAlpha = 0.35f + 0.65f * intensity
     return this.drawWithCache {

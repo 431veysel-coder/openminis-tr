@@ -42,6 +42,13 @@
          are streaming so Doze + OEM CPU throttling don't stall long shell
          tools after screen-off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- [termux-bridge] Termux köprüsü: RUN_COMMAND yolu. Termux'ta
+         `allow-external-apps = true` iken `com.termux.RUN_COMMAND` intent'i ile
+         Termux içinde komut çalıştırılabilir (sshd gerektirmez). ÖLÇÜM: bu izin
+         manifestte BİLDİRİLMEZSE `pm grant` sessiz no-op olur (RC=0, izin
+         listesine girmez). Bildirilirse `pm grant com.minispro.app
+         com.termux.permission.RUN_COMMAND` gerçekten verilebilir. -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
     <!-- T-bg-overlay phase 2: floating tool-status capsule rendered via
          WindowManager TYPE_APPLICATION_OVERLAY while Minis is backgrounded
          and an agent task is in flight. The user must additionally grant

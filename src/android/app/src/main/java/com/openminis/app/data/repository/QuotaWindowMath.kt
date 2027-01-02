@@ -15,6 +15,43 @@ data class EditedQuotaWindow(
 )
 
 /**
+ * [FIX-quota-calendar] Takvim tabanlı kota sıfırlama: "her gün 00:00", "sonraki pazartesi",
+ * "ayın 1'i". Sağlayıcı kotası genelde kayan pencere değil TAKVİM sınırında sıfırlanır;
+ * kayan süre (now + period) yanlış ana denk gelir. Saf fonksiyon — JVM testinde koşar.
+ */
+fun calendarResetAt(nowMs: Long, calendar: String, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): Long {
+    val cal = java.util.Calendar.getInstance(zone).apply { timeInMillis = nowMs }
+    when (calendar.lowercase()) {
+        "day", "daily", "gunluk" -> {
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            cal.set(java.util.Calendar.MINUTE, 0)
+            cal.set(java.util.Calendar.SECOND, 0)
+            cal.set(java.util.Calendar.MILLISECOND, 0)
+        }
+        "week", "weekly", "haftalik" -> {
+            val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
+            val add = ((java.util.Calendar.MONDAY - dow + 7) % 7).let { if (it == 0) 7 else it }
+            cal.add(java.util.Calendar.DAY_OF_YEAR, add)
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            cal.set(java.util.Calendar.MINUTE, 0)
+            cal.set(java.util.Calendar.SECOND, 0)
+            cal.set(java.util.Calendar.MILLISECOND, 0)
+        }
+        "month", "monthly", "aylik" -> {
+            cal.add(java.util.Calendar.MONTH, 1)
+            cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            cal.set(java.util.Calendar.MINUTE, 0)
+            cal.set(java.util.Calendar.SECOND, 0)
+            cal.set(java.util.Calendar.MILLISECOND, 0)
+        }
+        else -> return nowMs
+    }
+    return cal.timeInMillis
+}
+
+/**
  * [T-routing-strategy-x-fix] Quota-window editor math, pure and JVM-testable.
  * Parses the two editor buffers, merges them onto the group's current window
  * values, and returns the re-armed window only when something actually

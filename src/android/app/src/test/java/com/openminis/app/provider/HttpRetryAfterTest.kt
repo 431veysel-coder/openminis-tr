@@ -51,6 +51,24 @@ class HttpRetryAfterTest {
     }
 
     @Test
+    fun `natural language retry body yields seconds`() {
+        // [FIX-retry-after-nl] "You have reached the message limit. Please try again in 60 minutes"
+        // → 3600 sn (MAX_HONORED_RETRY_AFTER_SEC sınırı). Eskiden null dönüyordu ve kısa
+        // varsayılan bekleme uygulanıyordu; kullanıcı ham İngilizce gövdeyi görüyordu.
+        assertEquals(
+            3600,
+            HttpRetryAfter.parseSeconds(
+                null,
+                "You have reached the message limit. Please try again in 60 minutes",
+            ),
+        )
+        assertEquals(3600, HttpRetryAfter.parseSeconds(null, "try again in 1 hour"))
+        assertEquals(30, HttpRetryAfter.parseSeconds(null, "wait 30 seconds"))
+        assertEquals(120, HttpRetryAfter.parseSeconds(null, "available in 2 mins"))
+        assertEquals(null, HttpRetryAfter.parseSeconds(null, "no numbers in this body"))
+    }
+
+    @Test
     fun `backoff follows schedule then honours Retry-After`() {
         assertEquals(1, HttpRetryAfter.delaySeconds(0, null))
         assertEquals(2, HttpRetryAfter.delaySeconds(1, null))

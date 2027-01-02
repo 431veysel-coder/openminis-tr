@@ -154,7 +154,8 @@ object DeepLinkHandler {
             // [T-miniapp-platform] Uygulamalarım / Masaüstü / Üretim + kısayol hedefleri.
             "apps" -> DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_HUB)
             "desktop" -> DeepLinkAction.OpenSettingsScreen(Routes.DESKTOP)
-            "production" -> DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_PRODUCTION)
+            // [FIX-miniapp-single-entry] "production" da Hub'a düşer (Üret bölümü Hub içinde).
+            "production" -> DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_HUB)
             "miniapp" -> {
                 val id = Uri.decode(path.removePrefix("/").trim('/'))
                 if (id.isBlank()) DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_HUB)
@@ -162,7 +163,7 @@ object DeepLinkHandler {
             }
             "linuxapp" -> {
                 val id = Uri.decode(path.removePrefix("/").trim('/')).filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
-                if (id.isBlank()) DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_PRODUCTION)
+                if (id.isBlank()) DeepLinkAction.OpenSettingsScreen(Routes.MINIAPP_HUB)
                 else DeepLinkAction.OpenTerminal(initCommand = "bash /var/minis/shared/linux-apps/$id/run.sh")
             }
             // [T-chat-quick-access] minis://route/<routeId> — sohbet kısayolları

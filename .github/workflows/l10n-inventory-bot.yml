@@ -1,0 +1,71 @@
+name: L10n envanteri (bot)
+
+# AMAC: `docs/LANGUAGES.md` envanter tablosunu PR yazarina is cikarmamak.
+# PR Checks icindeki `lang_inventory.py --check` kapi olarak kalir — ama her
+# kod dokunusunde tablo bayatladigi icin PR kirmizi oluyor ve yazar 3 sayiyi
+# elle tazelemek zorunda kaliyordu (bkz. PR #48). Bu bot ayni isi kendisi
+# yapar: guncel tabloyu uretir, degistiyse PR dalina commit'ler.
+#
+# Dongu yok: GITHUB_TOKEN ile atilan push yeni workflow tetiklemez.
+# Fork PR'larinda dal yazma izni yoktur → is sessizce atlanir (guard asagida).
+#
+# Kapı degil: bu is hicbir seyi kirmizi saymaz; kapi yerinde durur.
+# Kapiyi yumusatmak istersen `lang_inventory.py --check` cagrisina tolerans
+# eklenmeli (ayri karar, bu dosya onu DEGISTIRMEZ).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main, 'integration/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # PR basina tek bot kosusu; yeni push oncekini iptal eder.
+  group: l10n-bot-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    # Fork PR'inda head dali yazilamaz → yalniz ayni depodan gelen PR'lar.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Envanteri tazele
+        run: python3 scripts/ci/lang_inventory.py --update docs/LANGUAGES.md
+
+      - name: Degisiklik var mi
+        id: diff
+        run: |
+          if git diff --quiet -- docs/LANGUAGES.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "envanter zaten guncel"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- docs/LANGUAGES.md
+          fi
+
+      - name: Commit + push (yalnizca degistiyse)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name  "minis-l10n-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/LANGUAGES.md
+          git commit -m "chore(ci): dil envanteri tazelendi [bot]"
+          # Yarisa karsi: arada yeni commit geldiyse rebase ile kurtar, olmazsa sessizce birak
+          # (kapi PR Checks'te yine kirmizi olur ve insan gorur).
+          git pull --rebase --autostash origin "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" || true
+          git push || echo "::warning::envanter commit'i push edilemedi (yeni commit gelmis olabilir)"
