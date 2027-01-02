@@ -401,6 +401,186 @@ def cmd_unut(args: list[str]) -> int:
     return 0
 
 
+# ------------------------------------------------------- derin: izin/yetki
+
+def _wl_has(pkg: str) -> bool:
+    # `dumpsys deviceidle whitelist` önbellekli/bayat liste dönebiliyor; canlı liste:
+    # `cmd deviceidle whitelist`. Satır biçimi: `user,<paket>,<uid>`.
+    out = _shizuku("cmd deviceidle whitelist") or ""
+    for line in out.splitlines():
+        v = line.strip()
+        if v == "user,%s" % pkg or v.startswith("user,%s," % pkg):
+            return True
+    return False
+
+
+def _wl_add(pkg: str) -> bool:
+    """Pil optimizasyonu muafiyetine ekle (shell yetkisi varsa)."""
+    out = _shizuku("cmd deviceidle whitelist +%s" % pkg) or ""
+    return "Added" in out or _wl_has(pkg)
+
+
+def _perm_granted(pkg: str, perm: str) -> bool:
+    out = _shizuku("pm list permissions -g -d 2>/dev/null | grep -c %s" % perm)
+    # asÍl doğrulama: app'in granted izin listesi
+    o2 = _shizuku("dumpsys package %s | grep -c '%s: granted=true'" % (pkg, perm))
+    try:
+        return int((o2 or "0").strip()) > 0
+    except ValueError:
+        return False
+
+
+def cmd_izin(args: list[str]) -> int:
+    """Termux köprüsü için izin/yetki denetimi (granted · whitelist · boot · widget).
+    Kullanım: minis-termux izin [--ekle]  → --ekle: eksik pil muafiyetlerini ekler."""
+    ekle = "--ekle" in args
+    if ekle:
+        for p in ("com.termux", "com.termux.api", "com.termux.boot", "com.minispro.app"):
+            if not _wl_has(p):
+                _wl_add(p)
+    checks = {
+        "termux_pil_muafiyeti": _wl_has("com.termux"),
+        "termux_api_pil_muafiyeti": _wl_has("com.termux.api"),
+        "termux_boot_pil_muafiyeti": _wl_has("com.termux.boot"),
+        "minispro_pil_muafiyeti": _wl_has("com.minispro.app"),
+        "minispro_run_command_izni": _perm_granted("com.minispro.app", "com.termux.permission.RUN_COMMAND"),
+    }
+    pkgs = _shizuku("pm list packages | grep -c termux") or "0"
+    boot_enabled = _shizuku("dumpsys package com.termux.boot | grep -c 'enabled=0'")
+    widget_prov = _shizuku("dumpsys package com.termux.widget | grep -c 'Provider'")
+    res = {
+        "kontrol": checks,
+        "termux_paket_sayisi": int(pkgs.strip() or "0"),
+        "termux_boot_kurulu": bool(boot_enabled and boot_enabled.strip() not in ("", "0")),
+        "termux_widget_provider": int((widget_prov or "0").strip() or 0),
+    }
+    if C.want_json():
+        C.emit(res)
+        return 0
+    print(C.c("Termux izin/yetki denetimi", "bold"))
+    for k, v in checks.items():
+        print("  %-28s %s" % (k, "var" if v else "YOK"))
+    print("  termux paket sayısı         %d" % res["termux_paket_sayisi"])
+    print("  Termux:Boot kurulu          %s" % ("evet" if res["termux_boot_kurulu"] else "hayır"))
+    print("  Termux:Widget provider      %d" % res["termux_widget_provider"])
+    print("\nKomutla açık izinler:")
+    print("  pil muafiyeti : cmd deviceidle whitelist +com.termux  (veya Ayarlar → Pil)")
+    print("  RUN_COMMAND   : pm grant com.minispro.app com.termux.permission.RUN_COMMAND")
+    print("                  (izin verilse bile isteği com.minispro.app göndermeli → APK değişikliği)")
+    return 0
+
+
+# ------------------------------------------------- derin: otomatik başlatma
+
+def cmd_otomatik(args: list[str]) -> int:
+    """Otomatik başlatma: Termux:Boot kancası + wake-lock + sshd bekçisi kur."""
+    cfg = _cfg()
+    kaldir = "kaldir" in args
+    if not _port_open(cfg["port"], cfg["host"]):
+        print(C.L("sshd kapalı — önce kurulum: bash /sdcard/minis-termux-kur.sh",
+                  "sshd kapalı — önce kurulum: bash /sdcard/minis-termux-kur.sh"))
+        return 1
+    if kaldir:
+        remote = "rm -f $HOME/.termux/boot/minis-sshd.sh $HOME/.termux/boot/minis-bekci.sh; echo removed"
+    else:
+        remote = (
+            "mkdir -p $HOME/.termux/boot; "
+            "cat > $HOME/.termux/boot/minis-sshd.sh <<'EOS'\n"
+            "#!/data/data/com.termux/files/usr/bin/sh\n"
+            "termux-wake-lock 2>/dev/null\n"
+            "sshd 2>/dev/null\n"
+            "EOS\n"
+            "chmod +x $HOME/.termux/boot/minis-sshd.sh; "
+            "cat > $HOME/.termux/boot/minis-bekci.sh <<'EOB'\n"
+            "#!/data/data/com.termux/files/usr/bin/sh\n"
+            "# sshd ölürse yeniden kaldır (10 dk arayla)\n"
+            "termux-wake-lock 2>/dev/null\n"
+            "while true; do\n"
+            "  pgrep -f sshd >/dev/null 2>&1 || sshd 2>/dev/null\n"
+            "  sleep 600\n"
+            "done &&\n"
+            "EOB\n"
+            "chmod +x $HOME/.termux/boot/minis-bekci.sh; "
+            "echo ok"
+        )
+    rc, out, err = _ssh(cfg["host"], cfg["port"], cfg["user"], cfg["key"], remote, timeout=120)
+    ok = rc == 0 and "ok" in (out or "") or "removed" in (out or "")
+    if C.want_json():
+        C.emit({"otomatik": ok, "kaldir": kaldir, "out": (out or err or "").strip()[:200]})
+    else:
+        if ok:
+            print(C.c("tamam", "green"), "→", ("otomatik başlatma kaldırıldı" if kaldir
+                  else "kuruldu: $HOME/.termux/boot/{minis-sshd.sh,minis-bekci.sh}"))
+            print("Termux:Boot kurulu olmalı; pil tasarrufunu kapat: Ayarlar → Pil → Termux → kısıtlama yok")
+        else:
+            print("başarısız:", (out or err or "").strip()[:300])
+    C.audit("termux", "otomatik", "ok=%s kaldir=%s" % (ok, kaldir))
+    return 0 if ok else 1
+
+
+def cmd_baglanti(args: list[str]) -> int:
+    """Bağlantı tanı: port · ssh el sıkışma · anahtar parmak izi."""
+    cfg = _cfg()
+    port_ok = _port_open(cfg["port"], cfg["host"])
+    rc, out, err = (0, "", "") if not port_ok else _ssh(
+        cfg["host"], cfg["port"], cfg["user"], cfg["key"], "echo ok", timeout=30)
+    fp = ""
+    if KEY.with_suffix(".pub").is_file():
+        rc2, o2, _ = C.run(["ssh-keygen", "-lf", str(KEY.with_suffix(".pub"))], timeout=30)
+        fp = (o2 or "").strip()
+    res = {"host": cfg["host"], "port": cfg["port"], "user": cfg["user"],
+           "port_acik": port_ok, "ssh_ok": rc == 0 and "ok" in (out or ""),
+           "anahtar": fp, "hata": (err or "").strip()[:200]}
+    if C.want_json():
+        C.emit(res)
+        return 0 if res["ssh_ok"] else 1
+    print("host: %s:%s  user: %s" % (cfg["host"], cfg["port"], cfg["user"]))
+    print("port açık: %s · ssh: %s" % (port_ok, res["ssh_ok"]))
+    print("anahtar  : %s" % (fp or "(yok)"))
+    if res["hata"]:
+        print("hata     :%s" % res["hata"])
+    return 0 if res["ssh_ok"] else 1
+
+
+def cmd_rapor(args: list[str]) -> int:
+    """Termux köprüsü sağlık raporu (JSON + Markdown) — kalıcı klasöre yazar."""
+    import datetime, subprocess as _sp
+    cfg = _cfg()
+    port = _port_open(cfg["port"], cfg["host"])
+    ssh_ok = False
+    uname = ""
+    if port:
+        rc, o, _ = _ssh(cfg["host"], cfg["port"], cfg["user"], cfg["key"], "uname -a", timeout=30)
+        ssh_ok = rc == 0
+        uname = (o or "").strip()
+    data = {
+        "ts": datetime.datetime.now().isoformat(timespec="seconds"),
+        "termux_kurulu": _termux_installed(),
+        "port_acik": port,
+        "ssh_ok": ssh_ok,
+        "uname": uname,
+        "pil_muafiyeti": _wl_has("com.termux"),
+        "run_command_izni": _perm_granted("com.minispro.app", "com.termux.permission.RUN_COMMAND"),
+        "anahtar_var": KEY.is_file(),
+        "betik_sdcard": SDCARD_BOOTSTRAP.is_file(),
+    }
+    rapdir = Path("/var/minis/shared/termux/rapor")
+    rapdir.mkdir(parents=True, exist_ok=True)
+    ts = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
+    (rapdir / (ts + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    md = "\n".join(["# Termux köprüsü raporu — %s" % data["ts"], "",
+                     "| ölçüm | değer |", "|---|---|"] +
+                    ["| %s | %s |" % (k, v) for k, v in data.items() if k != "ts"])
+    (rapdir / (ts + ".md")).write_text(md)
+    if C.want_json():
+        C.emit(data)
+    else:
+        print(md)
+        print("\nyazdı: %s/%s.{json,md}" % (rapdir, ts))
+    C.audit("termux", "rapor", "ssh_ok=%s" % ssh_ok)
+    return 0
+
+
 COMMANDS = {
     "durum": cmd_durum,
     "yol-haritasi": cmd_yol_haritasi,
@@ -412,6 +592,10 @@ COMMANDS = {
     "getir": cmd_getir,
     "yetki": cmd_yetki,
     "unut": cmd_unut,
+    "izin": cmd_izin,
+    "otomatik": cmd_otomatik,
+    "baglanti": cmd_baglanti,
+    "rapor": cmd_rapor,
 }
 
 

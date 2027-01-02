@@ -52,16 +52,16 @@
 | `.kt` | Kotlin | 2875 | 565606 |
 | `.kts` | Kotlin DSL (Gradle) | 8 | 987 |
 | `.java` | Java | 5 | 657 |
-| `.py` | Python | 128 | 37857 |
-| `.sh` | Bash | 14 | 2011 |
+| `.py` | Python | 128 | 38041 |
+| `.sh` | Bash | 14 | 2014 |
 | `.js` | JavaScript | 2 | 2 |
 | `.html` | HTML | 2 | 355 |
 | `.cpp` | C++ | 2 | 599 |
 | `.hpp` | C++ başlık | 18 | 2640 |
 | `.so` | Paylaşımlı nesne (ikili) | 2 | 0 |
-| `.xml` | XML | 110 | 63706 |
+| `.xml` | XML | 110 | 63713 |
 | `.json` | JSON | 46 | 32450 |
-| `.md` | Markdown | 92 | 10712 |
+| `.md` | Markdown | 92 | 10755 |
 | diğer (18 uzantı) | varlık/ikon/arşiv | 580 | — |
 | **toplam** | | **3959** | |
 <!-- LANG-INVENTORY:END -->

@@ -25,6 +25,10 @@ Minis sandbox (guest)                 Termux (ayrı uid)
 | `minis-termux getir <h> <y>` | Termux'tan dosya alır |
 | `minis-termux yetki` | Termux:API ile ek erişim (kamera, sensör, wifi, telefon…) |
 | `minis-termux unut` | Kayıtlı bağlantı yapılandırmasını siler |
+| `minis-termux izin [--ekle]` | İzin/yetki denetimi; `--ekle` eksik pil muafiyetlerini ekler |
+| `minis-termux otomatik [kaldir]` | Termux:Boot kancaları (sshd + bekçi) kurar/kaldırır |
+| `minis-termux baglanti` | Bağlantı tanısı: port · ssh · anahtar parmak izi |
+| `minis-termux rapor` | Sağlık raporu → `/var/minis/shared/termux/rapor/*.{json,md}` |
 
 ## Kurulum (kullanıcı bir kez)
 
@@ -71,3 +75,42 @@ içine gömer).
 - `minis-privilege` aracı Termux:API'yi **yedek yetki backend'i** olarak zaten tanır
   (`fallback_backend = termux_api`).
 - MiniApp platformu `android-*` / `minis-*` CLI'ları üzerinden aynı kabukla çalışır.
+
+## Derin: izin · otomatik başlatma · rapor
+
+### İzinler (ölçüldü)
+
+| Kontrol | Durum | Nasıl |
+|---|---|---|
+| `com.termux` pil muafiyeti | **YOK idi** → `minis-termux izin --ekle` ile eklendi | `cmd deviceidle whitelist +com.termux` → `Added: com.termux`, satır: `user,com.termux,10463` |
+| `com.termux.api` / `.boot` / `.widget` / `.window` / `.tasker` / `.gui` / `.styling` muafiyeti | var | önceden kullanıcı eklemiş |
+| `com.minispro.app` pil muafiyeti | var | — |
+| `com.termux.permission.RUN_COMMAND` (Minis için) | **verilemedi** | `pm grant` RC=0 ama izin listesine girmiyor (sessiz no-op) — çünkü manifestte **bildirilmemiş**. Bu dala `<uses-permission android:name="com.termux.permission.RUN_COMMAND"/>` eklendi; derlenmiş sürümde `pm grant` gerçekten çalışır. |
+| Termux:Boot | kurulu (0.8.1, etkin) | `~/.termux/boot/*.sh` açılışta koşar |
+| Termux:Widget | 9 provider | ana ekran kısayolu |
+
+**Not:** `dumpsys deviceidle whitelist` **bayat** liste yönetti (eklenen paket görünmedi);
+canlı liste `cmd deviceidle whitelist`. Araç bu yüzden `cmd deviceidle whitelist` kullanır.
+
+### Otomatik başlatma — `minis-termux otomatik`
+
+Termux içine iki betik koyar:
+
+| Betik | Ne yapar |
+|---|---|
+| `~/.termux/boot/minis-sshd.sh` | `termux-wake-lock` + `sshd` (açılışta) |
+| `~/.termux/boot/minis-bekci.sh` | 10 dk'da bir `pgrep -f sshd` boşsa `sshd` kaldırır (bekçi) |
+
+Kaldırmak: `minis-termux otomatik kaldir`. Gereken: **Termux:Boot kurulu** (kurulu)
++ pil tasarrufu kısıtlamı açık. Uygulama kapanıp açıldığında `minis-termux bagla` yeterlidir.
+
+### Rapor — `minis-termux rapor`
+
+`/var/minis/shared/termux/rapor/YYYY-MM-DD-HHMM.{json,md}` yazar: Termux kurulu mu,
+port açık mı, ssh oluyor mu, `uname`, pil muafiyeti, RUN_COMMAND izni, anahtar, betik.
+Örnek (2027-01-02 06:03): `termux_kurulu=True · port_acik=False · ssh_ok=False ·
+pil_muafiyeti=True · run_command_izni=False` → kurulum betiği henüz koşulmadı.
+
+### Bağlantı tanısı — `minis-termux baglanti`
+
+port · ssh el sıkışma · anahtar parmak izi (`ssh-keygen -lf`) tek ekranda; `--json` destekli.

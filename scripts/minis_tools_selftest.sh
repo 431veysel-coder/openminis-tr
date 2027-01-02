@@ -140,6 +140,9 @@ t "termux durum json"      '"sshd_port"'            termux durum --json
 t "termux roadmap"         "ADIM 1|yol-haritasi|yol haritası" termux yol-haritasi
 t "termux yetki"           "Termux:API|termux-api"   termux yetki
 t "termux bagla"           "sshd|bagla|bağlan"       termux bagla
+t "termux izin"            "pil_muafiyeti|izin"      termux izin
+t "termux baglanti"        "port|ssh"                termux baglanti
+t "termux otomatik kapali"  "sshd|kurulum"            termux otomatik
 
 echo
 echo "passed: $PASS  failed: $FAIL"
