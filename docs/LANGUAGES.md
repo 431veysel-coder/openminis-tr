@@ -49,7 +49,7 @@
 <!-- LANG-INVENTORY:BEGIN -->
 | Uzantı | Dil | Dosya | Satır |
 |---|---|---:|---:|
-| `.kt` | Kotlin | 2875 | 565606 |
+| `.kt` | Kotlin | 2875 | 565605 |
 | `.kts` | Kotlin DSL (Gradle) | 8 | 987 |
 | `.java` | Java | 5 | 657 |
 | `.py` | Python | 127 | 37425 |
