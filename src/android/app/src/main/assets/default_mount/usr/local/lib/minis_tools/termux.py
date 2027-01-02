@@ -195,41 +195,72 @@ def cmd_yol_haritasi(args: list[str]) -> int:
 
 
 BOOTSTRAP = r"""#!/data/data/com.termux/files/usr/bin/bash
-# minis-termux-kur.sh — Minis X Ultra <-> Termux köprüsü (guest anahtarıyla sshd).
+# minis-termux-kur.sh — Minis X Ultra <-> Termux köprüsü (OLAY TABANLI sshd).
+#
+# ZAMANLAYICI YOK: sshd daemon olarak koşmaz. socat 8022'yi dinler ve YALNIZCA
+# bir bağlantı geldiğinde `sshd -i` (inetd kipi) başlatır; oturum bitince sshd çıkar.
+# Yani "ihtiyaç olduğunda devreye girer", periyodik uyanma yoktur.
 set -u
 GUEST_PUBKEY='__PUBKEY__'
 
-echo "== 1/5 openssh"
-pkg install -y openssh || { echo "pkg install başarısız — önce: pkg update"; exit 1; }
+if [ "${1:-}" = "araclar" ]; then
+  echo "== araç zinciri"
+  pkg install -y kotlin rust clang nodejs python git proot-distro || echo "  bazı paketler kurulamadı"
+  exit 0
+fi
 
-echo "== 2/5 yetkili anahtar"
+echo "== 1/6 openssh + socat (olay dinleyicisi)"
+pkg install -y openssh socat || { echo "pkg install başarısız — önce: pkg update"; exit 1; }
+
+echo "== 2/6 yetkili anahtar"
 mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
 touch "$HOME/.ssh/authorized_keys"; chmod 600 "$HOME/.ssh/authorized_keys"
 grep -qF "$GUEST_PUBKEY" "$HOME/.ssh/authorized_keys" 2>/dev/null || echo "$GUEST_PUBKEY" >> "$HOME/.ssh/authorized_keys"
 echo "  satır: $(wc -l < "$HOME/.ssh/authorized_keys")"
 
-echo "== 3/5 sshd"
+echo "== 3/6 sshd host anahtarları + inetd yapılandırması"
+ssh-keygen -A >/dev/null 2>&1 || true
+CFG="$HOME/.ssh/sshd_config_minis"
+cat > "$CFG" <<'SSHDEOF'
+Port 8022
+UseDNS no
+PasswordAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+PermitRootLogin no
+PrintMotd no
+SSHDEOF
+chmod 600 "$CFG"
+
+echo "== 4/6 dinleyiciyi başlat (olay tabanlı; zamanlayıcı YOK)"
 grep -q 'allow-external-apps' "$HOME/.termux/termux.properties" 2>/dev/null || {
   mkdir -p "$HOME/.termux"; printf '\nallow-external-apps = true\n' >> "$HOME/.termux/termux.properties";
 }
-sshd 2>/dev/null || true
-sleep 1
-pgrep -f sshd >/dev/null 2>&1 && echo "  sshd çalışıyor — port 8022" || echo "  sshd başlamadı; elle: sshd"
-
-echo "== 4/5 (opsiyonel) araç zinciri"
-if [ "${1:-}" = "araclar" ]; then
-  pkg install -y kotlin rust clang nodejs python git proot-distro || echo "  bazı paketler kurulamadı"
+if pgrep -f 'socat TCP-LISTEN:8022' >/dev/null 2>&1; then
+  echo "  dinleyici zaten açık"
+else
+  socat TCP-LISTEN:8022,fork,reuseaddr EXEC:"$PREFIX/bin/sshd -i -f $CFG" >/dev/null 2>&1 &
+  sleep 1
+  pgrep -f 'socat TCP-LISTEN:8022' >/dev/null 2>&1 && echo "  dinleyici :8022 hazır (sshd yalnızca bağlantıda koşar)" \
+    || echo "  dinleyici başlamadı; elle: socat TCP-LISTEN:8022,fork,reuseaddr EXEC:\"$PREFIX/bin/sshd -i -f $CFG\" &"
 fi
 
-echo "== 5/5 açılışta otomatik (Termux:Boot)"
+echo "== 5/6 açılışta otomatik (Termux:Boot)"
 mkdir -p "$HOME/.termux/boot"
 cat > "$HOME/.termux/boot/minis-sshd.sh" <<'BOOTEOF'
 #!/data/data/com.termux/files/usr/bin/sh
-termux-wake-lock
-sshd 2>/dev/null
+# OLAY TABANLI köprü — zamanlayıcı yok; socat bağlantı gelince sshd -i başlatır.
+termux-wake-lock 2>/dev/null
+CFG="$HOME/.ssh/sshd_config_minis"
+pgrep -f 'socat TCP-LISTEN:8022' >/dev/null 2>&1 || \
+  socat TCP-LISTEN:8022,fork,reuseaddr EXEC:"$PREFIX/bin/sshd -i -f $CFG" >/dev/null 2>&1 &
 BOOTEOF
 chmod +x "$HOME/.termux/boot/minis-sshd.sh"
-echo "  $HOME/.termux/boot/minis-sshd.sh"
+rm -f "$HOME/.termux/boot/minis-bekci.sh" 2>/dev/null   # eski zamanlayıcılı bekçi varsa kaldır
+echo "  $HOME/.termux/boot/minis-sshd.sh (eski minis-bekci.sh silindi)"
+
+echo "== 6/6 pil optimizasyonu notu"
+echo "  Ayarlar → Pil → Termux → 'Kısıtlama yok' seçili olsun (minis-termux izin --ekle de dener)"
 
 echo
 echo "HAZIR. Minis sandbox:  ssh -p 8022 $(whoami)@127.0.0.1"
@@ -473,49 +504,130 @@ def cmd_izin(args: list[str]) -> int:
 # ------------------------------------------------- derin: otomatik başlatma
 
 def cmd_otomatik(args: list[str]) -> int:
-    """Otomatik başlatma: Termux:Boot kancası + wake-lock + sshd bekçisi kur."""
+    """Otomatik başlatma — OLAY TABANLI: Termux:Boot kancası socat dinleyicisini kurar.
+    Zamanlayıcı/uyu-döngü YOK: sshd yalnızca bir bağlantı geldiğinde (`sshd -i`) koşar."""
     cfg = _cfg()
     kaldir = "kaldir" in args
-    if not _port_open(cfg["port"], cfg["host"]):
-        print(C.L("sshd kapalı — önce kurulum: bash /sdcard/minis-termux-kur.sh",
-                  "sshd kapalı — önce kurulum: bash /sdcard/minis-termux-kur.sh"))
+    if not kaldir and not _port_open(cfg["port"], cfg["host"]):
+        print(C.L("dinleyici kapalı — önce kurulum: bash /sdcard/minis-termux-kur.sh",
+                  "dinleyici kapalı — önce kurulum: bash /sdcard/minis-termux-kur.sh"))
         return 1
     if kaldir:
-        remote = "rm -f $HOME/.termux/boot/minis-sshd.sh $HOME/.termux/boot/minis-bekci.sh; echo removed"
+        remote = ("rm -f $HOME/.termux/boot/minis-sshd.sh $HOME/.termux/boot/minis-bekci.sh; "
+                  "echo removed")
     else:
         remote = (
             "mkdir -p $HOME/.termux/boot; "
+            "rm -f $HOME/.termux/boot/minis-bekci.sh; "
             "cat > $HOME/.termux/boot/minis-sshd.sh <<'EOS'\n"
             "#!/data/data/com.termux/files/usr/bin/sh\n"
+            "# OLAY TABANLI: socat 8022'yi dinler, baglanti gelince sshd -i baslatir.\n"
             "termux-wake-lock 2>/dev/null\n"
-            "sshd 2>/dev/null\n"
+            "CFG=\"$HOME/.ssh/sshd_config_minis\"\n"
+            "pgrep -f 'socat TCP-LISTEN:8022' >/dev/null 2>&1 || \\\n"
+            "  socat TCP-LISTEN:8022,fork,reuseaddr EXEC:\"$PREFIX/bin/sshd -i -f $CFG\" >/dev/null 2>&1 &\n"
             "EOS\n"
-            "chmod +x $HOME/.termux/boot/minis-sshd.sh; "
-            "cat > $HOME/.termux/boot/minis-bekci.sh <<'EOB'\n"
-            "#!/data/data/com.termux/files/usr/bin/sh\n"
-            "# sshd ölürse yeniden kaldır (10 dk arayla)\n"
-            "termux-wake-lock 2>/dev/null\n"
-            "while true; do\n"
-            "  pgrep -f sshd >/dev/null 2>&1 || sshd 2>/dev/null\n"
-            "  sleep 600\n"
-            "done &&\n"
-            "EOB\n"
-            "chmod +x $HOME/.termux/boot/minis-bekci.sh; "
-            "echo ok"
+            "chmod +x $HOME/.termux/boot/minis-sshd.sh; echo ok"
         )
     rc, out, err = _ssh(cfg["host"], cfg["port"], cfg["user"], cfg["key"], remote, timeout=120)
-    ok = rc == 0 and "ok" in (out or "") or "removed" in (out or "")
+    ok = (rc == 0 and "ok" in (out or "")) or "removed" in (out or "")
     if C.want_json():
         C.emit({"otomatik": ok, "kaldir": kaldir, "out": (out or err or "").strip()[:200]})
     else:
         if ok:
             print(C.c("tamam", "green"), "→", ("otomatik başlatma kaldırıldı" if kaldir
-                  else "kuruldu: $HOME/.termux/boot/{minis-sshd.sh,minis-bekci.sh}"))
-            print("Termux:Boot kurulu olmalı; pil tasarrufunu kapat: Ayarlar → Pil → Termux → kısıtlama yok")
+                  else "kuruldu: $HOME/.termux/boot/minis-sshd.sh (olay tabanlı socat dinleyicisi)"))
+            print("Termux:Boot kurulu olmalı; pil tasarrufunu kapat (minis-termux izin --ekle)")
         else:
             print("başarısız:", (out or err or "").strip()[:300])
     C.audit("termux", "otomatik", "ok=%s kaldir=%s" % (ok, kaldir))
     return 0 if ok else 1
+
+
+def cmd_tetik(args: list[str]) -> int:
+    """İHTİYAÇ ANINDA tetikleme: bağlantı dene → olay tabanlı dinleyici sshd'yi başlatır.
+
+    Zamanlayıcı yok. Port kapalıysa yapılabilecekler sırayla denenir:
+      1) 8022'ye bağlanmayı dene (socat → sshd -i) — olay tabanlı yol
+      2) RUN_COMMAND izniyle Termux'a 'socat …' başlatma isteği (izin/uygulama gerekir)
+      3) Termux'u öne getir + kullanıcıya tek komut söyle
+    """
+    cfg = _cfg()
+    if _port_open(cfg["port"], cfg["host"]):
+        rc, out, err = _ssh(cfg["host"], cfg["port"], cfg["user"], cfg["key"], "echo tetiklendi", timeout=30)
+        ok = rc == 0
+        if C.want_json():
+            C.emit({"tetiklendi": ok, "yol": "loopback-sshd-inetd", "out": (out or err or "").strip()[:120]})
+        else:
+            print(C.c("tetiklendi", "green") if ok else "port açık, ssh hatası:")
+            print((out or err or "").strip()[:200])
+        return 0 if ok else 1
+    # RUN_COMMAND dene (manifest izni derlenmiş sürümde varsa çalışır; yoksa hata metni döner)
+    cmd = ("am startservice --user 0 -n com.termux/com.termux.app.RunCommandService "
+           "-a com.termux.RUN_COMMAND --es com.termux.RUN_COMMAND_PATH "
+           "/data/data/com.termux/files/usr/bin/socat "
+           "--esa com.termux.RUN_COMMAND_ARGUMENTS "
+           "'TCP-LISTEN:8022,fork,reuseaddr,EXEC:/data/data/com.termux/files/usr/bin/sshd -i' "
+           "--ez com.termux.RUN_COMMAND_BACKGROUND true")
+    out = _shizuku(cmd) or ""
+    if C.want_json():
+        C.emit({"tetiklendi": False, "yol": "run_command", "out": out.strip()[:200],
+                "yap": "Termux'ta: bash /sdcard/minis-termux-kur.sh"})
+    else:
+        print(C.c("dinleyici yok", "yellow") + " (8022 kapalı)")
+        if "Requires permission" in out or "Error" in out:
+            print("RUN_COMMAND yolu:", out.strip()[:160])
+        print("Çözüm (bir kez): Termux'ta → bash /sdcard/minis-termux-kur.sh")
+    return 1
+
+
+def cmd_ayarlar(args: list[str]) -> int:
+    """Android + Termux ince ayarlar envanteri; `--uygula` güvenli olanları uygular."""
+    uygula = "--uygula" in args
+    res = {"uygulandi": [], "onerilen": []}
+
+    def wl(pkg: str):
+        return _wl_has(pkg)
+
+    hedefler = ["com.termux", "com.termux.api", "com.termux.boot", "com.minispro.app"]
+    if uygula:
+        for p in hedefler:
+            if not wl(p) and _wl_add(p):
+                res["uygulandi"].append("deviceidle-whitelist:" + p)
+            o = _shizuku("cmd appops set %s RUN_IN_BACKGROUND allow" % p) or ""
+            if "Error" not in o and o.strip() == "":
+                res["uygulandi"].append("appops:RUN_IN_BACKGROUND=allow:" + p)
+
+    tablo = {
+        "pil_muafiyeti": {p: wl(p) for p in hedefler},
+        "termux_paket_sayisi": int((_shizuku("pm list packages | grep -c termux") or "0").strip() or 0),
+        "animasyon_olcekleri": {
+            "animator": (_shizuku("settings get global animator_duration_scale") or "").strip(),
+            "window": (_shizuku("settings get global window_animation_scale") or "").strip(),
+            "transition": (_shizuku("settings get global transition_animation_scale") or "").strip(),
+        },
+        "termux_boot_kurulu": bool(_shizuku("dumpsys package com.termux.boot | grep -c 'enabled=0'") not in (None, "", "0")),
+    }
+    res["durum"] = tablo
+    res["onerilen"] = [
+        "Termux: ~/.termux/termux.properties → allow-external-apps=true, extra-keys, bell-character, use-black-ui",
+        "Termux: ~/.termux/boot/minis-sshd.sh → socat TCP-LISTEN:8022 EXEC sshd -i (olay tabanlı, zamanlayıcı yok)",
+        "Termux: pkg install openssh socat inotify-tools termux-services",
+        "Android: pil muafiyeti (deviceidle whitelist) — com.termux + com.minispro.app",
+        "Android: appops RUN_IN_BACKGROUND=allow (Termux, Minis)",
+    ]
+    if C.want_json():
+        C.emit(res)
+        return 0
+    print(C.c("Android + Termux ince ayarlar", "bold"))
+    for k, v in tablo.items():
+        print("  %-22s %s" % (k, v))
+    if uygula:
+        print("\nuygulanan:", res["uygulandi"] or "(değişiklik yok)")
+    else:
+        print("\nuygulamak için: minis-termux ayarlar --uygula")
+    return 0
+
 
 
 def cmd_baglanti(args: list[str]) -> int:
@@ -594,6 +706,8 @@ COMMANDS = {
     "unut": cmd_unut,
     "izin": cmd_izin,
     "otomatik": cmd_otomatik,
+    "tetik": cmd_tetik,
+    "ayarlar": cmd_ayarlar,
     "baglanti": cmd_baglanti,
     "rapor": cmd_rapor,
 }

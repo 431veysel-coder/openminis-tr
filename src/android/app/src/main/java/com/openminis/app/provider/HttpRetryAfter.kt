@@ -34,9 +34,17 @@ object HttpRetryAfter {
             httpDateSeconds(h)?.let { return it }
         }
         if (body.isNullOrBlank()) return null
-        val match = RETRY_AFTER_IN_BODY.find(body) ?: return null
-        return match.groupValues.getOrNull(1)?.toIntOrNull()
-            ?.coerceIn(1, MAX_HONORED_RETRY_AFTER_SEC)
+        val match = RETRY_AFTER_IN_BODY.find(body)
+        if (match != null) {
+            return match.groupValues.getOrNull(1)?.toIntOrNull()
+                ?.coerceIn(1, MAX_HONORED_RETRY_AFTER_SEC)
+        }
+        // [FIX-retry-after-nl] Sağlayıcılar çoğu zaman sayısal alan değil DOĞAL DİL yazar:
+        // "You have reached the message limit. Please try again in 60 minutes".
+        // Eski kod yalnız `retry_after: 8` biçimini tanıyordu → 60 dakikalık sınır
+        // "bilinmeyen" kalıp kısa varsayılan bekleme uygulanıyor, kullanıcı hatayı
+        // İngilizce gövde olarak görüyordu. Aşağıdaki ikinci desen birim ile çarpar.
+        return naturalLanguageSeconds(body)
     }
 
     /**
@@ -207,6 +215,25 @@ object HttpRetryAfter {
 
     private val RETRY_AFTER_IN_BODY =
         Regex("""(?i)retry[_-]?after["'\s:=]+(\d+)""")
+
+    /** [FIX-retry-after-nl] Doğal dil bekleme: "try again in 60 minutes" / "in 1 hour" / "after 30s". */
+    private val RETRY_AFTER_NATURAL = Regex(
+        """(?i)(?:try again|retry|wait|available|resets?|back)\s*(?:in|after)?\s*(\d+)\s*(seconds?|secs?|min(?:ute)?s?|hours?|hrs?|days?)\b""",
+    )
+
+    /** [FIX-retry-after-nl] Birim çarpanlı doğal dil çözümlemesi; sınırı [MAX_HONORED_RETRY_AFTER_SEC] uygular. */
+    internal fun naturalLanguageSeconds(body: String): Int? {
+        val m = RETRY_AFTER_NATURAL.find(body) ?: return null
+        val n = m.groupValues.getOrNull(1)?.toIntOrNull() ?: return null
+        val unit = m.groupValues.getOrNull(2)?.lowercase().orEmpty()
+        val mult = when {
+            unit.startsWith("d") -> 86_400
+            unit.startsWith("h") -> 3_600
+            unit.startsWith("m") -> 60
+            else -> 1
+        }
+        return (n * mult).coerceIn(1, MAX_HONORED_RETRY_AFTER_SEC)
+    }
 
     private val SK_TOKEN = Regex("""sk-[A-Za-z0-9_-]{8,}""")
     private val BEARER_TOKEN = Regex("""(?i)bearer\s+[A-Za-z0-9._-]{8,}""")

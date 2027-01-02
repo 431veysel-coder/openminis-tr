@@ -114,3 +114,43 @@ pil_muafiyeti=True · run_command_izni=False` → kurulum betiği henüz koşulm
 ### Bağlantı tanısı — `minis-termux baglanti`
 
 port · ssh el sıkışma · anahtar parmak izi (`ssh-keygen -lf`) tek ekranda; `--json` destekli.
+
+## Olay tabanlı tetikleme (zamanlayıcı YOK)
+
+Önceki tasarım `sshd`'yi daemon olarak koşuyordu (+ 10 dakikalık bekçi döngüsü).
+Bu, "ihtiyaç yokken de" kaynak tüketen zaman-tabanlı bir yaklaşımdı. Yeni tasarım
+**olaya dayalı**:
+
+```
+socat TCP-LISTEN:8022,fork,reuseaddr EXEC:"sshd -i -f ~/.ssh/sshd_config_minis"
+```
+
+- `sshd` **daemon değil**: yalnızca bir bağlantı geldiğinde `sshd -i` (inetd kipi) başlar,
+  oturum bitince çıkar. Boşta **hiçbir sshd süreci yok**.
+- Dinleyici `socat` yalnızca 8022'de `accept()` bekler (uyuyan soket, CPU ~0).
+- Eski `minis-bekci.sh` (while+döngü) **kaldırıldı** — kurulum betiği siler.
+- `termux-wake-lock` yalnızca Termux:Boot betiğinde, uyanıklık için gerekli.
+
+### Tetikleme komutu — `minis-termux tetik`
+
+İhtiyaç anında çağrılır; sırayla dener:
+
+1. `8022` açıksa → `ssh` ile `echo tetiklendi` (socat → sshd -i yolu) → `tetiklendi: true`
+2. Kapalıysa → RUN_COMMAND ile `socat …` başlatma isteği (manifest izni tadil edilince çalışır)
+3. Yine olmazsa → Termux'u öne getirir, tek komutu söyler:
+   `bash /sdcard/minis-termux-kur.sh`
+
+### Ayarlar — `minis-termux ayarlar [--uygula]`
+
+Android + Termux ince ayar envanteri; `--uygula` güvenli olanları uygular:
+
+| Ölçüm | Değer (cihaz) |
+|---|---|
+| pil muafiyeti (4 paket) | com.termux ✅ · .api ✅ · .boot ✅ · com.minispro.app ✅ |
+| Termux paket sayısı | 19 |
+| animasyon ölçekleri | animator 0.5 · window 0.5 · transition 0.5 |
+| Termux:Boot | kurulu |
+
+`--uygula`: eksik pil muafiyetlerini ekler + `cmd appops set <pkg> RUN_IN_BACKGROUND allow`.
+**Denenip çalışmayanlar:** `am set-standby-bucket com.termux 5` →
+`Cannot set the standby bucket to 5` (Android 16 kısıtı).
