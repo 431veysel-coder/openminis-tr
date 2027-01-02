@@ -150,7 +150,8 @@ data class MiniAppManifest(
         ecoExports.forEach { e ->
             val p = JSONArray()
             e.params.forEach { x -> p.put(JSONObject().put("name", x.name).put("type", x.type)) }
-            put(JSONObject().put("id", e.id).put("permission", e.permission).put("params", p))
+            put(JSONObject().put("id", e.id).put("permission", e.permission).put("params", p)
+                .put("enabled", e.enabled))
         }
     }
 

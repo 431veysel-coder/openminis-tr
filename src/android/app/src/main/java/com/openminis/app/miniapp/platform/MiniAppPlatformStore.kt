@@ -34,9 +34,19 @@ object MiniAppPlatformStore {
         val favoriteAtMs: Long = 0L,
         /** En son açılma zamanı (sıralama "son kullanılan"). */
         val lastOpenedAtMs: Long = 0L,
+        /**
+         * [FIX-export-toggle] Dışa açım başına kullanıcı override'ı: exportId → açık mı.
+         * Manifest varsayılanı (MiniAppExport.enabled) yoksa bu geçerlidir;
+         * giriş yoksa manifest varsayılanı kullanılır.
+         */
+        val exportOverrides: Map<String, Boolean> = emptyMap(),
     )
 
     private const val REGISTRY_FILE = "miniapp_platform/apps.json"
+
+    /** [FIX-export-toggle] Global ekosistem anahtarı (varsayılan açıık). */
+    private const val PREFS = "miniapp_platform_prefs"
+    private const val KEY_ECOSYSTEM_CALL = "ecosystem_call_enabled"
 
     private val _apps = MutableStateFlow<List<Record>>(emptyList())
     val apps: StateFlow<List<Record>> = _apps.asStateFlow()
@@ -68,6 +78,7 @@ object MiniAppPlatformStore {
                         migratedTo = o.optInt("migratedTo", m.versionCode),
                         favoriteAtMs = o.optLong("favoriteAtMs", 0L),
                         lastOpenedAtMs = o.optLong("lastOpenedAtMs", 0L),
+                        exportOverrides = exportOverridesFrom(o.optJSONObject("exportOverrides")),
                     )
                 }
             }
@@ -85,9 +96,45 @@ object MiniAppPlatformStore {
                 .put("installedAtMs", r.installedAtMs).put("updatedAtMs", r.updatedAtMs)
                 .put("source", r.source).put("packageHash", r.packageHash)
                 .put("favoriteAtMs", r.favoriteAtMs).put("lastOpenedAtMs", r.lastOpenedAtMs)
-                .put("migratedTo", r.migratedTo))
+                .put("migratedTo", r.migratedTo)
+                .put("exportOverrides", JSONObject().also { o ->
+                    r.exportOverrides.forEach { (k, v) -> o.put(k, v) }
+                }))
         }
         registryFile(context).writeText(a.toString())
+    }
+
+    /** [FIX-export-toggle] JSON nesnesi → export override haritası. */
+    private fun exportOverridesFrom(o: JSONObject?): Map<String, Boolean> {
+        if (o == null) return emptyMap()
+        val out = HashMap<String, Boolean>()
+        val keys = o.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            out[k] = o.optBoolean(k, true)
+        }
+        return out
+    }
+
+    /** [FIX-export-toggle] Dışa açımı kullanıcı düzeyinde açıp kapatır (manifest varsayılanını ezer). */
+    @Synchronized
+    fun setExportEnabled(context: Context, appId: String, exportId: String, enabled: Boolean) {
+        ensureLoaded(context)
+        _apps.value = _apps.value.map {
+            if (it.manifest.id == appId) it.copy(exportOverrides = it.exportOverrides + (exportId to enabled)) else it
+        }
+        persist(context)
+    }
+
+    /** [FIX-export-toggle] Uygulamalar arası çağrı genel anahtarı. Kapalıysa apps.call E_ECOSYSTEM_OFF döner. */
+    fun isEcosystemCallEnabled(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ECOSYSTEM_CALL, true)
+
+    /** [FIX-export-toggle] Genel ekosistem çağrı anahtarını açıp kapatır. */
+    fun setEcosystemCallEnabled(context: Context, enabled: Boolean) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_ECOSYSTEM_CALL, enabled).apply()
     }
 
     fun all(context: Context): List<Record> { ensureLoaded(context); return _apps.value }
@@ -136,6 +183,8 @@ object MiniAppPlatformStore {
             favoriteAtMs = prev?.favoriteAtMs ?: 0L,
             lastOpenedAtMs = prev?.lastOpenedAtMs ?: 0L,
             migratedTo = prev?.migratedTo ?: manifest.versionCode,
+            // [FIX-export-toggle] güncelleme kullanıcı override'larını silmez
+            exportOverrides = prev?.exportOverrides ?: emptyMap(),
         )
         _apps.value = _apps.value.filter { it.manifest.id != manifest.id } + rec
         persist(context)

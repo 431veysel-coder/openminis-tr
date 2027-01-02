@@ -32,6 +32,8 @@ data class MiniAppExport(
     val permission: String = "",
     /** true ise çağrı Promise döner (async JS fonksiyonu). */
     val async: Boolean = false,
+    /** [FIX-export-toggle] Manifest varsayılanı: bu dışa açım kapalı mı? */
+    val enabled: Boolean = true,
     val params: List<MiniAppParam> = emptyList(),
 )
 
@@ -94,6 +96,7 @@ object MiniAppEcosystem {
                 description = e.optString("description", ""),
                 permission = perm,
                 async = e.optBoolean("async", false),
+                enabled = e.optBoolean("enabled", true),
                 params = params,
             )
         }
@@ -160,6 +163,12 @@ object MiniAppEcosystem {
 
     // ------------------------------------------------------------ sorgular
 
+    /** [FIX-export-toggle] Export etkin mi? Kayıt override'ı manifest varsayılanını ezer. */
+    fun isExportEnabled(
+        rec: MiniAppPlatformStore.Record,
+        export: MiniAppExport,
+    ): Boolean = rec.exportOverrides[export.id] ?: export.enabled
+
     /** Kurulu uygulamalarda bir export'u sağlayanlar. */
     fun providers(
         apps: List<MiniAppPlatformStore.Record>,
@@ -168,7 +177,7 @@ object MiniAppEcosystem {
         val out = ArrayList<Pair<MiniAppPlatformStore.Record, MiniAppExport>>()
         apps.forEach { r ->
             if (!r.enabled || r.suspended) return@forEach
-            r.manifest.ecoExports.firstOrNull { it.id == exportId }?.let { out += r to it }
+            r.manifest.ecoExports.firstOrNull { it.id == exportId && isExportEnabled(r, it) }?.let { out += r to it }
         }
         return out
     }
@@ -253,7 +262,7 @@ object MiniAppEcosystem {
 
 
 /** [T-ecosystem-call] Uygulamalar arası çağrı kararı. */
-enum class CallDecision { OK, NOT_FOUND, SELF, SUSPENDED, PERMISSION, CYCLE, DEPTH }
+enum class CallDecision { OK, NOT_FOUND, SELF, SUSPENDED, PERMISSION, CYCLE, DEPTH, DISABLED }
 
 object MiniAppCallGuard {
     const val MAX_DEPTH = 4
@@ -272,6 +281,14 @@ object MiniAppCallGuard {
         stack: List<String> = emptyList(),
         depth: Int = 0,
     ): Pair<CallDecision, MiniAppExport?> {
+        // [FIX-export-toggle] "Var ama kapalı" hâli en önce: sağlayıcı açık olsa da
+        // export manifestte enabled:false ise ya da kayıdın override'ı false ise
+        // çağrı DISABLED ile engellenir (SUSPENDED/NOT_FOUND demek yanlış olurdu).
+        val anyRec = apps.firstOrNull { it.manifest.ecoExports.any { e -> e.id == exportId } }
+        val anyExport = anyRec?.manifest?.ecoExports?.firstOrNull { it.id == exportId }
+        if (anyRec != null && anyExport != null && !isExportEnabled(anyRec, anyExport)) {
+            return CallDecision.DISABLED to anyExport
+        }
         val provider = MiniAppEcosystem.providers(apps, exportId).firstOrNull()
         if (provider == null) {
             // askıda/etkin olmayan sağlayıcı varsa SUSPENDED ayırt et

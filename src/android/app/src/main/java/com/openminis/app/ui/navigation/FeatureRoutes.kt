@@ -69,10 +69,18 @@ fun NavGraphBuilder.featureRoutes(navController: NavController, providerReposito
     }
 
     // [T-mini-apps] Mini Uygulamalar Çekmecesi.
+    // [FIX-miniapp-single-entry] Çekmece ayrı bir ekran olarak kalmıyor: "Uygulamalar"
+    // tek giriş (Hub = Kurulu / Üret / Ayarlar). Eski rota geldiğinde Hub içeriği açılır,
+    // böylece kayıtlı kısayollar ve deeplinkler kırılmaz.
     composable(Routes.MINI_APPS) {
-        com.openminis.app.ui.miniapp.MiniAppDrawerScreen(
+        com.openminis.app.ui.miniapp.MiniAppHubScreen(
             onBack = { navController.safePopBackStack() },
-            onOpenPlatformApp = { id -> navController.safeNavigate(Routes.miniAppDetail(id)) },
+            onOpenApp = { id -> navController.safeNavigate(Routes.miniAppViewer(id)) },
+            onOpenManager = { navController.safeNavigate(Routes.MINIAPP_MANAGER) },
+            onOpenStore = { navController.safeNavigate(Routes.MINIAPP_STORE) },
+            onOpenCreate = { navController.safeNavigate(Routes.MINIAPP_CREATE) },
+            onOpenProduction = { navController.safeNavigate(Routes.MINIAPP_PRODUCTION) },
+            onOpenPerms = { id -> navController.safeNavigate(Routes.miniAppPerms(id)) },
         )
     }
 

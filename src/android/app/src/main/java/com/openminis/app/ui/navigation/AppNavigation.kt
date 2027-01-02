@@ -480,7 +480,7 @@ fun AppNavigation(
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
                 onFeaturesClick = { navController.safeNavigate(Routes.FEATURES) },
                 onDesignModeClick = { navController.safeNavigate(Routes.DESIGN_MODE) },
-                onMiniAppsClick = { navController.safeNavigate(Routes.MINI_APPS) },
+                onMiniAppsClick = { navController.safeNavigate(Routes.MINIAPP_HUB) }, // [FIX-miniapp-single-entry] tek giriş: Hub
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onWebSearchClick = { navController.safeNavigate(Routes.WEB_SEARCH) },
                 // [GH#131] Lifecycle hooks settings.

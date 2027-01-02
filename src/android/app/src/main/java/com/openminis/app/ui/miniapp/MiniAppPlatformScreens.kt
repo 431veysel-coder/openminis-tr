@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.openminis.app.miniapp.MiniAppStorage
 import com.openminis.app.miniapp.platform.MiniAppAudit
+import com.openminis.app.miniapp.platform.MiniAppEcosystem
 import com.openminis.app.miniapp.platform.MiniAppLayoutStore
 import com.openminis.app.miniapp.platform.MiniAppPackage
 import com.openminis.app.miniapp.platform.MiniAppPermissionStore
@@ -105,6 +106,18 @@ fun MiniAppManagerScreen(
                         Text(t, Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall)
                     }
                 }
+                // [FIX-export-toggle] Global ekosistem anahtarı: kapatılınca hiçbir apps.call çalışmaz.
+                val ecosystemOn = remember(tick) { MiniAppPlatformStore.isEcosystemCallEnabled(context) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Uygulamalar arası çağrı", style = MaterialTheme.typography.bodyMedium)
+                        Text(if (ecosystemOn) "açık — apps.call çalışır" else "kapalı — apps.call E_ECOSYSTEM_OFF",
+                            style = MaterialTheme.typography.labelSmall)
+                    }
+                    Switch(checked = ecosystemOn, onCheckedChange = { v ->
+                        MiniAppPlatformStore.setEcosystemCallEnabled(context, v); tick++
+                    })
+                }
             }
             if (apps.isEmpty()) {
                 item {
@@ -138,6 +151,22 @@ fun MiniAppManagerScreen(
                         Text("Kullanım: ${met.launches} açılış · ${met.crashes} çökme · ${met.calls} çağrı · ${met.denials} red · ${st.fileCount} dosya / ${st.bytes / 1024} KB",
                             style = MaterialTheme.typography.labelSmall)
                         if (rec.suspended) Text("ASKIDA — açılamaz", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                        // [FIX-export-toggle] Dışa açımlar: her export ayrı açılıp kapatılabilir
+                        if (m.ecoExports.isNotEmpty()) {
+                            Text("Dışa açımlar (${m.ecoExports.size})", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            m.ecoExports.forEach { ex ->
+                                val on = MiniAppEcosystem.isExportEnabled(rec, ex)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(ex.id + (if (ex.title.isNotEmpty()) " — ${ex.title}" else ""), style = MaterialTheme.typography.bodySmall)
+                                        if (ex.permission.isNotEmpty()) Text("izin: ${ex.permission}", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Switch(checked = on, onCheckedChange = { v ->
+                                        MiniAppPlatformStore.setExportEnabled(context, id, ex.id, v); tick++
+                                    })
+                                }
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OutlinedButton(onClick = { onOpenApp(id) }) { Text("Aç") }
                             OutlinedButton(onClick = { onOpenDetail(id) }) { Text("Ayrıntı") }
