@@ -286,7 +286,7 @@ object MiniAppCallGuard {
         // çağrı DISABLED ile engellenir (SUSPENDED/NOT_FOUND demek yanlış olurdu).
         val anyRec = apps.firstOrNull { it.manifest.ecoExports.any { e -> e.id == exportId } }
         val anyExport = anyRec?.manifest?.ecoExports?.firstOrNull { it.id == exportId }
-        if (anyRec != null && anyExport != null && !isExportEnabled(anyRec, anyExport)) {
+        if (anyRec != null && anyExport != null && !MiniAppEcosystem.isExportEnabled(anyRec, anyExport)) {
             return CallDecision.DISABLED to anyExport
         }
         val provider = MiniAppEcosystem.providers(apps, exportId).firstOrNull()
