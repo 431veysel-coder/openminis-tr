@@ -52,8 +52,8 @@
 | `.kt` | Kotlin | 2875 | 565606 |
 | `.kts` | Kotlin DSL (Gradle) | 8 | 987 |
 | `.java` | Java | 5 | 657 |
-| `.py` | Python | 127 | 37425 |
-| `.sh` | Bash | 14 | 2003 |
+| `.py` | Python | 127 | 37428 |
+| `.sh` | Bash | 14 | 2011 |
 | `.js` | JavaScript | 2 | 2 |
 | `.html` | HTML | 2 | 355 |
 | `.cpp` | C++ | 2 | 599 |

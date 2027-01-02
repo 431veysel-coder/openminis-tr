@@ -14,6 +14,7 @@ from . import security as S
 from . import apps as A
 from . import live as LV
 from . import privilege as PR
+from . import termux as TX
 
 TOOLS = {
     # Bölüm 3 — sandbox ortamı
@@ -58,6 +59,8 @@ TOOLS = {
     "live-screen": ("minis-live-screen", LV.cmd_live_screen),
     # Bölüm 9 — yetki otomasyonu (Device Owner + Termux:API yedekli)
     "privilege": ("minis-privilege", PR.cmd_privilege),
+    # Bölüm 10 — Termux köprüsü (ayrı uygulama/uid; sshd 8022 üzerinden)
+    "termux": ("minis-termux", TX.cmd_termux),
 }
 
 VERSION = "1.0.0"

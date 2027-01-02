@@ -204,3 +204,31 @@ minis-privilege boot                      # yeniden başlatma sonrası kayıtlı
 
 Varsayılan backend Device Owner'dır; erişilemezse Termux:API'ye (veya Shizuku'ya) düşer.
 `owner` komutu `--confirm` olmadan hiçbir şey çalıştırmaz ve `wipeData()` çağırmaz.
+
+## Termux köprüsü — `minis-termux`
+
+Termux (com.termux) ayrı bir uygulama ve ayrı uid'dir; `$PREFIX` sandbox'tan okunamaz
+(root yok). Köprü **sshd + guest anahtarı** ile kurulur: Termux'ta `sshd` 8022'de açılır,
+Minis `ssh -p 8022 127.0.0.1` ile orada komut çalıştırır. Ayrıntı: `docs/TERMUX-BRIDGE.md`.
+
+```
+minis-termux durum                 # Termux kurulu mu, sshd açık mı, anahtar var mı (--json)
+minis-termux yol-haritasi          # adım adım kurulum rehberi
+minis-termux betik                 # /sdcard/minis-termux-kur.sh dosyasını (yeniden) üretir
+minis-termux bagla                 # sshd'yi dener; kapalıysa Termux'u öne getirir + ne yapılacağını söyler
+minis-termux sh "uname -a"         # Termux içinde komut çalıştır
+minis-termux kabuk                 # stdin'deki betiği Termux'ta koşar
+minis-termux kopyala <y> <h>       # dosyayı Termux'a kopyala (scp yok → base64)
+minis-termux getir <h> <y>         # Termux'tan dosya al
+minis-termux yetki                 # Termux:API ile ek erişim (kamera, sensör, wifi…)
+minis-termux unut                  # kayıtlı bağlantıyı sil
+```
+
+Kullanıcı bir kez Termux'ta `bash /sdcard/minis-termux-kur.sh` çalıştırır (openssh + anahtar +
+sshd + `~/.termux/boot/minis-sshd.sh`). Bağlantı yapılandırması
+`/var/minis/shared/termux/config.json` içinde kalır → uygulama kapanıp açıldıktan sonra
+`minis-termux bagla` yeterlidir.
+
+**Ne kazandırır:** Termux'un paket deposu (kotlin, rust, clang, nodejs, go, ffmpeg,
+proot-distro), `Termux:X11` ile GUI, `termux-api` ile kamera/sensör/wifi bilgisi (root gerekmez).
+**Sınır:** root yok, `targetSdk 28` → `termux-wake-lock` şart, OEM CPU politikası Termux'u da öldürebilir.
